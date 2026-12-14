@@ -81,7 +81,7 @@ for p in getattr(road,'geoms',[road]):
                 if contains_xy(road,*(t[len(t)//2]+o[len(t)//2]*.1)): o=-o
                 z=S(a);zb=S(a+o*.4);ok=np.isfinite(z)&np.isfinite(zb);step=np.abs(zb-z)
                 if not ok.all() or np.median(step)>.35: continue                                   # wall or bank here, no curb
-                zi=S(a-o*.6);low=~(np.isfinite(zi)&(z-zi>.45));cutn+=int((~low).sum())             # where a retaining wall begins the edge climbs: the curb stops there
+                low=~np.any([np.isfinite(zi)&(z-zi>.45) for zi in(S(a-o*.6),S(a-o*1.))]+[np.isfinite(zi)&(np.abs(zi-z)>.30) for zi in(S(a+o*.12),S(a-o*.12),S(a+o*.3))],0);cutn+=int((~low).sum())             # where a retaining wall begins the edge climbs: the curb stops there
                 for run in np.split(np.arange(len(a)),np.where(np.diff(low.astype(int))!=0)[0]+1):
                     if not low[run[0]] or len(run)<2: continue
                     a_,o_,z_,zb_,u_=a[run],o[run],z[run],zb[run],u[run]-u[run[0]]

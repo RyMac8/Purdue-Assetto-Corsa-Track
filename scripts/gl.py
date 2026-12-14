@@ -5,9 +5,9 @@ from PIL import Image
 VS='''#version 330
 in vec3 p;in vec3 n;in vec2 t;uniform mat4 M;uniform mat4 L;out vec3 N;out vec2 T;out vec3 W;out vec4 S;void main(){gl_Position=M*vec4(p,1);N=n;T=t;W=p;S=L*vec4(p,1);}'''
 FS='''#version 330
-in vec3 N;in vec2 T;in vec3 W;in vec4 S;out vec4 o;uniform sampler2D d,m,r,g;uniform sampler2D sh;uniform int multi,at,tree,bl;uniform float mr,mg,mm,ka,kd,ref;uniform vec3 sun,eye;uniform float bright;uniform int raw,wat;
+in vec3 N;in vec2 T;in vec3 W;in vec4 S;out vec4 o;uniform sampler2D d,m,r,g,b;uniform sampler2D sh;uniform int multi,at,tree,bl;uniform float mr,mg,mb,mm,ka,kd,ref;uniform vec3 sun,eye;uniform float bright;uniform int raw,wat;
 void main(){vec4 c=texture(d,T);if(at==1&&c.a<max(ref,.35))discard;
- if(multi==1){vec4 k=texture(m,T);c.rgb*=(texture(r,W.xz*mr).rgb*k.r+texture(g,W.xz*mg).rgb*k.g)*mm;}
+ if(multi==1){vec4 k=texture(m,T);c.rgb*=(texture(r,W.xz*mr).rgb*k.r+texture(g,W.xz*mg).rgb*k.g+texture(b,W.xz*mb).rgb*k.b)*mm;}
  if(raw==1){o=vec4(c.rgb,1);return;}
  vec3 q=S.xyz/S.w*.5+.5;float l=0;for(int i=-1;i<2;i++)for(int j=-1;j<2;j++)l+=(q.x<0||q.x>1||q.y<0||q.y>1)?1.:(texture(sh,q.xy+vec2(i,j)/4096.).r<q.z-.0007?0.:1.);l/=9;
  vec3 nn=normalize(N);float nl=max(dot(nn,sun),0);if(tree==1)nl=.75;vec3 a=mix(vec3(.80,.86,1.0),vec3(1.0,1.0,1.02),nn.y*.5+.5);
@@ -44,10 +44,10 @@ class Scene:
                 q=M@np.r_[m['c'],1.]
                 if cull and (q[3]<-m['r'] or abs(q[0])>q[3]*1.+m['r']*cull or abs(q[1])>q[3]+m['r']*cull): continue
                 p=dict(pr);T=m['T'];tx=[T.get(a[2],s.white) for a in sm];P=s.pr
-                multi=shd=='ksMultilayer';w=dict(M=tuple(M.T.ravel()),L=tuple(L.T.ravel()),multi=int(multi),at=int(at or shd.endswith('AT')),tree=int(shd=='ksTree'),bl=int(bl>0),mr=p.get('multR',1),mg=p.get('multG',1),mm=p.get('magicMult',1),ka=p['ksAmbient'],kd=p['ksDiffuse'],ref=p['ksAlphaRef'],sun=tuple(sun),eye=tuple(eye),bright=br,raw=raw,wat=int('NM_UVMult' in shd),d=0,m=1,r=2,g=3,sh=4)
+                multi=shd=='ksMultilayer';w=dict(M=tuple(M.T.ravel()),L=tuple(L.T.ravel()),multi=int(multi),at=int(at or shd.endswith('AT')),tree=int(shd=='ksTree'),bl=int(bl>0),mr=p.get('multR',1),mg=p.get('multG',1),mb=p.get('multB',1),mm=p.get('magicMult',1),ka=p['ksAmbient'],kd=p['ksDiffuse'],ref=p['ksAlphaRef'],sun=tuple(sun),eye=tuple(eye),bright=br,raw=raw,wat=int('NM_UVMult' in shd),d=0,m=1,r=2,g=3,sh=4,b=5)
                 for k,v in w.items():
                     if k in P: P[k].value=v
-                for i in range(4): (tx[i] if i<len(tx) else s.white).use(i)
+                for i in range(5): (tx[i] if i<len(tx) else s.white).use(i if i<4 else 5)
                 if sh: sh.use(4)
                 if pas: s.x.enable(moderngl.BLEND)
                 m['va'].render();n+=1;tr+=m['ib'].size//6

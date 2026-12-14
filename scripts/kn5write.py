@@ -4,7 +4,7 @@ import numpy as np
 from PIL import Image
 S=lambda s:struct.pack('<i',len(s.encode()))+s.encode()
 PROPS=[('ksAmbient',.45),('ksDiffuse',.4),('ksSpecular',0.),('ksSpecularEXP',10.),('ksEmissive',0.),('ksAlphaRef',0.)]
-EXTRA={'ksMultilayer':[('multR',1.),('multG',1.),('multB',0.),('multA',0.),('magicMult',1.),('boh',0.)],
+EXTRA={'ksPerPixelAlpha':[('alpha',1.)],'ksMultilayer':[('multR',1.),('multG',1.),('multB',0.),('multA',0.),('magicMult',1.),('boh',0.)],
  'ksPerPixelNM_UVMult':[('diffuseMult',0.),('normalMult',40.),('bo',0.),('fresnelC',.075),('fresnelEXP',12.),('fresnelMaxLevel',.5),('boh',0.)]}      # same settings and order as the game's own tracks
 SLOTS={'ksPerPixelNM_UVMult':['txDiffuse','txNormal'],'ksMultilayer':['txDiffuse','txMask','txDetailR','txDetailG','txDetailB','txDetailA']}
 def dds(im,fmt=None):
