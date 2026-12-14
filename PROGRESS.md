@@ -109,7 +109,7 @@ Read this first after any interruption, then carry on with "Next". No home addre
       - Known small leftovers: a square notch in a parking-lot median at (308,-380) and stepped edges at (252,-396), private lot near the levee; River Road's hillside edge has 1-2 m nicks (left alone, it is the lap route); the north end of McCormick Road is cracked concrete in reality, asphalt here.
 
 ## In progress
-Nothing. Batch 8 was the last area for now (owner, 14 Dec 12:05). Waiting for the owner's test drive.
+Nothing. Batch 8 was the last area for now (owner, 14 Dec 12:05). The owner drove it in the game on 14 Dec: "it looks amazing and works great". No frame rate number given, and the stuck car after a crash was not mentioned. Next area only when the owner says so.
 
 ## Next
 Nothing after batch 8 until the owner says so. Ideas that wait for a yes:
