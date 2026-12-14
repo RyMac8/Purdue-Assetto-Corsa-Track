@@ -36,6 +36,23 @@ LOOK={
 301842864:house('brk_dark',3.8,1.,roof=None),301842865:house('brk_dark',3.8,1.,roof=None),301842866:house('brk_dark',3.8,1.,roof=None),301921258:house('sid_white',3.,1.2,'sid_navy','charcoal'),
 301836567:house('brk_tan',3.4,1.,'st_cream','brown'),869993661:house('brk_red',4.,1.3,cyc=[('win','brk_red',4.,1.3,(0,1),'st_white')],fl=1,roof='grey',name='CHAPEL OF THE GOOD SHEPHERD'),301836569:dict(mat='brk_red',bmat='brk_dark',bh=2.8,base='wall',band='brk_red',cornice='st_white',roof='grey',cyc=[('win','brk_red',3.,1.1,(0,0),'st_white'),('win','brk_red',3.,1.1,(0,0),'st_white'),('win','sid_white',3.4,1.1,(0,0),'sid_navy'),('balc','st_offwhite',3.2)]),
 301841254:house('brk_dark',3.2,1.4),301934831:slit('brk_tan',fl=1,cyc=[('pier','brk_tan',5.),('win','brk_tan',3.,1.6,(3,1),'st_dark')]),301840873:house('st_lime',3.2,1.4,'st_taupe','charcoal'),860826643:house('st_lime',3.4,1.2,'st_taupe','charcoal'),
+# campus west, from street photos 2020-2021 where one shows them
+2014483073:garage('st_cream','brk_brown'),
+2012647701:mid('brk_brown',cyc=[('win','brk_brown',3.4,2.3,(3,1),'sid_red')],cornice='st_offwhite',band=B4,name='WILEY HALL'),2012647702:mid('brk_brown',cyc=[('win','brk_brown',3.4,2.3,(3,1),'sid_red')],cornice='st_offwhite',band=B4,name='TARKINGTON HALL'),2012647862:mid('brk_brown',cyc=[('win','brk_brown',3.4,2.3,(3,1),'sid_navy')],cornice='st_offwhite',band=B4,name='OWEN HALL'),
+128488698:quad('brk_brown',name='WINDSOR HALLS'),128488695:quad('brk_brown'),936763597:quad('brk_brown'),
+128488703:dict(mat='brk_red',bmat='brk_red',bh=3.8,band='st_offwhite',cornice='st_offwhite',cyc=[('pier','brk_red',8.),('bay','st_grey',5.,4),('pier','brk_red',5.)],fl=2,name='CORDOVA RECREATIONAL SPORTS CENTER'),
+128488697:dict(mat='brk_red',bmat='brk_red',bh=3.8,band='st_offwhite',cornice='st_offwhite',cyc=[('pier','brk_red',7.),('bay','st_grey',4.,3)],fl=2),
+283275002:dict(mat='st_offwhite',bmat='st_offwhite',bh=.8,base='wall',band='st_offwhite',cornice='st_offwhite',cyc=[('pier','st_offwhite',6.),('pier','st_lightgrey',.3)],fl=1),
+**{i:dict(mat='brk_red',bmat=B4,bh=3.6,base='wall',band=B4,cornice='brk_red',cyc=[('pier','brk_red',2.2),('bay','st_offwhite',1.5,1)],name=n) for i,n in((2012652929,'HARRISON HALL'),(2012652930,'McCUTCHEON HALL'),(128488694,'EARHART HALL'),(128488704,'SHREVE HALL'),(128487952,'HILLENBRAND HALL'))},
+327303064:dict(mat='brk_tan',bmat='brk_tan',bh=4.6,band=B4,cornice=B4,cyc=[('win','brk_tan',3.,1.9,(3,1),B4)]*4+[('bay',B4,4.5,2)],fl=3,name='KRACH LEADERSHIP CENTER'),
+128488696:mid('brk_brown',name='MEREDITH HALL'),859157050:mid('brk_brown'),283274998:quad('brk_tan',name='FIRST STREET TOWERS'),283274997:quad('brk_tan'),283274999:quad('brk_tan'),
+283275000:mid('brk_tan',roof='tile',name='HANLEY HALL'),283275001:house('brk_dark',5.,1.,'st_grey','grey'),184280688:modern('brk_tan',name='WILEY DINING COURT'),
+2014669620:dict(mat='brk_dark',bmat='st_dark',bh=4.2,band='st_offwhite',cornice='st_dark',fl=4,cyc=[('win','brk_dark',3.2,1.9,(3,1),'st_dark'),('bay','st_offwhite',3.4,2),('win','st_offwhite',3.2,1.8,(3,1),'st_dark')],name='CONTINUUM'),
+**{i:dict(mat='brk_dark',bmat='brk_dark',bh=4.,band='st_lightgrey',cornice='st_dark',fl=4,cyc=[('win','brk_dark',3.2,1.7,(3,1),'st_grey'),('win','brk_dark',3.2,1.7,(3,1),'st_grey'),('bay','st_lightgrey',3.,2),('win','st_offwhite',3.4,1.7,(3,1),'st_grey')]) for i in(2012037689,2012037636)},
+803755067:dict(mat='st_grey',bmat='st_dark',bh=4.6,band='st_offwhite',cornice='st_offwhite',cyc=[('bay','st_grey',6.,4),('pier','st_offwhite',.5)],name='CONVERGENCE'),
+**{i:dict(mat='st_beige',bmat='st_beige',bh=3.2,band='st_cream',cornice='sid_red',cyc=[('pier','st_beige',5.)],fl=1) for i in(283526731,283526730,283526729,256639576)},158620152:dict(mat='st_beige',bmat='st_beige',bh=3.2,band='st_cream',cornice='sid_red',cyc=[('pier','st_beige',5.)],fl=1,name='PURDUE FIRE DEPARTMENT'),
+301841333:house('st_offwhite',3.4,1.4,'st_white','charcoal'),**{i:mid('brk_brown') for i in(301841838,301841839,301841840,301842867,301842868)},
+**{i:house(['brk_red','brk_brown','brk_dark','brk_tan'][k%4],3.2,1.3,['st_white','st_lime'][k%2],['charcoal','charcoal','grey'][k%3]) for k,i in enumerate((301841328,301841329,301841330,301841331,301841332,301841334,301841600,301841601,301841602,301841603,301841607,301841608,301841609,301841610,301841256,301841257,220568267))},      # houses on Tower Drive and David Ross Road: no usable photo, a guess
 # names, aerial photo and memory of common views
 117396623:dict(mat='st_beige',bmat='st_taupe',bh=4.4,band='st_beige',cornice='st_beige',cyc=[('pier','st_beige',1.5),('bay','st_dark',1.5,1)],name='KRANNERT BUILDING'),            # concrete fins, narrow dark windows
 117396581:dict(mat='st_grey',bmat='st_dark',bh=4.2,band='st_grey',cornice='st_grey',cyc=[('bay','st_grey',6.,4),('pier','st_lightgrey',.35)],name='YOUNG HALL'),                       # glass curtain wall
@@ -53,8 +70,10 @@ LOOK={
 }
 SKIP={117396615}                                                        # field house, service sheds: left plain
 DROP={301837711,74144839,1122575972,1122575971}                                              # Mackey Arena is modelled in campus_marks.py; the south stand was a building site in 2023
-LEVEL={860822250:19.,866802210:16.5,886353320:22.,960201468:17.}                   # built after the 2018 scan: floors x 4.2 m from OpenStreetMap or counted on photos
-CB=Polygon(CAMPUS)
+LEVEL={860822250:19.,866802210:16.5,886353320:22.,960201468:17.,
+2014669620:16.5,2012037689:17.,2012037636:17.,803755067:22.,859157050:18.,1101856208:11.5,1101856209:11.5,1101856210:11.5,1101856211:11.5,1261877815:11.5,1167600633:9.,1558638275:4.,   # campus west: Continuum, Aspire, Convergence, Meredith South, Provenance, band building
+1324500897:20.,1558636642:22.}                   # built after the 2018 scan: floors x 4.2 m from OpenStreetMap or counted on photos
+CB=campus_area()
 def mine(id,t,g): return (id in LOOK or (CB.contains(g.centroid) and g.area>260 and t.get('building') in('university','school','dormitory','yes','parking','hotel','public','church','office','commercial','retail','residential','apartments')))
 def red(rgb):
     """share of red tile in the photo of a roof"""

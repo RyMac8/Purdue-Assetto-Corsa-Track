@@ -13,6 +13,22 @@ def photo(x,y,n=TX,size=CH):
     return ((ort[r0,c0]*(1-a)+ort[r0,c0+1]*a)*(1-b)+(ort[r0+1,c0]*(1-a)+ort[r0+1,c0+1]*a)*b).reshape(n,n,3),e,nn
 from PIL import ImageDraw
 _O=None
+def courts(E):
+    """buildings mapped as an outer ring with courtyards: one outline, opened to the courtyard by a 20 cm slit"""
+    from shapely.geometry import Polygon,LineString
+    from shapely.ops import linemerge,polygonize,unary_union
+    b={e['id'] for e in E if e['type']=='way' and 'building' in e.get('tags',{})};out=[]
+    for e in E:
+        t=e.get('tags',{})
+        if e['type']!='relation' or 'building' not in t or any(m['role']=='outer' and m['ref'] in b for m in e.get('members',[])): continue
+        R={k:[LineString(ll([(p['lat'],p['lon']) for p in m['geometry'] if p])) for m in e['members'] if m['role']==k and len(m.get('geometry') or [])>1] for k in('outer','inner')}
+        O=list(polygonize(unary_union(R['outer']))) if R['outer'] else [];I=list(polygonize(unary_union(R['inner']))) if R['inner'] else []
+        for j,o in enumerate(O):
+            for q in I:
+                if not o.buffer(.1).contains(q) or q.area<12: continue
+                a,b_=q.centroid,o.exterior;s=b_.interpolate(b_.project(a));o=o.difference(q);cut=LineString([a,(s.x+(s.x-a.x)*.05,s.y+(s.y-a.y)*.05)]).buffer(.1,cap_style=2);o=o.difference(cut);o=max(getattr(o,'geoms',[o]),key=lambda z:z.area)
+            p=np.array(Polygon(o.exterior).simplify(.05).exterior.coords);lo,la=_f.transform(p[:,0],p[:,1],direction='INVERSE');out.append(dict(type='way',id=2000000000+e['id']+j,tags=dict(t,court='yes'),nodes=[],geometry=[dict(lat=float(u),lon=float(v)) for u,v in zip(la,lo)]))
+    return out
 def osm():
     """map data plus the buildings traced from the photo, as if they were mapped"""
     global _O
@@ -21,6 +37,7 @@ def osm():
         _O=json.load(open('data/osm/area.json',encoding='utf8'))['elements']
         for i,(t,p) in EXTRA.items():
             lo,la=_f.transform([q[0] for q in p]+[p[0][0]],[q[1] for q in p]+[p[0][1]],direction='INVERSE');_O.append(dict(type='way',id=i,tags=t,nodes=[],geometry=[dict(lat=float(u),lon=float(v)) for u,v in zip(la,lo)]))
+        _O+=courts(_O)
     return _O
 _E=None
 def shapes():

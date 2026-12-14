@@ -116,15 +116,12 @@ def railfence(m,p,solid_=True):
     for w in(-.06,.06): solid.append((P3(p+N*w,h-.2),P3(p+N*w,h+1.2),s))
     return s[-1]
 if X0<-2000:
-    WF=mat('whitefence',TX.flat((226,226,220),.03));r_=sh_['road'];st_=unary_union([LineString(w['g']) for w in ways() if w.get('name')=='West Stadium Avenue' and len(w['g'])>1]);ot=unary_union([LineString(w['g']).buffer(9) for w in ways() if w.get('name')!='West Stadium Avenue' and len(w['g'])>1 and LineString(w['g']).distance(Point(-2200,430))<260 and 'McCormick' not in w.get('name','')]+[LineString(q).buffer(w/2+1.5) for q,w in GR.shapes()['svc'] if len(q)>1 and LineString(q).distance(Point(-2200,430))<200])
-    for m_,off,x0_,x1_,north in((WF,6.5,-2420,-2065,True),(IR,8.5,-2200,-2070,False)):
-        c_=r_.buffer(off).boundary.intersection(Polygon([(x0_,300),(x1_,300),(x1_,560),(x0_,560)])).difference(ot);c_=linemerge(c_) if c_.geom_type=='MultiLineString' else c_;L=0
-        for g in getattr(c_,'geoms',[c_]):
-            if g.geom_type!='LineString' or g.length<15: continue
-            m0=g.interpolate(.5,normalized=True);q0=st_.interpolate(st_.project(m0))
-            if (m0.y>q0.y)!=north: continue
-            L+=railfence(m_,np.array(g.coords))
-        tot['white fence' if north else 'black fence']=round(L)
+    WF=mat('whitefence',TX.flat((226,226,220),.03));r_=sh_['road'].buffer(1.);tot['white golf fence']=0
+    for m_,pts in((WF,[(-2500,500),(-2484.5,470),(-2476,455),(-2471.5,446),(-2464.7,434.7),(-2460.7,427.2),(-2451.2,422.7),(-2417.4,420.6),(-2385.9,422.1),(-2357.4,423.2),(-2337.8,423.8),(-2312.3,426.5),(-2289.8,429),(-2263.5,434.1),(-2241.2,439.2)]),(WF,[(-2236.4,440.7),(-2224.7,443.7)]),
+        (WF,[(-2210.9,447.2),(-2196.2,450.6)]),(WF,[(-2193.6,450.6),(-2174.8,453.2),(-2155,455.1)]),(IR,[(-2171.8,437.4),(-2155,437.1)]),(IR,[(-2171.8,434.8),(-2155,434.5)])):     # traced on the CC0 aerial photo of 2023
+        g=LineString(pts).difference(r_)
+        for q in getattr(g,'geoms',[g]):
+            if q.length>3: tot['white golf fence']+=round(railfence(m_,np.array(q.coords)))
 B.write(K,'rail',shadow=True);BF.write(K,'fence',shadow=False,transparent=True,far=260.);w=0
 for a,b,s in solid:
     m=len(a);v=np.vstack([a,b]);q=np.array([[i,i+1,m+i+1,m+i] for i in range(m-1)]);tr=np.vstack([q[:,[0,1,2]],q[:,[0,2,3]]]);tr=np.vstack([tr,tr[:,::-1]]);K.mesh(f'1WALL_rail{w}',v,np.tile([0,1.,0],(2*m,1)),np.zeros((2*m,2)),tr,CO,False);w+=1

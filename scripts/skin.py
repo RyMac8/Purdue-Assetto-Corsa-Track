@@ -120,7 +120,7 @@ def ground(x,y):
         if kind=='conc':                                                                                                   # old concrete slabs, 4.5 m, joints filled with tar
             d=np.array(pts[1],float)-np.array(pts[0],float);d/=np.linalg.norm(d);tt=(np.arange(TX)+.5)/PX;ex_,ny_=np.meshgrid(x+tt,y+CH-tt);wv=.012*m;u_=(ex_*d[0]+ny_*d[1]+wv)/4.5;v_=(ny_*d[0]-ex_*d[1]+wv)/4.5;jn=np.minimum(np.abs(u_-np.round(u_)),np.abs(v_-np.round(v_)))*4.5;tone=1+.05*np.sin(np.floor(u_+.5)*12.9+np.floor(v_+.5)*78.2)
             cl=np.array((133,129,120),'f4')*((1+.035*m+.05*e2)*tone*(1-.55*np.clip(1.3-jn/.03,0,1))*(1-.25*stain)*(t**.3))[...,None];lot=lot*(1-b[...,None])+cl*b[...,None]
-        if kind=='photo': pic_=b[...,None]                                                                                 # Ross-Ade Stadium: the field and seats straight from the photo
+        if kind=='photo': pic_=b[...,None] if pic_ is None else np.maximum(pic_,b[...,None])                                                                                 # Ross-Ade Stadium: the field and seats straight from the photo
         if kind=='pavers': cl=np.array((134,124,112),'f4')*(1+.05*m+.07*e1)[...,None];lot=lot*(1-b[...,None])+cl*b[...,None]
         if kind=='mulch': lawn=lawn*(1-b[...,None])+np.array((66,56,46),'f4')*(1+.12*e1+.08*e2)[...,None]*b[...,None]
     o=lot*(1-gr[...,None])+gravel*gr[...,None];o=o*(1-w_[...,None])+conc*w_[...,None];o=o*(1-g[...,None])+lawn*g[...,None]

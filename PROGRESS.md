@@ -57,11 +57,17 @@ Read this first after any interruption, then carry on with "Next". No home addre
 
 - **Batch 6 installed (14 Dec, 10:05): campus building fronts.** 45 fronts written from street photos one by one, steep roofs with gables, book store awnings, iron fence on Northwestern and State.
 - **Batch 7 installed (14 Dec, 10:31): campus fixes.** Wang and Rawls Halls corrected, fenced and mulched medians on Northwestern, grey weathered paving instead of white patches.
-  - Drop check: it reported two long open edges by Ross-Ade Stadium (near -1386,856 and -1372,896). False alarm: the red and white barrier at the edge of the map stands along them, in `freeroam.kn5`, which the check did not read. It reads both files now, and `data/batch.sh` refuses to install while a high edge is open. `08c_ramp.py` builds a wall and railing on edges listed in `data/open_edges.json`; needed there once the map grows west and the barrier goes.
+- **Batch 7b installed (14 Dec, 10:49): wall on a high edge by Ross-Ade Stadium.** Near (-1386,856), 71 m long, 5.3 m drop, and (-1372,896), 22 m, 3.1 m. In the installed map from 09:32 (batch 5) until now. The solid barrier at the edge of the map stood on the street side, so nobody could drive off the street, but a car crossing the grass from the stadium side could reach the edge. Now a stone wall with a solid railing.
+  - Why it was missed: the check sorts by size and I had read only the end of the list. It now says OPEN HIGH EDGES in one line, also reads `freeroam.kn5`, and `data/batch.sh` refuses to install while one is open. `08c_ramp.py` builds walls on the edges listed in `data/open_edges.json`.
   - Found: buildings stored in OpenStreetMap as a ring with courtyards were never read. Stanley Coulter Hall and Hansen Hall are missing on campus. Fixed in `ground.py` with the next area.
 
 ## In progress
-- Batch 8: campus west, the loop State St - McCormick Rd - Stadium Ave. Scan tiles 29901885 and 29901880, aerial strips `data/ortho/strips_ww`, switch script `data/to_west.py` (run 14 Dec, 10:50; earlier measurements kept in `backup/pre_west`), then 02, 02b, 03a, 07, 03, 03b, 03c, 03d, pave, 04 to 13.
+- Batch 8: campus west, the loop State St - McCormick Rd - Stadium Ave (4.2 km2 in all). Map enlarged with `data/to_west.py` (earlier measurements kept in `backup/pre_west`), `X0` is now -2590, third border polygon `WEST` in `common.py`.
+  - Terrain, curbs, widths, paving done. `data/west3.sh` (log `data/west3.log`) builds 04 to 11 and 08b. Then: paint (`skin.py classes ground`, `streets`, `houses`, `trees`, JOBS=2), copy `props.kn5`, 12, 13, views, `scripts/check_all.sh`, `05k_drops.py`, `data/batch.sh track_before_west`.
+  - New: roundabout at Stadium and McCormick, white golf fence traced on the 2023 aerial photo, Purdue water tower (`campus_marks.west`), steel power poles and twin lamps on Stadium, sports fields from the aerial photo, buildings with courtyards.
+  - Built after the 2018 scan, so heights come from floor counts or are a guess: Continuum, Aspire, Convergence, Meredith South, Provenance; **3rd and West (20 m) and the Hillenbrand addition (22 m) are pure guesses**.
+  - Building looks from street photos 2020-2021 where one shows them (`# campus west` in `LOOK`, `scripts/campus.py`). About 40 have no usable photo, mainly the houses on Tower Drive and David Ross Road: believable local style, a guess.
+  - 14 Dec 11:40: `data/west4.sh` (log `data/west4.log`) waits for west3, then houses, paint, merge, layouts, 12 pictures (`data/v_west_*.jpg`, spots named "W ..."), all checks (`data/check8.log`, `data/c9_*.log`). When it says finished: look at the pictures and checks, compare the lap part with the installed version, then `bash data/batch.sh track_before_west`, commit.
 
 ## Next
 - After that: Grant St and Northwestern north to Cherry Lane.

@@ -7,3 +7,5 @@ SHAPES=[
 ('pavers',[(222,-640),(240,-648),(262,-690),(257,-712),(264,-738),(276,-738),(276,-700),(262,-660),(246,-636),(228,-624)]),   # walk between the shops and the hotel
 ('pavers',[(-878,-62),(-855,-62),(-855,72),(-862,100),(-858,118),(-862,136),(-873,143),(-884,136),(-888,122),(-884,106),(-878,90)]),   # Engineering Mall
 ]
+R_=lambda x0,x1,y0,y1:[(x0,y0),(x1,y0),(x1,y1),(x0,y1)]
+SHAPES+=[('photo',R_(-1890,-1776,16,71)),('photo',R_(-1873,-1802,79,120)),('photo',R_(-1841,-1803,120,160)),('photo',R_(-1794,-1751,172,210)),('photo',R_(-2098,-2019,116,195))]   # campus west, straight from the CC0 aerial photo: the band's black field, tennis courts, four ball diamonds

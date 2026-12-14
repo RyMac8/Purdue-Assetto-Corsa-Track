@@ -4,7 +4,7 @@ import sys;sys.path.insert(0,'scripts')
 from common import *
 from shapely.geometry import Polygon,LineString
 from shapely import contains_xy
-D=sys.argv[1];x0=float(sys.argv[2]) if len(sys.argv)>2 else -790.;O=Polygon(BND0)
+D=sys.argv[1];x0=float(sys.argv[2]) if len(sys.argv)>2 else -1590.;O=Polygon(BND0).buffer(0).union(Polygon(CAMPUS)).buffer(6,join_style='mitre').buffer(-6,join_style='mitre')
 for f in('curbs.json','widths.json'):
     a=json.load(open(f'{D}/{f}'));b=json.load(open(f'data/{f}'));k=0
     for w in ways():

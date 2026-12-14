@@ -56,17 +56,17 @@ def holdable(fn):
 def cobra(p,d,y0,h=8.5,m=BK,arm=2.4):
     b=np.array([p[0],y0,-p[1]]);d3=np.array([d[0],0,-d[1]]);tube(m,b-[0,.2,0],b+[0,h,0],.10,.06,8);tube(m,b+[0,h,0],b+[0,h+.45,0]+d3*arm,.04,.035,5);boxy(m,b+[0,h+.45,0]+d3*(arm+.3),d,.36,.13,.07);boxy(LG,b+[0,h+.37,0]+d3*(arm+.32),d,.24,.09,.02);solid.append((*p,y0,.12))
 cnt=dict(poles=0,lamps=0,signals=0,stop=0,names=0)
-def poles(name,side,y0n=-1e9,y1n=1e9,step=38,lampevery=2,arms=1,h=11.):
+def poles(name,side,y0n=-1e9,y1n=1e9,step=38,lampevery=2,arms=1,h=11.,xr=(-1e9,1e9),off=5.,m=None):
     """wood poles with wires along one side (side: compass vector pointing to it)"""
     for L in lines(name):
         if L.length<60: continue
         n=max(2,int(L.length/step));prev=None
         for i in range(n+1):
             s=min(max(i/n*L.length,1),L.length-1);a=np.array(L.interpolate(s-1).coords[0]);b=np.array(L.interpolate(s+1).coords[0]);f=(b-a)/np.linalg.norm(b-a);r=np.array([-f[1],f[0]]);r=r if r@np.array(side)>0 else -r;c=(a+b)/2
-            if not y0n<c[1]<y1n: prev=None;continue
-            q=spot(c+r*5.,r)
+            if not(y0n<c[1]<y1n and xr[0]<c[0]<xr[1]): prev=None;continue
+            q=spot(c+r*off,r)
             if q is None or any(np.hypot(*(q-z))<15 for z in taken): continue
-            taken.append(q);y=float(gz(q)[0]);o=np.array([q[0],y,-q[1]]);tube(WD,o-[0,.3,0],o+[0,h,0],.16,.11,7);r3=np.array([r[0],0,-r[1]]);solid.append((*q,y,.18));cnt['poles']+=1;tip=[]
+            taken.append(q);y=float(gz(q)[0]);o=np.array([q[0],y,-q[1]]);tube(m or WD,o-[0,.3,0],o+[0,h,0],.16 if m is None else .3,.11 if m is None else .16,7);r3=np.array([r[0],0,-r[1]]);solid.append((*q,y,.18));cnt['poles']+=1;tip=[]
             for k in range(arms):
                 yb=h-.45-k*1.5;tube(WD,o+[0,yb,0]-r3*1.15,o+[0,yb,0]+r3*1.15,.06,.06,4)
                 for z in(-1.05,0.,1.05): tube(ST,o+[0,yb+.04,0]+r3*z,o+[0,yb+.22,0]+r3*z,.04,.03,4);tip.append(o+[0,yb+.22,0]+r3*z)
@@ -76,11 +76,13 @@ def poles(name,side,y0n=-1e9,y1n=1e9,step=38,lampevery=2,arms=1,h=11.):
                 for p,q_ in zip(prev,tip): wire(p,q_,.55)
             prev=tip
 poles('Vine Street',(-1,0));poles('North River Road',(1,0),430,1100,42,2,2,12.);poles('South River Road',(-1,0),-1100,-640,42,3,1,12.);poles('Chauncey Avenue',(1,0),-60,1100,40,3)
-def row(name,step,fn,both=False,lo=-1e9,hi=1e9):
+if X0<-2000: poles('West Stadium Avenue',(0,-1),300,520,72,99,2,17.,(-2330,-1570),9.,BK);poles('McCormick Road',(1,0),-330,300,45,99,1,12.,(-2480,-2200),7.)     # campus west, 2021 street photos and the aerial photo
+def row(name,step,fn,both=False,lo=-1e9,hi=1e9,xr=(-1e9,1e9),side=None):
     for L in lines(name):
         for i,s in enumerate(np.arange(step/2,L.length-4,step)):
             a=np.array(L.interpolate(s-1).coords[0]);b=np.array(L.interpolate(s+1).coords[0]);f=(b-a)/np.linalg.norm(b-a);r=np.array([-f[1],f[0]])*(1 if i%2 else -1);c=(a+b)/2
-            if not lo<c[1]<hi: continue
+            if not(lo<c[1]<hi and xr[0]<c[0]<xr[1]): continue
+            if side is not None: r=r if r@np.array(side)>0 else -r
             q=spot(c+r*4.5,r)
             if q is None or any(np.hypot(*(q-z))<14 for z in taken): continue
             taken.append(q);fn(q,-r,float(gz(q)[0]));cnt['lamps']+=1
@@ -102,12 +104,17 @@ def lantern(p,d,y,flag=False):
         V=np.array([b+[0,2.27,0]+s3*.1,b+[0,2.27,0]+s3*.72,b+[0,3.53,0]+s3*.72,b+[0,3.53,0]+s3*.1]);n_=np.cross(V[1]-V[0],V[2]-V[0]);n_/=np.linalg.norm(n_)
         B.add(BNR,V+n_*.005,np.tile(n_,(4,1)),[[0,1],[1,1],[1,0],[0,0]],[[0,1,2],[0,2,3]]);B.add(BNR,V-n_*.005,np.tile(-n_,(4,1)),[[1,1],[0,1],[0,0],[1,0]],[[0,2,1],[0,3,2]])
 # campus: mapped lamps first, then rows along the streets
-CAMP=Polygon(CAMPUS);nl_=0;WLN=[LineString(w['g']) for w in W]
+CAMP=campus_area();nl_=0;WLN=[LineString(w['g']) for w in W]
 for x in E:
     if x['type']=='node' and x.get('tags',{}).get('highway')=='street_lamp':
         p=ll([(x['lat'],x['lon'])])[0]
         if not CAMP.contains(Point(*p)) or not contains_xy(inner,*p) or contains_xy(noroad,*p) or contains_xy(hp,*p): continue
         l=min(WLN,key=lambda l:l.distance(Point(*p)));q=np.array(l.interpolate(l.project(Point(*p))).coords[0])-p;k=np.hypot(*q);taken.append(p);nl_+=1;cnt['lamps']+=1;lantern(p,q/max(k,.1),float(gz(p)[0]),nl_%3==0 and k<16)
+def twin(p,d,y):
+    """black post with two arms, along the road, as on Stadium Avenue west"""
+    cobra(p,d,y,9.5);b=np.array([p[0],y,-p[1]]);d3=-np.array([d[0],0,-d[1]]);tube(BK,b+[0,9.5,0],b+[0,9.9,0]+d3*1.6,.04,.035,5);boxy(BK,b+[0,9.9,0]+d3*1.9,d,.36,.13,.07)
+if X0<-2000: row('West Stadium Avenue',30,twin,lo=300,hi=520,xr=(-2400,-1570),side=(0,-1));row('McCormick Road',44,lambda p,d,y:cobra(p,d,y),lo=-340,hi=520);row('Tower Drive',44,lambda p,d,y:cobra(p,d,y,8.,ST));row('David Ross Road',44,lambda p,d,y:cobra(p,d,y,8.,ST))
+for n in('North Martin Jischke Drive','3rd Street','MacArthur Drive','1st Street','Mc Cutcheon Drive') if X0<-2000 else (): row(n,38,lambda p,d,y,_c=[0]:(_c.__setitem__(0,_c[0]+1),lantern(p,d,y,_c[0]%4==0)))
 for n in('Mitch Daniels Boulevard','North University Street','West Stadium Avenue','Memorial Mall Drive','Oval Drive','North Russell Street','Waldron Street','Cary Drive','John R. Wooden Drive','West Wood Street','Marsteller Street','South University Street','South Russell Street','Agricultural Mall','South Grant Street'): row(n,36,lambda p,d,y,_c=[0]:(_c.__setitem__(0,_c[0]+1),lantern(p,d,y,_c[0]%3==0)))
 for L_c in lines('North Grant Street'): pass
 row('Northwestern Avenue',44,lambda p,d,y:cobra(p,d,y))
