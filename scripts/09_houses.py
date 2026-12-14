@@ -27,7 +27,8 @@ for n,q in SID.items(): mat('sid_'+n,TX.siding(q))
 for n,q in BRK.items(): mat('brk_'+n,TX.brick(q))
 for n,q in ROOF.items(): mat('roof_'+n,TX.shingle(q) if n!='white' else TX.flat(q))
 mat('panel',TX.flat((204,196,172),.02));mat('found',TX.flat((142,138,130)));mat('trim',TX.flat((230,229,223),.012));mat('trimdark',TX.flat((84,78,70),.02));mat('gravel',TX.flat((150,147,140),.09));mat('metalroof',TX.metal((158,162,160)));mat('atlas',TX.atlas(),.38,.36,ksSpecular=.25,ksSpecularEXP=60.);mat('wood',TX.flat((128,112,94),.07));mat('stone',TX.flat((190,182,164),.05))
-for n,q in dict(white=(226,225,219),offwhite=(214,210,198),cream=(222,210,184),grey=(122,124,126),tan=(150,118,82),dark=(52,53,56),red=(168,34,32),blue=(44,84,140),purple=(92,48,128),orange=(188,84,34),yellow=(232,178,40),black=(30,30,32)).items(): mat('st_'+n,TX.flat(q,.02))
+for n,q in dict(white=(226,225,219),offwhite=(214,210,198),cream=(222,210,184),grey=(122,124,126),tan=(150,118,82),dark=(52,53,56),red=(168,34,32),blue=(44,84,140),purple=(92,48,128),orange=(188,84,34),yellow=(232,178,40),black=(30,30,32),taupe=(118,112,105),darkred=(84,34,32),mustard=(178,140,44),beige=(196,180,150)).items(): mat('st_'+n,TX.flat(q,.02))
+for n,q in dict(tan=(176,160,134),grey=(140,139,135)).items(): mat('blk_'+n,TX.flat(q,.04))                  # split-faced block
 mat('brk_light',TX.brick((176,172,164),(150,148,142)));mat('baydoor',TX.baydoor())
 from PIL import Image,ImageDraw,ImageFont
 SA=Image.new('RGB',(2048,2048),(128,128,128));SD=ImageDraw.Draw(SA);SP=[0,0,0]
@@ -44,7 +45,7 @@ def board(a,b,y0,y1,out,cell,m='signs'):
     '''upright picture between ground points a and b (left to right as seen from outside)'''
     u0,v0,u1,v1=cell;face(m,[[a[0],y0,-a[1]],[b[0],y0,-b[1]],[b[0],y1,-b[1]],[a[0],y1,-a[1]]],[out[0],0,-out[1]],[[u0,v1],[u1,v1],[u1,v0],[u0,v0]])
 K.texture('signs.dds',b'');MT['signs']=K.material('signs','signs.dds',ksAmbient=.45,ksDiffuse=.42)
-UVS={'sid':2.,'brk':1.63,'roo':4.,'met':3.,'fou':2.,'tri':2.,'gra':6.,'ato':1,'woo':2.,'sto':3.,'pan':3.}
+UVS={'sid':2.,'blk':2.,'brk':1.63,'roo':4.,'met':3.,'fou':2.,'tri':2.,'gra':6.,'ato':1,'woo':2.,'sto':3.,'pan':3.,'st_':3.7}
 def face(m,P,out,uv=None,at=None):
     """flat polygon (3D corners in order) facing 'out'"""
     P=np.asarray(P,float);n=np.zeros(3)
@@ -176,12 +177,13 @@ def build(id,t_,g):
         if low and h1>low['h']+.3: face(low['wall'],[[a[0],h0,-a[1]],[b_[0],h0,-b_[1]],[b_[0],y0+low['h'],-b_[1]],[a[0],y0+low['h'],-a[1]]],out);h0=y0+low['h']
         face(m,[[a[0],h0,-a[1]],[b_[0],h0,-b_[1]],[b_[0],h1,-b_[1]],[a[0],h1,-a[1]]],out)
     if not parts:
+        if id not in STORE and kind in('apartments','hotel','residential','dormitory') and F and F[1]>8 and A>250: STORE[id]=dict(glass=0,tower=dict(mat=wl if wl[:3]=='brk' else 'brk_red',bh=.6,base='wall',band=wl if wl[:3]=='brk' else 'brk_red',cornice='st_beige',cyc=[('win',wl if wl[:3]=='brk' else 'brk_red',3.4,1.5,(0,int(r.integers(0,4)))),('win',wl if wl[:3]=='brk' else 'brk_red',3.4,1.5,(0,1)),('balc',wl if wl[:3]=='brk' else 'brk_red',3.6)]))
         h=y0+max(F[1] if F else 6.,2.6);q=C[:-1] if g.exterior.is_ccw else C[:-1][::-1];T=h+.5
         for i in range(len(q)):
             a,b_=q[i],q[(i+1)%len(q)];d=b_-a;l=np.linalg.norm(d)
             if l<.3: continue
             out=np.array([d[1],0,d[0]])/l;wall(a,b_,out,ylo,T,wl);fl=max(1,round((h-y0)/3.3));nb=int((l-1)/3.1);P=Part(a,d/l,0,l,0,0.)
-            if A<60 or (id in STORE and h-y0<9): nb=0
+            if A<60 or (id in STORE and (h-y0<9 or STORE[id].get('tower'))): nb=0
             for f in range(1 if id in STORE and STORE[id].get('glass') else 0,H.get('storeys',fl)):
                 for k in range(nb): s=l/2+(k-(nb-1)/2)*3.1;window(P,1,s,y0+f*(h-y0)/H.get('storeys',fl)+.95,1.5,1.55,(3,1))
         from shapely.ops import triangulate
@@ -281,11 +283,24 @@ def edges(g):
     for a,b in zip(C[:-1],C[1:]):
         d=b-a;l=np.linalg.norm(d)
         if l>.3: yield a,b,l,np.array([d[1],-d[0]])/l
+from fronts import Fronts
+K.texture('letters.dds',b'');MT['letters']=K.material('letters','letters.dds',shader='ksPerPixelAT',at=1,ksAlphaRef=.5,ksAmbient=.45,ksDiffuse=.42);FR=Fronts(face,gz,TX)
+SEEN={};STC=dict(st_white=(226,225,219),st_cream=(222,210,184),st_grey=(122,124,126),st_tan=(150,118,82),st_dark=(52,53,56),st_red=(168,34,32),st_blue=(44,84,140),st_purple=(92,48,128),st_orange=(188,84,34),st_yellow=(232,178,40),st_black=(30,30,32),st_darkred=(84,34,32),sid_green=(60,100,70))
 def shopfront(id,g,y0,h,T,H,t_):
     '''glass front, coloured band and name signs on the side that faces the street'''
     sp=STORE.get(id)
     if sp is None: return
     c=np.array(g.centroid.coords[0])
+    if sp.get('tower'):
+        rt=np.random.default_rng(id%99991);nf=0;big=max(edges(g),key=lambda e:e[2]);tw=dict(sp['tower']);sg=tw.pop('sign',None)
+        for e in edges(g):
+            if e[2]>1.2: FR.tower(e[0],e[1],e[3],T,dict(tw,sign=sg if sg and e[2]>.55*big[2] else None),rt)
+        return
+    for dr,mods in sp.get('fronts',[]):
+        dr=np.array(dr)/np.linalg.norm(dr);e=max(edges(g),key=lambda e:(e[3]@dr)*1000+min(e[2],25)*.1)
+        if e[3]@dr>.93: FR.front(e[0],e[1],e[3],T,mods)
+        else: print('front not placed',id,dr)
+    if sp.get('fronts'): return
     if sp.get('fascia'):
         m,k=sp['fascia']
         for a,b,l,n in edges(g): a_,b_=a+n*.08,b+n*.08;face(m,[[a_[0],T-k,-a_[1]],[b_[0],T-k,-b_[1]],[b_[0],T+.05,-b_[1]],[a_[0],T+.05,-a_[1]]],[n[0],0,-n[1]]);face(m,[[a_[0],T-k,-a_[1]],[b_[0],T-k,-b_[1]],[b[0],T-k,-b[1]],[a[0],T-k,-a[1]]],[0,-1,0])
@@ -299,6 +314,23 @@ def shopfront(id,g,y0,h,T,H,t_):
     fv=np.array(fv,float)/np.linalg.norm(fv);fr=[e for e in edges(g) if e[3]@fv>.8 and e[2]>2.2]
     if not fr: fr=[max(edges(g),key=lambda e:e[3]@fv*10+min(e[2],12)*.2)]
     tot=sum(e[2] for e in fr);names=list(sp.get('names',[]));per=tot/max(len(names),1);done=0.;ni=0
+    if names or sp.get('glass',1):                                          # every other shop: the same kit with bays worked out from the length, the sign and the colours in stores.py
+        rr=np.random.default_rng(id%9973);bm='blk_tan' if rr.random()<.5 else 'brk_red';wm=sp.get('wall') or t_.get('_wall') or 'brk_red';lum=lambda c:sum(int(c[i:i+2],16) for i in(1,3,5))/765
+        for a,b,l,n in fr:
+            nb=max(1,int(round(l/7.5)));mods=[]
+            for k in range(nb):
+                s_=done+l*(k+.5)/nb;own=int(np.clip(s_//per,0,len(names)-1)) if names else None;c0=per*(own+.5) if names else 0;has=names and abs(s_-c0)<=l/nb/2+1e-6 and own not in SEEN.get(id,set());m=dict(w=l/nb,mat=wm,win=[(.5,.8,'door' if has or nb==1 else 'shop')] if sp.get('glass',1) else [],gh=min(2.8,max(2.2,(T-y0)*.66)),cornice='trim' if not wm.startswith('st_') else 'st_tan');ro=T-(y0+m['gh'])
+                if wm.startswith(('st_','sid')): m['base']=(bm,.6)
+                if has:
+                    SEEN.setdefault(id,set()).add(own);txt,fg,bg=names[own];hs=float(np.clip(min(.85,l/nb*.9/max(len(txt),1)/.62),.3,.85));dark=lum(bg)<.55
+                    if ro<.55: m['h']=T-y0+.9
+                    if wm.startswith(('st_w','st_o','st_c')) and dark: m['sign']=(txt,bg,hs,'round')
+                    else: m['sign']=(txt,fg,hs,'round',dict(panel=min(STC,key=lambda q:sum((a_-b_)**2 for a_,b_ in zip(STC[q],[int(bg[i:i+2],16) for i in(1,3,5)])))))
+                    if rr.random()<.5 and ro>1.1 and m['win']: m['awn']='st_black'
+                mods.append(m)
+            if l>2.2: FR.front(a,b,n,T,mods)
+            done+=l
+        return
     for a,b,l,n in fr:
         u=(b-a)/l;nb=max(1,int(l/3.2))
         if sp.get('glass',1):
@@ -404,7 +436,7 @@ if 283273616 in HB:                                                     # boatho
     pic((2,1),(x0+x1)/2+3.4,(x0+x1)/2+4.5,gn+.08,yb,yb+2.15,1)
     for x in(441.9,484.45):                                            # white downspouts and bay doors along the sides
         for q in np.arange(-508,-476,7.6): slab('trim',x-.06,x+.06,q,q+.12,y-.2,y+4.9,'t')
-K.tex=[(a,dds(SA) if a=='signs.dds' else b) for a,b in K.tex]
+K.tex=[(a,dds(SA) if a=='signs.dds' else dds(FR.im) if a=='letters.dds' else b) for a,b in K.tex]
 bad=[(i,round(f.intersection(road).area,1)) for i,f in FT.items() if f.intersection(road).area>.05];print('finished walls or porches standing in a street:',bad)
 print(stat,'failed',len(err),err[:4]);n=B.write(K,'house');K.save(f'{OUT}/houses.kn5','houses');print('houses.kn5',os.path.getsize(f'{OUT}/houses.kn5')>>20,'MB',n,'triangles',len(K.nodes),'meshes')
 pickle.dump(dict(posts=EXT,feet=FT,walls=col,polys=[b[2] for b in BL],info=info),open('data/houses.pkl','wb'));h=np.array([v['h'] for v in info.values()]);print('wall heights (m): median %.1f, 5-95%% %.1f-%.1f, tallest %.1f'%(np.median(h),*np.percentile(h,[5,95]),h.max()))

@@ -34,7 +34,15 @@ Read this first after any interruption, then carry on with "Next". No home addre
   - Tested: every road, grass, paved and wall collision mesh identical to the installed version before (so no new bumps or holes); only three street-edge meshes changed; file reads back clean; before/after pictures. Not tested: in the game, frame rate.
   - Guess: which unmapped pads are gravel (small, warm-coloured pavement off the lanes in the aerial photo).
 
+- **Batch 2 installed (14 Dec, 01:50): trees, bark, house materials, windows.** Branch pictures rendered in Blender from CC0 leaf photos (`blender_leaves.py`), windows and doors modelled and rendered in Blender (`blender_windows.py`), new brick, siding, shingles, block and stone. Tree positions unchanged. Not tested in the game.
+
+- **Batch 3 installed (14 Dec, 02:12): stores and tall buildings.** Modelled fronts for Wabash Landing (TeeShirt Shoppe, GameStop, Mad Mushroom, Panera, Peppercorns, Latea, Great Clips, Cold Stone), Wendy's, McDonald's, Chipotle, Chase, Panda Express, Jimmy John's, Triple XXX, the theatre; automatic modelled bays for all other shops. 20 tall buildings with real floors, bays, balconies and signs. Rise (16 floors), hub, Verve and Hi Vine had been far too low because the laser scan (2018) is older than they are. Shopping-centre lot is concrete, false lawn patches in lots are gone.
+  - Guesses: names 'Nail Spa', 'The UPS Store' and 'Mad Mushroom' (signs not readable in the street photos), hub height (9 upper floors counted on a 2021 photo), all sides of Rambler, Verve, Campus Edge and the Arches that no street photo shows. Street photos are from 2019-2021, so some tenants have changed.
+  - Tested: house and wall collision meshes compared with the version before; not tested in the game.
+
 ## In progress
+- Order of work item 3, houses along the main roads (porches, chimneys, colours checked against street photos); then the stuck-car question; then campus.
+- How to build a batch: `09_houses.py` (or 08/10), `skin.py ground streets houses trees`, `08b_decals.py`, `12_merge.py`, `data/views.py build/final/west_lafayette <name> "<spots>"`, then `bash data/batch.sh <backup name>` (compares solid meshes, refuses if the game runs, installs).
 - Order of work item 2
 
 ## Next
@@ -52,3 +60,5 @@ Read this first after any interruption, then carry on with "Next". No home addre
 | 13 Dec | divider between the two directions | 298 MB | backup/track_before_divider |
 | 14 Dec 00:58 | walled lap | 304 MB | backup/track_before_walls |
 | 14 Dec 01:25 | batch 1: ground, streets, ramp, road wear | 621 MB | backup/track_before_skin1 |
+| 14 Dec 01:50 | batch 2: trees, house materials, windows | 752 MB | backup/track_before_skin2 |
+| 14 Dec 02:12 | batch 3: stores and tall buildings | 780 MB | backup/track_before_stores |
