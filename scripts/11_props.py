@@ -88,6 +88,29 @@ def row(name,step,fn,both=False,lo=-1e9,hi=1e9):
 def bell(p,d,y):
     """black post with a hanging bell lamp, as on Salisbury"""
     b=np.array([p[0],y,-p[1]]);d3=np.array([d[0],0,-d[1]]);tube(BK,b-[0,.2,0],b+[0,.6,0],.14,.10,8);tube(BK,b+[0,.6,0],b+[0,5.2,0],.07,.05,8);tube(BK,b+[0,5.2,0],b+[0,5.7,0]+d3*.45,.035,.03,5);tube(BK,b+[0,5.7,0]+d3*.45,b+[0,5.45,0]+d3*.8,.03,.03,5);tube(BK,b+[0,5.45,0]+d3*.8,b+[0,5.0,0]+d3*.8,.07,.30,10);tube(LG,b+[0,5.0,0]+d3*.8,b+[0,4.86,0]+d3*.8,.22,.12,8);solid.append((*p,y,.10))
+def banner():
+    A=Image.new('RGB',(256,512),(24,24,26));d=ImageDraw.Draw(A);d.rectangle((0,330,255,511),fill=(196,164,92));d.text((128,150),'P',(206,176,104),ImageFont.truetype('C:/Windows/Fonts/arialbi.ttf',200),anchor='mm');d.text((128,290),'PURDUE',(236,232,222),ImageFont.truetype('C:/Windows/Fonts/arialbd.ttf',50),anchor='mm');d.text((128,420),'BOILER UP',(26,26,28),ImageFont.truetype('C:/Windows/Fonts/arialbd.ttf',40),anchor='mm');return A
+BNR=mat('banner',banner(),.45,.40)
+@holdable
+def lantern(p,d,y,flag=False):
+    """black campus post with a tall clear lantern, some with a black and gold banner"""
+    b=np.array([p[0],y,-p[1]]);d3=np.array([d[0],0,-d[1]]);s3=np.cross([0,1,0],d3);tube(BK,b-[0,.2,0],b+[0,.75,0],.17,.11,8);tube(BK,b+[0,.75,0],b+[0,3.75,0],.07,.055,8);tube(BK,b+[0,3.75,0],b+[0,3.9,0],.12,.17,8);tube(LG,b+[0,3.9,0],b+[0,4.55,0],.135,.17,8)
+    for k in range(4): a=k*np.pi/2;o=np.array([np.cos(a),0,np.sin(a)]);tube(BK,b+[0,3.9,0]+o*.15,b+[0,4.55,0]+o*.185,.012,.012,4)
+    tube(BK,b+[0,4.55,0],b+[0,4.72,0],.23,.08,8);tube(BK,b+[0,4.72,0],b+[0,4.9,0],.03,.015,5);solid.append((*p,y,.11))
+    if flag:
+        for h in(3.55,2.25): tube(BK,b+[0,h,0],b+[0,h,0]+s3*.75,.018,.018,4)
+        V=np.array([b+[0,2.27,0]+s3*.1,b+[0,2.27,0]+s3*.72,b+[0,3.53,0]+s3*.72,b+[0,3.53,0]+s3*.1]);n_=np.cross(V[1]-V[0],V[2]-V[0]);n_/=np.linalg.norm(n_)
+        B.add(BNR,V+n_*.005,np.tile(n_,(4,1)),[[0,1],[1,1],[1,0],[0,0]],[[0,1,2],[0,2,3]]);B.add(BNR,V-n_*.005,np.tile(-n_,(4,1)),[[1,1],[0,1],[0,0],[1,0]],[[0,2,1],[0,3,2]])
+# campus: mapped lamps first, then rows along the streets
+CAMP=Polygon(CAMPUS);nl_=0;WLN=[LineString(w['g']) for w in W]
+for x in E:
+    if x['type']=='node' and x.get('tags',{}).get('highway')=='street_lamp':
+        p=ll([(x['lat'],x['lon'])])[0]
+        if not CAMP.contains(Point(*p)) or not contains_xy(inner,*p) or contains_xy(noroad,*p) or contains_xy(hp,*p): continue
+        l=min(WLN,key=lambda l:l.distance(Point(*p)));q=np.array(l.interpolate(l.project(Point(*p))).coords[0])-p;k=np.hypot(*q);taken.append(p);nl_+=1;cnt['lamps']+=1;lantern(p,q/max(k,.1),float(gz(p)[0]),nl_%3==0 and k<16)
+for n in('Mitch Daniels Boulevard','North University Street','West Stadium Avenue','Memorial Mall Drive','Oval Drive','North Russell Street','Waldron Street','Cary Drive','John R. Wooden Drive','West Wood Street','Marsteller Street','South University Street','South Russell Street','Agricultural Mall','South Grant Street'): row(n,36,lambda p,d,y,_c=[0]:(_c.__setitem__(0,_c[0]+1),lantern(p,d,y,_c[0]%3==0)))
+for L_c in lines('North Grant Street'): pass
+row('Northwestern Avenue',44,lambda p,d,y:cobra(p,d,y))
 row('North Salisbury Street',46,bell);row('South Salisbury Street',46,bell)
 for n in('East State Street','West State Street','Fowler Avenue','Wiggins Street','South River Road','Tapawingo Drive'): row(n,48,lambda p,d,y:cobra(p,d,y))
 row('North River Road',50,lambda p,d,y:cobra(p,d,y,9.),hi=430);row('Robinson Street',60,lambda p,d,y:cobra(p,d,y,8.,ST));row('North Grant Street',55,lambda p,d,y:cobra(p,d,y,8.,ST))
@@ -98,11 +121,11 @@ for w in W:
     for i,q in enumerate(w['nodes']): cn.setdefault(q,[w['g'][i],[]])[1].append((w,i))
 font=lambda z:ImageFont.truetype('C:/Windows/Fonts/arialbd.ttf',z)
 names=sorted({w['name'] for w in W if w['name'][0].isupper()});ab=lambda n:n.replace('North ','N ').replace('South ','S ').replace('East ','E ').replace('West ','W ').replace(' Street',' St').replace(' Avenue',' Ave').replace(' Drive',' Dr').replace(' Road',' Rd').replace(' Lane',' Ln').replace(' Court',' Ct')
-NS=Image.new('RGB',(1024,1024),(16,96,62));d=ImageDraw.Draw(NS);cellN={}
-for i,n in enumerate(names[:64]):
+NS=Image.new('RGB',(1024,2048),(16,96,62));d=ImageDraw.Draw(NS);cellN={}
+for i,n in enumerate(names[:128]):
     x,y=(i%4)*256,(i//4)*64;z=38
     while d.textlength(ab(n),font(z))>226: z-=1
-    d.rectangle((x+3,y+3,x+252,y+60),outline=(232,236,232),width=3);d.text((x+128,y+32),ab(n),(240,243,240),font(z),anchor='mm');cellN[n]=(x/1024+.001,y/1024+.001,(x+256)/1024-.001,(y+64)/1024-.001)
+    d.rectangle((x+3,y+3,x+252,y+60),outline=(232,236,232),width=3);d.text((x+128,y+32),ab(n),(240,243,240),font(z),anchor='mm');cellN[n]=(x/1024+.001,y/2048+.0005,(x+256)/1024-.001,(y+64)/2048-.0005)
 NM=mat('streetnames',NS,.45,.4)
 import signs as SG
 from PIL import ImageDraw as _D
@@ -155,7 +178,7 @@ lit=[]
 for c in CEN:
     ap=approaches(c)
     if len(ap)<2: continue
-    best=max(range(len(ap)),key=lambda i:(rank.get(ap[i][3]['tags'].get('highway'),2),np.hypot(*(ap[i][1]-ap[i][2]))));main=ap[best][0];body=BK if tuple(int(v) for v in c) in black else YB
+    best=max(range(len(ap)),key=lambda i:(rank.get(ap[i][3]['tags'].get('highway'),2),np.hypot(*(ap[i][1]-ap[i][2]))));main=ap[best][0];blk=tuple(int(v) for v in c) in black or c[0]<-430;body=BK if blk else YB
     for f,ri,le,w in ap:
         r=np.array([f[1],-f[0]]);wd_=max(np.dot(ri-le,r),3.);hd=[p for p,u,_ in heads if np.hypot(*(p-c))<32 and u@-f>.75];al=np.clip(np.median([(p-c)@f for p in hd]) if len(hd)>1 else 10.,5.,17.);best_=None
         for da in(0,2,4,-2,6,-4,8,10,13,-7):                             # far side of the junction, where the arm is shortest
@@ -168,15 +191,18 @@ for c in CEN:
         if best_ is None: continue
         q=best_[1]+r*.4;q=q if contains_xy(inner,*q) and not contains_xy(hp,*q) else best_[1];y=float(gz(q)[0]);b=np.array([q[0],y,-q[1]]);e=-np.array([r[0],0,-r[1]]);le_=(q-le)@r;ri_=(q-ri)@r;n=int(np.clip(round(wd_/3.4),2,3));at=[ri_+wd_*(i+.5)/n for i in range(n)]
         if at[-1]-at[0]<2.6: at=[at[0],at[0]+2.6]
-        L_=max(at)+.5;share=next((z for z in lit if np.hypot(*(z-q))<1.6),None);tube(BK,b-[0,.2,0],b+[0,6.5,0],.15,.11,8);tube(BK,b+[0,6.1,0],b+[0,6.6,0]+e*L_,.10,.05,6);lit.append(q);taken.append(q)
+        L_=max(at)+.5;share=next((z for z in lit if np.hypot(*(z-q))<1.6),None);arm=lambda a:5.35+1.2*(1-(1-np.clip(a/L_,0,1))**2.3);zs=np.linspace(0,1,7)*L_;tube(BK,b-[0,.2,0],b+[0,.35,0],.24,.20,8);tube(BK,b+[0,.35,0],b+[0,8.7 if blk else 6.0,0],.14,.08,8)
+        for a0,a1 in zip(zs[:-1],zs[1:]): tube(BK,b+[0,arm(a0),0]+e*a0,b+[0,arm(a1),0]+e*a1,.10-.05*a0/L_,.10-.05*a1/L_,6)
+        if blk: tube(BK,b+[0,8.6,0],b+[0,8.95,0]+e*1.5,.045,.04,5);boxy(BK,b+[0,8.95,0]+e*1.75,r,.34,.14,.06);boxy(LG,b+[0,8.88,0]+e*1.75,r,.26,.10,.02)
+        lit.append(q);taken.append(q)
         if share is None: solid.append((*q,y,.16))
         go=SGn if abs(f@main)>.8 else SR;cnt['signals']+=1;f3=np.array([f[0],0,-f[1]])
-        for a in at: p=b+[0,6.02+.5*a/L_,0]+e*a;boxy(body,p,f,.12,.19,.54);plate(go,p-f3*.13,-f,.36,1.04,(0,0,1,1),body);cnt['heads']=cnt.get('heads',0)+1
+        for a in at: p=b+[0,arm(a)-.12,0]+e*a;boxy(body,p,f,.12,.19,.54);plate(go,p-f3*.13,-f,.36,1.04,(0,0,1,1),body);cnt['heads']=cnt.get('heads',0)+1
         p=b+[0,3.2,0]-f3*.25;boxy(body,p,f,.12,.19,.54);plate(go,p-f3*.13,-f,.36,1.04,(0,0,1,1),body)        # one more on the post
         for s_ in(f,r): p=b+[0,2.45,0]+np.array([s_[0],0,-s_[1]])*.24;boxy(BK,p,s_,.10,.2,.2);plate(PH,p+np.array([s_[0],0,-s_[1]])*.11,s_,.36,.36,(0,0,1,1),BK)
         if np.hypot(*(ri-le))>0 and w['name'] in cellN:
             nn=[z for z in ap if abs(z[0]@f)<.6 and z[3]['name'] in cellN and z[3]['name']!=w['name']]
-            if nn: p=b+[0,6.02,0]+e*min(L_*.5,at[0]+1.3);plate(NM,p-f3*.1,-f,1.7,.43,cellN[nn[0][3]['name']],NM)
+            if nn: p=b+[0,arm(min(L_*.5,at[0]+1.3)),0]+e*min(L_*.5,at[0]+1.3);plate(NM,p-f3*.1,-f,1.7,.43,cellN[nn[0][3]['name']],NM)
 # ---- traffic signs where the street photos show them
 WS=[w for w in W if w['tags'].get('highway') not in('footway','path','steps')];posts_=[];real=[];away=0;LEFTOK={'keepr','keepl','owr','owl','circ','chevl','chevr','obj','noentry','noleft','noright','nouturn','lanes','left'};cs=collections.Counter()
 for name,p,u,seen in sorted(SG.wanted(),key=lambda q:['stop','yield_'].index(q[0]) if q[0] in('stop','yield_') else 5):
@@ -280,8 +306,8 @@ for i,hw,kind in((74495138,5.6,'road'),(74495140,5.6,'road'),(74495142,2.6,'rail
         y0=RV.LEVEL-3.;boxy(CT,[p[0],(y0+z-1.6)/2,-p[1]],d[k],.8,hw*.85,(z-1.6-y0)/2)
 print('river bridges',nbr)
 # ---- background: ground, buildings and woods outside the drivable area
-n=2048;size=Y1-Y0;pic=GF(rng.normal(size=(n,n)),9)+.5*GF(rng.normal(size=(n,n)),2);pic=pic/pic.std();pic=Image.fromarray(np.clip(np.array([104,101,72])+pic[...,None]*np.array([9,9,7]),0,255).astype('uint8'))
-for a in range(0,8):
+n=2048;size=max(X1-X0,Y1-Y0);pic=GF(rng.normal(size=(n,n)),9)+.5*GF(rng.normal(size=(n,n)),2);pic=pic/pic.std();pic=Image.fromarray(np.clip(np.array([104,101,72])+pic[...,None]*np.array([9,9,7]),0,255).astype('uint8'))
+for a in range(0,int(np.ceil((X1-X0)/200))):
     for b_ in range(0,11):
         x,y=X0+a*200.,Y0+b_*200.
         if x<X1 and y<Y1: im,g_=GR.ground(x-4,y-4);k=n/size;im=im.crop((im.width*4//208,im.height*4//208,im.width*204//208,im.height*204//208)).resize((int(200*k)+1,)*2,Image.BOX);q_=int((X1-x)*k);im=im.crop((0,0,min(im.width,q_),im.height)) if q_<im.width else im;pic.paste(im,(int((x-X0)*k),int((Y1-y-200)*k)))
@@ -290,7 +316,7 @@ for j in range(len(ys)-1):
     for i in range(len(xs)-1):
         c=[(xs[i],ys[j]),(xs[i+1],ys[j]),(xs[i+1],ys[j+1]),(xs[i],ys[j+1])]
         if all(contains_xy(hole,*z) for z in c): continue
-        V=np.array([[c[0][0],ZZ[j,i],-c[0][1]],[c[1][0],ZZ[j,i+1],-c[1][1]],[c[2][0],ZZ[j+1,i+1],-c[2][1]],[c[3][0],ZZ[j+1,i],-c[3][1]]]);nn=np.cross(V[1]-V[0],V[2]-V[0]);nn/=np.linalg.norm(nn);T=[[0,1,2],[0,2,3]] if nn[1]>0 else [[0,2,1],[0,3,2]];B.add(BG,V,np.tile(nn*np.sign(nn[1]),(4,1)),[[(z[0]-X0)/size,1-(z[1]-Y0)/size] for z in c],T)
+        V=np.array([[c[0][0],ZZ[j,i],-c[0][1]],[c[1][0],ZZ[j,i+1],-c[1][1]],[c[2][0],ZZ[j+1,i+1],-c[2][1]],[c[3][0],ZZ[j+1,i],-c[3][1]]]);nn=np.cross(V[1]-V[0],V[2]-V[0]);nn/=np.linalg.norm(nn);T=[[0,1,2],[0,2,3]] if nn[1]>0 else [[0,2,1],[0,3,2]];B.add(BG,V,np.tile(nn*np.sign(nn[1]),(4,1)),[[(z[0]-X0)/size,(Y1-z[1])/size] for z in c],T)
 R_=[0,300,900,2600];ring=[(x,Y0) for x in xs]+[(RV.XE,y) for y in ys[1:]]+[(x,Y1) for x in xs[::-1][1:]]+[(X0,y) for y in ys[::-1][1:]];ring=np.array(ring);cc=np.array([(X0+RV.XE)/2,(Y0+Y1)/2]);dr=ring-cc;dr/=np.linalg.norm(dr,axis=1)[:,None];z0=gz(np.clip(ring,[X0+1,Y0+1],[RV.XE-1,Y1-1]))-.05;zm=GF(z0,12,mode='wrap')
 for a in range(3):
     P0,P1=ring+dr*R_[a],ring+dr*R_[a+1];h0=z0 if a==0 else zm;h1=zm

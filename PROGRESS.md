@@ -48,23 +48,32 @@ Read this first after any interruption, then carry on with "Next". No home addre
   - Ramp road and State Street hill are light concrete slabs now, as on the street photos. Ramp walls differ clearly in color from the road.
   - Checks: walls in a driving line 0, holes 0, things standing in the road 0, lap barriers unchanged to 5 cm. Not tested in the game.
 
+- **Batch 5 installed (14 Dec, 09:32): Purdue campus, real house colours, lighter asphalt.** 1.29 GB.
+  - Map 800 m wider to the west: about 3 km2, 46.9 km of streets. 163 campus buildings from the 2018 laser scan; red tile roofs where the 2023 aerial photo shows them; Bell Tower, Engineering Fountain, Mackey Arena, Ross-Ade Stadium modelled.
+  - 158 houses have the wall colour seen on street photos (`scripts/housewalls.json`); other houses follow the same mix. Shutters, brick porch piers, railings on part of the houses (which ones is a guess).
+  - Waldron Street leveled: the 2018 scan caught a trench and dirt heaps there.
+  - Checks: bumps 0 on 46.9 km, walls in driving lines 0, things on the road 0, lap road holes 0, unread bytes 0, installed files identical to the build. Not tested in the game.
+  - Guesses: campus building fronts not yet compared one by one with photos; top of the Bell Tower; campus sign positions; unmapped campus paving taken as concrete.
+
 ## In progress
-- Order of work item 3, houses along the main roads (porches, chimneys, colours checked against street photos); (after campus streets are in, since both use the same steps); then campus, see data/to_campus.py for the one-time switch to the bigger area.
-- How to build a batch: `09_houses.py` (or 08/10), `skin.py ground streets houses trees`, `08b_decals.py`, `12_merge.py`, `data/views.py build/final/west_lafayette <name> "<spots>"`, then `bash data/batch.sh <backup name>` (compares solid meshes, refuses if the game runs, installs).
-- Order of work item 2
+- Batch 6: campus close-up: building fronts against street photos (`data/housesheets.py` way of working, `data/samespot.py` compares track and photo from the same spot), plazas, planted medians on Mitch Daniels Blvd, iron fence on Northwestern.
 
 ## Next
-- Order of work item 3 (buildings)
+- Houses along the main roads (porches, chimneys, colours against street photos).
+- Campus: the same close-up treatment as the old map (pavers, iron fence on Northwestern, planted median on Mitch Daniels Blvd).
+- Then the next nearest connected roads (Stadium Ave west to McCormick, Cherry Lane, Grant St north), one area at a time.
 
 ## Decisions
+- 14 Dec 09:25, from the user: the 1.5 GB size is not a real limit; a bigger track is fine, quality comes first. So no smaller textures. Own working ceiling: about 3 GB of textures, because the graphics card has 6 GB and the game, cars and screen need the rest.
 - Blender 5.3 is installed (since 00:55). It is run scripted in the background (`blender -b -P script.py`), mainly to bake light and shade and to model trees, props and buildings; the Python tools still write the game files.
 
 ## Problems
-- none yet
+- 14 Dec 04:15: Windows restarted for an update in the middle of a build. It also ended the session, so the planned 04:37 continuation could not run. Nothing installed was affected; work went on at 08:35 from the saved scripts.
 
 ## Installed versions
 | When | What | Size | Backup of the version before |
 |---|---|---|---|
+| 14 Dec 09:32 | batch 5: Purdue campus, house colours, lighter asphalt | 1293 MB | backup/track_before_campus |
 | 13 Dec | divider between the two directions | 298 MB | backup/track_before_divider |
 | 14 Dec 00:58 | walled lap | 304 MB | backup/track_before_walls |
 | 14 Dec 01:25 | batch 1: ground, streets, ramp, road wear | 621 MB | backup/track_before_skin1 |

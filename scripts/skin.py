@@ -67,6 +67,7 @@ def classes():
     walk=PV.ras([],[(g,w+1.2) for g,w in GR.shapes()['path']]);pad=(P>.5)&~lane&~rd&~walk;l,n=label(pad);A=np.bincount(l.ravel())*.25;f=ort_warm(xs,ys);wm=np.bincount(l.ravel(),f.ravel())/np.maximum(A*4,1);ok=(A<700)&(A>12)&(wm>.028);ok[0]=False;yy,xx=np.mgrid[-3:4,-3:4];g=(binary_opening(ok[l],xx*xx+yy*yy<=9)|gr).astype('u1')
     aisle=PV.ras([],[(ll([(p['lat'],p['lon']) for p in x['geometry']]),19.) for x in GR.osm() if x['type']=='way' and x.get('tags',{}).get('service')=='parking_aisle' and len(x.get('geometry',[]))>1])
     l2,n2=label(P<.5);A2=np.bincount(l2.ravel())*.25;sh_=np.bincount(l2.ravel(),aisle.ravel())*.25/np.maximum(A2,1);isl=(A2<380)&(sh_>.55);isl[0]=False;g=np.where(isl[l2]&(l2>0),2,g).astype('u1');print('false lawn inside parking lots: %d spots, %.0f m2'%(isl.sum(),A2[isl].sum()))
+    pk=PV.ras([np.array(q) for q in GR.shapes()['park'] if len(q)>3],[]);cg=pad&~pk&(xs[None]<-430)&~gr.astype(bool);g[cg]=3;print('concrete plazas on campus %.0f m2'%(cg.sum()*.25))   # Purdue's unmapped paving is concrete, not gravel
     np.save('data/padclass.npy',g);print('gravel pads %d, %.0f m2; left as asphalt %.0f m2'%(ok.sum(),A[ok].sum(),A[1:][~ok[1:]].sum()))
 def ort_warm(xs,ys):
     """how warm (red over blue) the photo is at every half metre"""
@@ -88,7 +89,7 @@ def even(L,w,s):
 LAWN,LOT,GRAVEL,WALK,SOIL=[np.array(c,'f4') for c in((76,95,50),(99,99,98),(158,150,133),(176,171,160),(96,80,60))]
 def ground(x,y):
     """lawn, old asphalt lots and alleys, gravel pads, concrete walks, soil; light taken away under trees and beside buildings. Returns picture and layer mask"""
-    c=ctx();GR,PV=c['GR'],c['PV'];p,e,n=GR.photo(x,y,1024);L=p.mean(2);pv=grid(c['pv'],x,y);walk=GR.mask(x,y,'path',1024).astype('f4');sc=lambda a,s:up(GF(a,s))
+    c=ctx();GR,PV=c['GR'],c['PV'];p,e,n=GR.photo(x,y,1024);L=p.mean(2);pv=grid(c['pv'],x,y);walk=np.maximum(GR.mask(x,y,'path',1024).astype('f4'),np.clip(GF(grid(np.asarray(c['cls'])==3,x,y),1.2)*2.4-.7,0,1).astype('f4'));sc=lambda a,s:up(GF(a,s))
     pave=np.maximum(np.clip((GF(pv,.8)-.40)/.2,0,1),GF(walk,.6)*.95)
     rd=raster([b for q in near(c['rt'],c['road'],x,y) for b in polys(q.buffer(2.2))],x,y,1024);gr=np.clip(GF(grid(np.asarray(c['cls'])==1,x,y),2.)*2.2-.6,0,1);fill=np.clip(GF(grid(np.asarray(c['cls'])==2,x,y),1.2)*3.-.3,0,1);pave=np.maximum(pave,fill)
     g,gr,w_=1-up(pave),up(gr),sc(walk,.5);e1,e2=world(x,y,.35,1),world(x,y,1.1,2);g=np.clip((g-.5+.13*e1+.1*e2)*3.2+.5,0,1);gr=np.clip((gr-.5+.16*e1)*3+.5,0,1)*(1-g);w_=w_*(1-g)
@@ -105,16 +106,20 @@ def ground(x,y):
     conc=WALK*(1+.04*m+.04*e2)[...,None]
     from lotshapes import SHAPES
     from shapely.geometry import Polygon as PG
-    for kind,pts in SHAPES:                                                                                                # places seen on the aerial photo and from the street: what they are paved or planted with
+    if 'stad' not in c: w=next((z for z in GR.osm() if z['type']=='way' and z['id']==614516704),None);c['stad']=[('photo',ll([(a['lat'],a['lon']) for a in w['geometry']]))] if w else []
+    pic_=None
+    for kind,pts in SHAPES+c['stad']:                                                                                                # places seen on the aerial photo and from the street: what they are paved or planted with
         q=PG(pts)
         if q.bounds[2]<x or q.bounds[0]>x+CH or q.bounds[3]<y or q.bounds[1]>y+CH: continue
         b=GF(raster(polys(q),x,y).astype('f4'),1.2);g=g*(1-b)+(b if kind in('grass','mulch') else 0);gr=gr*(1-b);w_=w_*(1-b)
         if kind=='conc':                                                                                                   # old concrete slabs, 4.5 m, joints filled with tar
             d=np.array(pts[1],float)-np.array(pts[0],float);d/=np.linalg.norm(d);tt=(np.arange(TX)+.5)/PX;ex_,ny_=np.meshgrid(x+tt,y+CH-tt);wv=.012*m;u_=(ex_*d[0]+ny_*d[1]+wv)/4.5;v_=(ny_*d[0]-ex_*d[1]+wv)/4.5;jn=np.minimum(np.abs(u_-np.round(u_)),np.abs(v_-np.round(v_)))*4.5;tone=1+.05*np.sin(np.floor(u_+.5)*12.9+np.floor(v_+.5)*78.2)
             cl=np.array((133,129,120),'f4')*((1+.035*m+.05*e2)*tone*(1-.55*np.clip(1.3-jn/.03,0,1))*(1-.25*stain)*(t**.3))[...,None];lot=lot*(1-b[...,None])+cl*b[...,None]
-        if kind=='pavers': cl=np.array((146,131,113),'f4')*(1+.05*m+.07*e1)[...,None];lot=lot*(1-b[...,None])+cl*b[...,None]
+        if kind=='photo': pic_=b[...,None]                                                                                 # Ross-Ade Stadium: the field and seats straight from the photo
+        if kind=='pavers': cl=np.array((134,124,112),'f4')*(1+.05*m+.07*e1)[...,None];lot=lot*(1-b[...,None])+cl*b[...,None]
         if kind=='mulch': lawn=lawn*(1-b[...,None])+np.array((84,62,46),'f4')*(1+.12*e1+.08*e2)[...,None]*b[...,None]
     o=lot*(1-gr[...,None])+gravel*gr[...,None];o=o*(1-w_[...,None])+conc*w_[...,None];o=o*(1-g[...,None])+lawn*g[...,None]
+    if pic_ is not None: o=o*(1-pic_)+np.dstack([up(p[...,i].astype('f4')) for i in range(3)])*pic_
     bd=Image.new('L',(1024,1024));db=ImageDraw.Draw(bd)
     for u,w in bed:                                                                          # a round mulch bed where a tree stands in a lot
         if 0<=int(w)<1024 and 0<=int(u)<1024 and pave[int(w),int(u)]>.5 and not rd[int(w),int(u)]: q=1.15*k;db.ellipse((u-q,w-q,u+q,w+q),fill=255)
@@ -153,21 +158,21 @@ def street(x,y):
             else: ln,wd0=rg.uniform(1.2,9.),rg.uniform(.9,min(3.4,(a0-b0)/2));o=rg.uniform(b0+.5+wd0/2,a0-.5-wd0/2) if a0-b0-1>wd0 else (a0+b0)/2
             z=[c0+n0*(o+i*wd0/2)+d0*j*ln/2 for i,j in((1,1),(1,-1),(-1,-1),(-1,1))];z=f(z);D[0].polygon(z,fill=int(128*(rg.uniform(.70,.90) if rg.random()<.72 else rg.uniform(1.06,1.16))));D[1].line(z+z[:1],fill=170,width=1)
     e1,e2,m2,m3=world(x,y,.35,11),world(x,y,1.2,12),world(x,y,7.,13),world(x,y,30.,14);ag=up(GF(np.asarray(old)/255.,3));T=up(GF(np.asarray(tr)/255.,1.6));O=up(GF(np.asarray(oil)/255.,1.5))
-    v=84*np.clip(t,.80,1.22)**.9*(1+.045*m2+.03*m3+.03*e2+.02*e1)*GF(np.asarray(tone)/128.,.6);v*=1+.055*T-.085*O*(1+.5*np.clip(m2,-1,1));v*=1-.40*GF(np.asarray(edge)/255.,.55)
-    di=EDT(R)/k;v*=1-.14*np.exp(-np.maximum(di-.45,0)/.5);o=v[...,None]*np.array([1.,1.005,1.02],'f4')+(ag*7)[...,None]*np.array([1.,.97,.9],'f4')
+    v=98*np.clip(t,.76,1.26)*(1+.045*m2+.03*m3+.03*e2+.02*e1)*GF(np.asarray(tone)/128.,.6);v*=1+.055*T-.085*O*(1+.5*np.clip(m2,-1,1));v*=1-.40*GF(np.asarray(edge)/255.,.55)
+    di=EDT(R)/k;v*=1-.14*np.exp(-np.maximum(di-.45,0)/.5);o=v[...,None]*np.array([1.,.99,.955],'f4')                              # sun-bleached, a little warm, as on the street photos+(ag*7)[...,None]*np.array([1.,.97,.9],'f4')
     cc_=np.asarray(cm)
     if cc_.any():
-        q=GF(cc_/255.,2.)[...,None].astype('f4');J=up(GF(np.asarray(cj)[::2,::2]/255.,.7)) if False else GF(np.asarray(cj)/255.,.8);v2=np.clip(t,.82,1.2)**.8*(1+.05*m2+.04*m3+.045*e2+.03*e1)*GF(np.asarray(tone)/128.,.6)**.5*(1-.10*T)*(1-.13*O)*(1-.50*J)*(1-.18*np.clip(world(x,y,2.4,17)-.9,0,1));o=o*(1-q)+(v2[...,None]*np.array([143,139,128],'f4'))*q;ag=ag*(1-q[...,0])
+        q=GF(cc_/255.,2.)[...,None].astype('f4');J=up(GF(np.asarray(cj)[::2,::2]/255.,.7)) if False else GF(np.asarray(cj)/255.,.8);v2=np.clip(t,.82,1.2)**.8*(1+.05*m2+.04*m3+.045*e2+.03*e1)*GF(np.asarray(tone)/128.,.6)**.5*(1-.10*T)*(1-.13*O)*(1-.50*J)*(1-.18*np.clip(world(x,y,2.4,17)-.9,0,1));o=o*(1-q)+(v2[...,None]*np.array([130,126,116],'f4'))*q;ag=ag*(1-q[...,0])
     gut=np.clip((.46-di)/.10,0,1)*R;gc=np.array([150,147,139],'f4')*(1+.05*e2+.05*m2)[...,None]*(1-.22*np.clip(world(x,y,.8,15)-.4,0,1)).astype('f4')[...,None];o=o*(1-gut[...,None])+gc*gut[...,None];o*=(1-.35*np.exp(-((di-.50)/.055)**2))[...,None]
     cr=np.clip((ag-.42)*1.8+.35*m2+.15*e2,0,1);q=lambda a:np.asarray(img(a*255).resize((512,512),Image.BOX));M=np.dstack([q(cr*(1-gut)),q(1-cr*(1-gut)),np.zeros((512,512),'u1')]);return img(o*RB+DITH(x,y)),Image.fromarray(M)
 def _job(a):
     kind,i,j=a;q=f'{OUT}/tex/{kind}_{i}_{j}'
     if os.path.exists(q+'.pkl') and os.path.getmtime(q+'.pkl')>os.path.getmtime('scripts/skin.stamp'): return pickle.load(open(q+'.pkl','rb'))
-    im,m=(ground if kind=='ground' else street)(X0+i*200.-4,Y0+j*200.-4);r=(f'{kind}_{i}_{j}.dds',dds(im),dds(m));pickle.dump(r,open(q+'.pkl','wb'));return r
+    im,m=(ground if kind=='ground' else street)(X0+i*200.-4,Y0+j*200.-4);r=(f'{kind}_{i}_{j}.dds',dds(im),dds(m));pickle.dump(r,open(q+'.tmp','wb'));os.replace(q+'.tmp',q+'.pkl');return r
 def detail(a,k=1.,hp=.09,col=1.,n=1024,mean=128,kind='Color'): return dds(img(neutral(cc(a,kind,n),k,hp,col)*mean))
 def wallconcrete():
     """cast concrete wall, 3.33 m square: form joints, tie holes, rain streaks"""
-    n=1024;a=cc('Concrete030',n=n);f=neutral(a,1.,.12,.4);q=neutral(cc('Concrete042A',n=n),.35,.2,.3);f=f*q;k=noise((n,n),2.,5);st=GF(np.random.default_rng(4).normal(size=(n,n)).astype('f4'),(90,3),mode='wrap');st/=st.std();v=np.array([182,176,162],'f4')*f*(1-.05*np.clip(st,0,2))[...,None]*(1+.04*noise((n,n),60.,8))[...,None]
+    n=1024;a=cc('Concrete030',n=n);f=neutral(a,1.,.12,.4);q=neutral(cc('Concrete042A',n=n),.35,.2,.3);f=f*q;k=noise((n,n),2.,5);st=GF(np.random.default_rng(4).normal(size=(n,n)).astype('f4'),(90,3),mode='wrap');st/=st.std();v=np.array([204,197,180],'f4')*f*(1-.05*np.clip(st,0,2))[...,None]*(1+.04*noise((n,n),60.,8))[...,None]
     g=np.ones((n,n),'f4');yy=np.arange(n)
     for q in(0,512): g[:,(q-3)%n:(q-3)%n+6]*=.62;g[:,(q+4)%n:(q+4)%n+3]*=1.08
     g[508:513]*=.80
@@ -245,7 +250,7 @@ def do_houses():
     for q,(n,c) in enumerate(ns['BRK'].items()): T[f'brk_{n}.dds']=brick2(c,(176,168,154) if n!='dark' else (128,120,110),spread=.12 if n=='red' else .075,hue=.04 if n=='red' else .02,seed=q+1)
     T['brk_light.dds']=brick2((186,178,164),(160,156,148),spread=.06,hue=.02,seed=9)
     for n,c in ns['ROOF'].items(): T[f'roof_{n}.dds']=shingle2(c) if n!='white' else plain(c,1.2)
-    if 'roof_tile.dds' in T: T['roof_tile.dds']=claytile((160,86,60))
+    if 'roof_tile.dds' in T: T['roof_tile.dds']=claytile((138,80,60))
     T['atlas.dds']=windows_atlas();T['stone.dds']=dds(img(np.array((190,182,164),'f4')*neutral(cc('Bricks008'),1.,.35,.5)));T['found.dds']=dds(img(np.array((150,146,138),'f4')*neutral(cc('Bricks066'),.9,.3,.2)));T['gravel.dds']=dds(img(np.array((150,145,134),'f4')*neutral(cc('Gravel041'),1.2,.1,.3)));T['wood.dds']=dds(img(np.array((134,118,98),'f4')*neutral(cc('WoodSiding011',n=512),1.2,.3,.4)))
     for n,c in dict(tan=(186,172,146),grey=(146,145,141)).items(): T[f'blk_{n}.dds']=dds(img(np.array(c,'f4')*neutral(cc('Bricks066'),1.1,.4,.2)*(1+.05*noise((1024,1024),1.5,3))[...,None]))
     for m in k.mat:

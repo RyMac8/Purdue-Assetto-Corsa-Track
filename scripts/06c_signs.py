@@ -9,7 +9,7 @@ def token():
             m=re.search(r'MLY\|\d+\|[0-9a-fA-F]+',open(f,encoding='utf8',errors='ignore').read())
             if m: return m.group(0)
     raise SystemExit('no Mapillary token file found on the Desktop')
-T=token();la0,la1,lo0,lo1=40.4170,40.4372,-86.9135,-86.8958;out={};n=6
+T=token();la0,la1,lo0,lo1=40.4170,40.4372,-86.9225,-86.8958;out=json.load(open('data/mapillary/signs.json')) if os.path.exists('data/mapillary/signs.json') else {};n=8
 for i in range(n):
     for j in range(n):
         b=f'{lo0+(lo1-lo0)*i/n:.6f},{la0+(la1-la0)*j/n:.6f},{lo0+(lo1-lo0)*(i+1)/n:.6f},{la0+(la1-la0)*(j+1)/n:.6f}'

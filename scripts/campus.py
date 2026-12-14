@@ -23,14 +23,24 @@ LOOK={
 117147176:mid('brk_tan',name='BEERING HALL'),117147177:dict(mat=B4,bmat='st_taupe',bh=5.,band=B4,cornice=B4,cyc=[('pier',B4,1.),('bay','st_dark',2.,1)]),117147170:mid('brk_dark'),117146487:mid('brk_dark'),
 158307997:garage(),111471105:garage('st_beige','st_beige'),283275025:garage('st_beige','brk_tan'),75498205:garage('st_beige','brk_red'),
 256639574:dict(mat='brk_dark',bmat='st_dark',bh=4.4,band=B4,cornice='st_dark',cyc=[('win','brk_dark',3.4,1.9,(3,1),B4),('bay','st_grey',3.2,2),('balc','st_offwhite',3.8)],name='FUSE'),
+1193765873:dict(mat='st_dark',bmat='brk_brown',bh=20.,base='wall',band='st_dark',cornice='st_lightgrey',cyc=[('bay','st_dark',6.,4),('pier','st_lightgrey',.5)]),587549840:dict(mat='st_lightgrey',bmat='st_lightgrey',bh=.7,base='wall',band='st_offwhite',cornice='st_offwhite',cyc=[('bay','st_lightgrey',3.,2)]),
+886359911:modern('brk_brown',bh=4.4),
 117396614:mid('brk_red',name='LILLY HALL'),117147171:classic('brk_red',4.2,2.2,(3,1),name='ARMORY'),
 }
-SKIP={195521218,1193765873,1122575972,587549840,117396615}                          # football field house, stands, greenhouses: drawn elsewhere or left plain
+SKIP={117396615}                                                        # field house, service sheds: left plain
+DROP={301837711,74144839,1122575972,1122575971}                                              # Mackey Arena is modelled in campus_marks.py; the south stand was a building site in 2023
+LEVEL={860822250:19.,866802210:16.5,886353320:22.,960201468:17.}                   # built after the 2018 scan: floors x 4.2 m from OpenStreetMap or counted on photos
 CB=Polygon(CAMPUS)
 def mine(id,t,g): return (id in LOOK or (CB.contains(g.centroid) and g.area>260 and t.get('building') in('university','school','dormitory','yes','parking','hotel','public','church','office','commercial','retail','residential','apartments')))
 def red(rgb):
     """share of red tile in the photo of a roof"""
     v=rgb.astype(float);s=v.sum(1)+1;return float(((v[:,0]/s>.395)&(v[:,0]-v[:,2]>28)).mean())
+def rim(g):
+    """share of red tile in a band 1-4.5 m inside the roof edge: most campus roofs are a tile skirt round a flat middle"""
+    import ground as GR
+    if g.area<90: return 0.
+    b=g.bounds;s=max(b[2]-b[0],b[3]-b[1])+2;p,e,n=GR.photo(b[0]-1,b[1]-1,240,s);r=contains_xy(g.buffer(-.8).difference(g.buffer(-4.5)),e.ravel(),n.ravel()).reshape(e.shape);q=p[r].astype(float)
+    return 0. if len(q)<20 else float(((q[:,0]-q[:,2]>15)&(q[:,0]-q[:,1]>11)&(q[:,0]/np.maximum(q[:,2],1)>1.15)).mean())
 def look(id,t,g,tile,yr=None):
     if id in LOOK: return dict(LOOK[id])
     r=np.random.default_rng(id%99991);k=t.get('building');n=t.get('name','');nm={'name':n.split('(')[0].strip().upper()} if n and len(n)<44 and g.area>500 else {}
@@ -39,7 +49,7 @@ def look(id,t,g,tile,yr=None):
     if tile: return {**classic(b,float(r.uniform(3.,3.6)),float(r.uniform(1.4,1.9)),[(0,1),(0,0),(3,1)][int(r.integers(3))]),**nm}
     if k in('dormitory','apartments','residential'): return {**mid(b),**nm}
     return {**(modern(b) if r.random()<.45 else mid(b)),**nm}
-def masses(g,top,y0):
+def masses(g,top,y0,id=0):
     """split an outline into blocks of one height each: [(polygon, edge height, middle height, spread)], heights above y0"""
     R=g.minimum_rotated_rectangle;c=np.array(R.exterior.coords);e=c[1]-c[0];th=np.degrees(np.arctan2(e[1],e[0]));o=g.centroid;q=rotate(g,-th,origin=o);b=q.bounds;st=.5;nx,ny=int((b[2]-b[0])/st)+3,int((b[3]-b[1])/st)+3;xs=b[0]-st+np.arange(nx)*st+st/2;ys=b[1]-st+np.arange(ny)*st+st/2;XX,YY=np.meshgrid(xs,ys)
     a=np.radians(th);ox,oy=o.x,o.y;X=ox+(XX-ox)*np.cos(a)-(YY-oy)*np.sin(a);Y=oy+(XX-ox)*np.sin(a)+(YY-oy)*np.cos(a);i=((X-X0)/.5).astype(int);j=((Y-Y0)/.5).astype(int);ok=(i>=0)&(j>=0)&(i<top.shape[1])&(j<top.shape[0]);H=np.full(X.shape,np.nan);H[ok]=top[j[ok],i[ok]]-y0;m=contains_xy(q,XX.ravel(),YY.ravel()).reshape(X.shape);H[~m]=np.nan
@@ -62,6 +72,8 @@ def masses(g,top,y0):
                 p=Polygon(p.exterior);out.append((rotate(p,th,origin=o),float(np.nanpercentile(F[y],50)),F[y]));done|=y
         rest=m&~done
     else: rest=m
+    lv=LEVEL.get(id)
+    if lv: return [(g,lv,lv-1.5)]
     low=float(np.median(F[rest])) if rest.sum()>80 else float(P.min());ring=contains_xy(q.buffer(-1.),XX.ravel(),YY.ravel()).reshape(X.shape)&~contains_xy(q.buffer(-2.6),XX.ravel(),YY.ravel()).reshape(X.shape)&rest&np.isfinite(H);eave=float(np.median(H[ring])) if ring.sum()>20 else low
     return [(g,low,eave)]+[(p,h,None) for p,h,_ in out]
 def runs(a): d=np.flatnonzero(np.diff(np.r_[0,a.astype(int),0]));return [(i,j-1) for i,j in zip(d[::2],d[1::2])]

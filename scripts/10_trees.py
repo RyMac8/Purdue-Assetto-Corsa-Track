@@ -21,7 +21,10 @@ h[inb|dk|(h>42)]=-1;veg=GF((multi>0).astype(float),2.)/np.maximum(GF((n>0).astyp
 C=GF(maximum_filter(h,3),1.1);P=[]
 for lo,hi,r in((15,45,9),(8,15,7),(3.6,8,5)):
     mx=maximum_filter(C,size=r);k=(C==mx)&(C>=lo)&(C<hi)&(veg>.16);y,x=np.where(k);P.append(np.column_stack([ex[y,x],ny[y,x],C[y,x]]))
-P=np.vstack(P);P=P[contains_xy(area.buffer(26).union(area.buffer(130).intersection(box(380,Y0,X1,Y1))),P[:,0],P[:,1])];P=P[np.argsort(-P[:,2])];keep=[];kd=cKDTree(P[:,:2]);dead=np.zeros(len(P),bool)
+P=np.vstack(P)
+from campus_marks import TOWER,FOUNT,MACKEY,STAD                                          # the scan also saw the fountain's fins, the tower and the stadium stands: no trees there
+_w=next(z for z in GR.osm() if z['type']=='way' and z['id']==STAD);no_=unary_union([Point(*FOUNT).buffer(13),Point(*TOWER).buffer(7),Point(*MACKEY[:2]).buffer(52),Polygon(ll([(q['lat'],q['lon']) for q in _w['geometry']])).buffer(3)]);P=P[~contains_xy(no_,P[:,0],P[:,1])]
+P=P[contains_xy(area.buffer(26).union(area.buffer(130).intersection(box(380,Y0,X1,Y1))),P[:,0],P[:,1])];P=P[np.argsort(-P[:,2])];keep=[];kd=cKDTree(P[:,:2]);dead=np.zeros(len(P),bool)
 for i in range(len(P)):
     if dead[i]: continue
     keep.append(i)
@@ -73,13 +76,17 @@ def decid(seed,kind,low=.22,cards=38):
         u=np.cross(nrm,[0,1,0]);u=u/np.linalg.norm(u) if np.linalg.norm(u)>.1 else np.array([1.,0,0]);v=np.cross(u,nrm);v=v if v[1]>0 else -v;s=(.155 if cards<50 else .135)*r.uniform(.85,1.2);L.append(quad(c,u*s,v*s*1.0,(q*.6+[0,.8,0])/np.linalg.norm(q*.6+[0,.8,0]),(kind,0 if z+r.normal()*.28>-.12 else 1)))
     q=np.vstack(CEN[-cards:]);return cat(W),cat(L)+[q],asp
 def conif(seed):
-    r=np.random.default_rng(seed);W=[tube(np.array([0,-.03,0.]),np.array([0,.93,0.]),.014,.002,5)];L=[];asp=.2
-    for k in range(9):
-        y=.08+.84*(k/8)**.92;R_=asp*(1.08-y)*1.05;m=5 if k<6 else 4
+    """spruce: 19 whorls of drooping branches, each card rolled a little so the tree is full from the side too, and a shell of upright sprays"""
+    r=np.random.default_rng(seed);W=[tube(np.array([0,-.03,0.]),np.array([0,.95,0.]),.014,.002,5)];L=[];asp=.2
+    for k in range(19):
+        y=.06+.88*(k/18)**.94;R_=asp*(1.05-y)*1.10*(1+.07*r.normal());m=7 if k<7 else 6 if k<13 else 4
         for i in range(m):
-            a=2*np.pi*i/m+k*.9+r.normal()*.12;d=np.array([np.cos(a),-.42+.5*y,np.sin(a)]);d/=np.linalg.norm(d);s=np.cross(d,[0,1,0]);s/=np.linalg.norm(s);c=np.array([0,y,0])+d*R_*.52;nn=np.cross(s,d);nn=nn if nn[1]>0 else -nn;L.append(quad(c,d*R_*.56,s*R_*.62,nn*.5+[0,.6,0],(3,0 if k%2==0 else 1)))
-    a=0.
-    L.append(quad(np.array([0,.94,0]),np.array([0,.075,0]),np.array([.03,0,0]),np.array([0,1.,0]),(3,0)));return cat(W),cat(L)+[None],asp
+            a=2*np.pi*i/m+k*1.31+r.normal()*.16;d=np.array([np.cos(a),-.50+.75*y+r.normal()*.08,np.sin(a)]);d/=np.linalg.norm(d);s=np.cross(d,[0,1,0]);s/=np.linalg.norm(s);nn=np.cross(s,d);nn=nn if nn[1]>0 else -nn;ro=r.choice([-1,1])*r.uniform(.35,1.05);s=s*np.cos(ro)+nn*np.sin(ro);c=np.array([0,y,0])+d*R_*.53
+            L.append(quad(c,d*R_*.57,s*max(R_*.46,.020),np.array([d[0],.55,d[2]]),(3,0 if r.random()<.55 else 1)))
+    for k in range(26):
+        y=.10+.80*(k+.5)/26;R_=asp*(1.05-y)*.66;a=k*2.39996;d=np.array([np.cos(a),0,np.sin(a)]);s=np.cross(d,[0,1,0]);L.append(quad(np.array([0,y,0])+d*R_,np.array([d[0]*.035,-.055,d[2]*.035]),s*max(R_*.62,.02),np.array([d[0],.4,d[2]]),(3,k%2)))
+    for q in(0,1): L.append(quad(np.array([0,.945,0]),np.array([0,.07,0]),np.array([.026,0,0]) if q else np.array([0,0,.026]),np.array([0,1.,0]),(3,0)))
+    return cat(W),cat(L)+[None],asp
 VAR=[decid(1,0),decid(2,1,.2),decid(3,2,.16),decid(4,0,.2,64),decid(5,1,.24,64),conif(6),conif(7)]
 K=KN5();lv=TT.real_leaves();bk=dds(TT.real_bark());K.texture('leaves.dds',dds(lv));K.texture('bark.dds',bk);ML=K.material('leaves','leaves.dds',shader='ksTree',at=1,ksAmbient=.40,ksDiffuse=.22,ksAlphaRef=.45);MB=K.material('bark','bark.dds',ksAmbient=.36,ksDiffuse=.34)
 # far-away versions: a picture of each model on two crossed cards

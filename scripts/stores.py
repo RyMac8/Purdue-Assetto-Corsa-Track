@@ -61,7 +61,7 @@ TOWERS={
 555857540:dict(mat='st_beige',bmat='brk_brown',bh=4.,band='st_cream',cornice='st_cream',cyc=[('win','st_beige',3.6,1.8,(3,1)),('win','st_beige',3.6,1.8,(3,1)),('pier','st_cream',1.1)],sign=('Hampton|Inn & Suites','#1f3f7a',1.6)),
 301931864:dict(mat='brk_brown',bh=.6,base='wall',band='brk_brown',cornice='st_dark',cyc=_brick('brk_brown')),301931866:dict(mat='brk_brown',bh=.6,base='wall',band='brk_brown',cornice='st_dark',cyc=_brick('brk_brown')),
 860916350:dict(mat='brk_red',bmat='st_beige',cornice='st_beige',cyc=_brick('brk_red',(0,0))),302408404:dict(mat='brk_red',bmat='st_beige',awn='st_darkred',cornice='st_beige',cyc=_brick('brk_red',(0,1))),955677965:dict(mat='brk_tan',bmat='brk_brown',cornice='st_offwhite',cyc=_brick('brk_tan')),860684567:dict(mat='brk_brown',bmat='st_beige',cornice='st_beige',cyc=_brick('brk_brown',(0,1))),
-886359911:dict(mat='brk_tan',bh=.6,base='wall',cornice='st_dark',cyc=_brick('brk_tan',(0,2))),886359914:dict(mat='brk_brown',bh=.6,base='wall',cornice='st_dark',cyc=_brick('brk_brown',(0,0))),
+886359914:dict(mat='brk_brown',bh=.6,base='wall',cornice='st_dark',cyc=_brick('brk_brown',(0,0))),
 283273588:dict(garage=1,mat='blk_grey'),302408405:dict(garage=1,mat='st_beige',col='brk_red'),283275025:dict(garage=1,mat='st_beige',col='brk_tan'),
 }
 for _k,_v in TOWERS.items():

@@ -11,7 +11,7 @@ from shapely.geometry import LineString
 S=Surf(np.load('data/surface.npy'));K=KN5();B=Batch();BF=Batch();solid=[]
 GUIDE={'n':[(-100,-118),(-60,-127),(-20,-139),(20,-153),(60,-170),(84,-181),(94,-187)],'s':[(-165,-113.5),(-100,-129),(-60,-139),(-20,-151),(20,-166),(60,-186),(88,-200)]}
 def mat(n,im,a=.40,d=.38,**k): K.texture(n+'.dds',dds(im));return K.material(n,n+'.dds',ksAmbient=a,ksDiffuse=d,**k)
-CO=mat('rampconc',SK.img(SK.neutral(SK.cc('Concrete030','Color',1024),1.,.09,.4)*np.array([182,177,163])));GS=mat('galvanised',TX.flat((158,162,164),.04),ksSpecular=.25,ksSpecularEXP=40.)
+CO=mat('rampconc',SK.img(SK.neutral(SK.cc('Concrete030','Color',1024),1.,.09,.4)*np.array([204,197,180])));GS=mat('galvanised',TX.flat((158,162,164),.04),ksSpecular=.25,ksSpecularEXP=40.)
 n=512;im=Image.new('RGBA',(n*2,n*2),(168,172,174,0));d=ImageDraw.Draw(im);c=n*2//8                     # 8 x 8 diamonds of 6 cm
 for i in range(-8,17): d.line([(i*c,0),(i*c+2*n,2*n)],fill=(172,176,178,255),width=9);d.line([(i*c,0),(i*c-2*n,2*n)],fill=(150,154,157,255),width=9)
 a=im.getchannel('A').resize((n,n),Image.LANCZOS);im=im.convert('RGB').resize((n,n),Image.LANCZOS);f=np.asarray(im).copy();f[:]=(164,168,170);im=Image.fromarray(f);im.putalpha(a);K.texture('chainlink.dds',dds(im));CL=K.material('chainlink','chainlink.dds',shader='ksPerPixelAlpha',blend=1,depth=1,ksAmbient=.42,ksDiffuse=.40)

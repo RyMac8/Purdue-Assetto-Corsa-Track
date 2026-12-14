@@ -5,9 +5,7 @@ import sys;sys.path.insert(0,'scripts')
 from PIL import Image
 from scipy.ndimage import gaussian_filter as GF,median_filter
 Image.MAX_IMAGE_PIXELS=None
-M=json.load(open('data/ortho/strips/meta.json'));_o='data/ortho/all.npy'
-if not os.path.exists(_o): np.save(_o,np.vstack([np.asarray(Image.open(f'data/ortho/strips/{i}.jpg')) for i in range(M['n'])]))
-ort=np.load(_o,mmap_mode='r')                                                      # shared by all processes instead of one copy each
+ort,M=ortho()                                                      # shared by all processes instead of one copy each
 CH=208.;TX=1024            # each picture reaches 4 m past its 200 m square, so nothing wraps round at the seams
 def photo(x,y,n=TX,size=CH):
     g=(np.arange(n)+.5)/n*size;e,nn=np.meshgrid(x+g,y+size-g);m=merc(np.column_stack([e.ravel(),nn.ravel()]));c=(m[:,0]-M['x0'])/M['px']-.5;r=(M['y1']-m[:,1])/M['px']-.5

@@ -5,10 +5,10 @@ from common import *
 from PIL import Image
 from shapely.geometry import LineString,Polygon
 Image.MAX_IMAGE_PIXELS=None
-M=json.load(open('data/ortho/strips/meta.json'));O=np.vstack([np.asarray(Image.open(f'data/ortho/strips/{i}.jpg')) for i in range(M['n'])]).astype('float32')
+O,M=ortho()
 def px(p):
     m=merc(p);c=((m[:,0]-M['x0'])/M['px']).astype(int);r=((M['y1']-m[:,1])/M['px']).astype(int)
-    return O[np.clip(r,0,O.shape[0]-1),np.clip(c,0,O.shape[1]-1)]
+    return O[np.clip(r,0,O.shape[0]-1),np.clip(c,0,O.shape[1]-1)].astype('float32')
 t=np.arange(-12,12.01,.15);area=Polygon(BND).buffer(40);out={};log=[];pic=[]
 for w in ways():
     l=LineString(w['g'])
@@ -34,7 +34,7 @@ for w in ways():
         for e in(L,R_): k=int((e-t[0])/.15*4);im[:,max(k-1,0):k+1]=(255,0,0) if good else (0,0,255)
         pic.append(im)
 out.update({5331058:dict(w=11.5,off=-.7)})         # set by eye: upper Vine, sidewalks confuse the edge finder
-json.dump(out,open('data/widths.json','w'))
+json.dump(out,open('data/widths_photo.json','w'))
 for r in sorted(log): print(*r)
 print('measured',len(out),'of',len(log))
 P2=[p for p in pic if p.shape[0]>=300][:8];rows=[np.hstack([np.pad(p[:360],((0,360-min(360,p.shape[0])),(0,10),(0,0))) for p in P2[i:i+4]]) for i in(0,4) if len(P2)>i]

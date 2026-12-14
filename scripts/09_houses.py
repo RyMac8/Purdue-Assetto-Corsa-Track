@@ -9,6 +9,7 @@ from shapely.strtree import STRtree
 from shapely.affinity import rotate
 from shapely import contains_xy
 OUT='build/west_lafayette';sh=pickle.load(open('data/shapes.pkl','rb'));road,area=sh['road'],sh['area'];S=Surf(np.load('data/surface.npy'));t=np.load('data/terrain.npz');G=t['ground']-Z0;c=np.load('data/canopy.npz');top=c['top']-Z0;multi=c['multi']
+WALLS=json.load(open('scripts/housewalls.json'))                                  # wall colours looked up one by one on Mapillary street photos
 K=KN5();B=Batch();E=GR.osm();HERO=json.load(open('scripts/heroes.json',encoding='utf8')) if os.path.exists('scripts/heroes.json') else {}
 from stores import STORE
 import campus as CP
@@ -21,7 +22,7 @@ def gz(p):
 # ---- materials
 MT={}
 def mat(n,im,a=.40,d=.40,**k): K.texture(n+'.dds',dds(im));MT[n]=K.material(n,n+'.dds',ksAmbient=a,ksDiffuse=d,**k)
-SID=dict(white=(228,227,219),cream=(221,211,184),grey=(158,162,162),blue=(128,146,164),sage=(140,154,134),tan=(186,168,140),green=(96,120,102),yellow=(214,198,146),slate=(98,108,116),brown=(120,98,80),navy=(54,62,86))
+SID=dict(white=(228,227,219),cream=(221,211,184),grey=(158,162,162),blue=(128,146,164),sage=(140,154,134),tan=(186,168,140),green=(96,120,102),yellow=(214,198,146),slate=(98,108,116),brown=(120,98,80),navy=(54,62,86),red=(146,52,42))
 BRK=dict(red=(132,74,58),dark=(104,62,52),tan=(168,136,104),brown=(122,88,68))
 ROOF=dict(charcoal=(66,65,66),grey=(98,97,95),light=(146,144,139),brown=(98,80,66),rust=(118,76,60),green=(80,90,78),white=(200,199,194))
 for n,q in SID.items(): mat('sid_'+n,TX.siding(q))
@@ -29,7 +30,7 @@ for n,q in BRK.items(): mat('brk_'+n,TX.brick(q))
 for n,q in ROOF.items(): mat('roof_'+n,TX.shingle(q) if n!='white' else TX.flat(q))
 mat('roof_tile',TX.shingle((158,84,60)))
 mat('panel',TX.flat((204,196,172),.02));mat('found',TX.flat((142,138,130)));mat('trim',TX.flat((230,229,223),.012));mat('trimdark',TX.flat((84,78,70),.02));mat('gravel',TX.flat((150,147,140),.09));mat('metalroof',TX.metal((158,162,160)));mat('atlas',TX.atlas(),.38,.36,ksSpecular=.25,ksSpecularEXP=60.);mat('wood',TX.flat((128,112,94),.07));mat('stone',TX.flat((190,182,164),.05))
-for n,q in dict(white=(226,225,219),offwhite=(214,210,198),cream=(222,210,184),grey=(122,124,126),tan=(150,118,82),dark=(52,53,56),red=(168,34,32),blue=(44,84,140),purple=(92,48,128),orange=(188,84,34),yellow=(232,178,40),black=(30,30,32),taupe=(118,112,105),darkred=(84,34,32),mustard=(178,140,44),lime=(202,194,174),lightgrey=(186,188,188),beige=(196,180,150)).items(): mat('st_'+n,TX.flat(q,.02))
+for n,q in dict(white=(226,225,219),offwhite=(214,210,198),cream=(222,210,184),grey=(122,124,126),tan=(150,118,82),dark=(52,53,56),red=(168,34,32),blue=(44,84,140),purple=(92,48,128),orange=(188,84,34),yellow=(232,178,40),black=(30,30,32),taupe=(118,112,105),darkred=(84,34,32),mustard=(178,140,44),tan2=(196,176,138),lime=(202,194,174),lightgrey=(186,188,188),beige=(196,180,150)).items(): mat('st_'+n,TX.flat(q,.02))
 for n,q in dict(tan=(176,160,134),grey=(140,139,135)).items(): mat('blk_'+n,TX.flat(q,.04))                  # split-faced block
 mat('brk_light',TX.brick((176,172,164),(150,148,142)));mat('baydoor',TX.baydoor())
 from PIL import Image,ImageDraw,ImageFont
@@ -122,6 +123,7 @@ for x in E:
     t_=x.get('tags',{})
     if 'building' not in t_ or x['type']!='way' or len(x['geometry'])<4: continue
     g=Polygon(ll([(p['lat'],p['lon']) for p in x['geometry']])).buffer(0)
+    if x['id'] in CP.DROP: continue
     if g.geom_type!='Polygon' or g.area<9 or not area.buffer(18).contains(g.centroid) or t_['building'] in('roof','construction'): continue
     if g.intersection(road).area>.25*g.area: print('left out, mostly on the street:',x['id'],t_.get('name'),np.round(g.centroid.coords[0]),round(g.area));continue
     mv=0.                                                               # outlines that stick out into the measured street: slide the building back from the curb
@@ -138,9 +140,13 @@ def window(P,side,s,y,w,h,cell,out=.035):
     """picture panel on a wall; side 0..3 = +v,-v,+u,-u ; s = position along the wall"""
     a,b,c_,d=TX.cell(*cell);f=lambda q,yy:(P.p(q,P.v1+out,yy) if side==0 else P.p(q,P.v0-out,yy) if side==1 else P.p(P.u1+out,q,yy) if side==2 else P.p(P.u0-out,q,yy));o=[P.d(0,1),P.d(0,-1),P.d(1,0),P.d(-1,0)][side]
     L,R_=(s-w/2,s+w/2);Q=[f(L,y),f(R_,y),f(R_,y+h),f(L,y+h)];face('atlas',Q,o,[[a,d],[c_,d],[c_,b],[a,b]]);stat['win']+=1
+def shutter(P,side,s,y,w,h,m):
+    """a pair of flat shutters beside a window"""
+    f=lambda q,yy,o:(P.p(q,P.v1+o,yy) if side==0 else P.p(q,P.v0-o,yy) if side==1 else P.p(P.u1+o,q,yy) if side==2 else P.p(P.u0-o,q,yy));n=[P.d(0,1),P.d(0,-1),P.d(1,0),P.d(-1,0)][side]
+    for z in(s-w/2-.21,s+w/2+.21): face(m,[f(z-.17,y,.05),f(z+.17,y,.05),f(z+.17,y+h,.05),f(z-.17,y+h,.05)],n)
 def build(id,t_,g):
-    r=np.random.default_rng(zlib.crc32(str(id).encode()));H=HERO.get(str(id),{});g=g.simplify(.2);C=np.array(g.exterior.coords);e=np.diff(C,axis=0);L=np.linalg.norm(e,axis=1);an=np.arctan2(e[:,1],e[:,0])
-    if CP.mine(id,t_,g) and campusbuild(id,t_,g): return
+    r=np.random.default_rng(zlib.crc32(str(id).encode()));r2=np.random.default_rng(zlib.crc32(('x%s'%id).encode()));shut=r2.choice(['st_black','st_black','sid_navy','sid_green','st_dark']) if r2.random()<.30 and str(id) not in HERO else None;pier=r2.random()<.34 and str(id) not in HERO;rail=r2.random()<.6 and str(id) not in HERO;H=HERO.get(str(id),{});g=g.simplify(.2);C=np.array(g.exterior.coords);e=np.diff(C,axis=0);L=np.linalg.norm(e,axis=1);an=np.arctan2(e[:,1],e[:,0])
+    if id not in STORE and str(id) not in HERO and CP.mine(id,t_,g) and campusbuild(id,t_,g): return
     th=.25*np.angle((L**1.5*np.exp(4j*an)).sum());ax=np.array([np.cos(th),np.sin(th)]);o=np.array(g.centroid.coords[0]);R=rects(g,ax,o);cov=sum((a[1]-a[0])*(a[3]-a[2]) for a in R)/g.area
     zv=gz(C[:-1]);y0=float(np.percentile(zv,20));ylo=float(zv.min())-.4;kind=t_['building'];A=g.area
     if R:
@@ -171,10 +177,10 @@ def build(id,t_,g):
         m=merc(q);v=GR.ort[np.clip(((GR.M['y1']-m[:,1])/GR.M['px']).astype(int),0,GR.ort.shape[0]-1),np.clip(((m[:,0]-GR.M['x0'])/GR.M['px']).astype(int),0,GR.ort.shape[1]-1)].astype(float);rgb=np.percentile(v,60,axis=0)
     else: rgb=np.array([98,97,95.])
     wm=lambda q:np.array([q.mean()*.9,(q[0]-q[2])*2.2]);rf=min(ROOF,key=lambda k:np.linalg.norm(wm(np.array(ROOF[k],float))-wm(rgb)+[0,12]));rf='roof_'+rf
-    if civic: wl='brk_'+r.choice(['red','dark','tan','brown'],p=[.46,.2,.2,.14])
+    if civic: wl='brk_'+r.choice(['red','dark','tan','brown'],p=[.2,.28,.18,.34])
     elif r.random()<.2 and not small: wl='brk_'+r.choice(['red','dark','brown'])
-    else: wl='sid_'+r.choice([k for k in SID if k!='navy'],p=[.33,.12,.12,.08,.07,.1,.04,.05,.05,.04])
-    wl=H.get('wall',wl);rf=H.get('roof',rf);low=H.get('low');trim=int(r.choice([0,0,0,1,2,3])) if not civic else int(r.choice([0,2,3]));trim=H.get('trim',trim);oth=[BL[j] for j in BT.query(g.buffer(1.3)) if BL[j][0]!=id];free=lambda p:not(g.buffer(-.02).contains(Point(*p)) or any(z[2].contains(Point(*p)) for z in oth))
+    else: wl='sid_'+r.choice([k for k in SID if k!='navy'],p=[.50,.08,.11,.03,.03,.11,.01,.02,.05,.03,.03])                 # the mix seen on 158 houses in street photos
+    wl=H.get('wall',WALLS.get(str(id),wl));rf=H.get('roof',rf);low=H.get('low');trim=int(r.choice([0,0,0,1,2,3])) if not civic else int(r.choice([0,2,3]));trim=H.get('trim',trim);oth=[BL[j] for j in BT.query(g.buffer(1.3)) if BL[j][0]!=id];free=lambda p:not(g.buffer(-.02).contains(Point(*p)) or any(z[2].contains(Point(*p)) for z in oth))
     info[id]=dict(h=round(hmain,1),roof=parts[0][1][0] if parts else 'flat',wall=wl,top=rf,area=round(A))
     def wall(a,b_,out,h0,h1,m):
         if low and h1>low['h']+.3: face(low['wall'],[[a[0],h0,-a[1]],[b_[0],h0,-b_[1]],[b_[0],y0+low['h'],-b_[1]],[a[0],y0+low['h'],-a[1]]],out);h0=y0+low['h']
@@ -256,7 +262,9 @@ def build(id,t_,g):
                     if civic:
                         if f==0 and isf and kind in('commercial','retail','yes') and dist<26 and e<16: window(P,side,q,y0+.15,sp*.86,2.55,(3,0))
                         else: window(P,side,q,yb+.9,1.55,min(1.6,fh-1.2),(3,1) if trim==0 else (3,3))
-                    elif r.random()<(.94 if isf else .72): window(P,side,q,yb+base+.62,.95,min(1.4,fh-1.05),(int(trim==1),trim))
+                    elif r.random()<(.94 if isf else .72):
+                        window(P,side,q,yb+base+.62,.95,min(1.4,fh-1.05),(int(trim==1),trim))
+                        if shut and isf and sp>1.75 and wl in('sid_white','sid_cream','sid_tan','sid_yellow','brk_red','brk_dark','brk_brown'): shutter(P,side,q,yb+base+.62,.95,min(1.4,fh-1.05),shut);stat['shutters']=stat.get('shutters',0)+1
             # porch
             if isf and not civic and L_>4.5 and r.random()<H.get('porch',.62) and e<7.5:
                 pd=2.1;pw=min(L_*float(r.choice([.55,.8,1.])),9.);q0=c_ if nb!=2 else c_;foot=Polygon([at(q0-pw/2)+nrm*.1,at(q0+pw/2)+nrm*.1,at(q0+pw/2)+nrm*pd,at(q0-pw/2)+nrm*pd])
@@ -268,7 +276,22 @@ def build(id,t_,g):
                     for z,sg in((x0_,-1),(x1_,1)): face(wl,[pt(z,0,yt),pt(z,pd+.3,yt),pt(z,pd+.3,yt+.14),pt(z,0,yt+.75)],sd*sg)
                     np_=max(2,int(pw/2.6)+1)
                     for i in range(np_):
-                        z=a+.12+(pw-.24)*i/(np_-1);hw_=.09;u1,u2,k1,k2=z-hw_,z+hw_,pd-.22,pd-.22+2*hw_
+                        z=a+.12+(pw-.24)*i/(np_-1);hw_=.09
+                        if pier and hp>1.9:                                                        # square brick pier under the post
+                            bw=.21;z=min(max(z,a+bw),b_-bw);zc=pd-.13-bw/2;bm=wl if wl.startswith('brk') else ('brk_red','brk_dark','brk_brown')[int(id)%3];h1=yf+.95
+                            for Q4,o_ in(([pt(z-bw,zc+bw,yl),pt(z+bw,zc+bw,yl),pt(z+bw,zc+bw,h1),pt(z-bw,zc+bw,h1)],out),([pt(z-bw,zc-bw,yf),pt(z+bw,zc-bw,yf),pt(z+bw,zc-bw,h1),pt(z-bw,zc-bw,h1)],-out),([pt(z-bw,zc-bw,yl),pt(z-bw,zc+bw,yl),pt(z-bw,zc+bw,h1),pt(z-bw,zc-bw,h1)],-sd),([pt(z+bw,zc-bw,yl),pt(z+bw,zc+bw,yl),pt(z+bw,zc+bw,h1),pt(z+bw,zc-bw,h1)],sd)): face(bm,Q4,o_)
+                            face('st_lime',[pt(z-bw-.03,zc-bw-.03,h1),pt(z+bw+.03,zc-bw-.03,h1),pt(z+bw+.03,zc+bw+.03,h1),pt(z-bw-.03,zc+bw+.03,h1)],[0,1,0])
+                        if rail and i<np_-1 and yf-yl>.2:                                                  # white railing between the posts, open at the steps
+                            z1,z2=z+hw_,a+.12+(pw-.24)*(i+1)/(np_-1)-hw_;kr=pd-.13
+                            for s0,s1 in((z1,min(z2,q0-.75)),(max(z1,q0+.75),z2)):
+                                if s1-s0<.35: continue
+                                for h0_,h1_ in((.10,.17),(.80,.87)):
+                                    for k_,o_ in((kr+.03,out),(kr-.03,-out)): face(sof,[pt(s0,k_,yf+h0_),pt(s1,k_,yf+h0_),pt(s1,k_,yf+h1_),pt(s0,k_,yf+h1_)],o_)
+                                face(sof,[pt(s0,kr-.04,yf+.87),pt(s1,kr-.04,yf+.87),pt(s1,kr+.04,yf+.87),pt(s0,kr+.04,yf+.87)],[0,1,0])
+                                for s_ in np.arange(s0+.07,s1-.02,.15):
+                                    for o_ in(out,-out): face(sof,[pt(s_-.02,kr,yf+.17),pt(s_+.02,kr,yf+.17),pt(s_+.02,kr,yf+.80),pt(s_-.02,kr,yf+.80)],o_)
+                            stat['rails']=stat.get('rails',0)+1
+                        u1,u2,k1,k2=z-hw_,z+hw_,pd-.22,pd-.22+2*hw_
                         for Q4,o_ in(([pt(u1,k2,yf),pt(u2,k2,yf),pt(u2,k2,yt),pt(u1,k2,yt)],out),([pt(u1,k1,yf),pt(u2,k1,yf),pt(u2,k1,yt),pt(u1,k1,yt)],-out),([pt(u1,k1,yf),pt(u1,k2,yf),pt(u1,k2,yt),pt(u1,k1,yt)],-sd),([pt(u2,k1,yf),pt(u2,k2,yf),pt(u2,k2,yt),pt(u2,k1,yt)],sd)): face(sof,Q4,o_)
                     if yf-yl>.35:
                         for i in range(3): y_=yf-(i+1)*(yf-yl-.15)/3.5;k=pd+.3*(i+1);face('found',[pt(q0-.7,k-.3,y_),pt(q0+.7,k-.3,y_),pt(q0+.7,k,y_),pt(q0-.7,k,y_)],[0,1,0]);face('found',[pt(q0-.7,k,yl),pt(q0+.7,k,yl),pt(q0+.7,k,y_),pt(q0-.7,k,y_)],out)
@@ -288,7 +311,7 @@ def edges(g):
         if l>.3: yield a,b,l,np.array([d[1],-d[0]])/l
 from fronts import Fronts
 K.texture('letters.dds',b'');MT['letters']=K.material('letters','letters.dds',shader='ksPerPixelAT',at=1,ksAlphaRef=.5,ksAmbient=.45,ksDiffuse=.42);FR=Fronts(face,gz,TX)
-SEEN={};STC=dict(st_lime=(202,194,174),st_lightgrey=(186,188,188),st_white=(226,225,219),st_cream=(222,210,184),st_grey=(122,124,126),st_tan=(150,118,82),st_dark=(52,53,56),st_red=(168,34,32),st_blue=(44,84,140),st_purple=(92,48,128),st_orange=(188,84,34),st_yellow=(232,178,40),st_black=(30,30,32),st_darkred=(84,34,32),sid_green=(60,100,70))
+SEEN={};STC=dict(st_tan2=(196,176,138),st_lime=(202,194,174),st_lightgrey=(186,188,188),st_white=(226,225,219),st_cream=(222,210,184),st_grey=(122,124,126),st_tan=(150,118,82),st_dark=(52,53,56),st_red=(168,34,32),st_blue=(44,84,140),st_purple=(92,48,128),st_orange=(188,84,34),st_yellow=(232,178,40),st_black=(30,30,32),st_darkred=(84,34,32),sid_green=(60,100,70))
 def shopfront(id,g,y0,h,T,H,t_):
     '''glass front, coloured band and name signs on the side that faces the street'''
     sp=STORE.get(id)
@@ -357,11 +380,11 @@ def photo_(g):
 CPLOG=[]
 def campusbuild(id,t_,g):
     """a Purdue building: blocks of measured height, facade by campus.look, clay tile where the photo shows it (see campus.py)"""
-    g=Polygon(g.exterior).simplify(.3);C=np.array(g.exterior.coords);zv=gz(C[:-1]);y0=float(np.percentile(zv,20));ylo=float(zv.min())-.4;M=CP.masses(g,top,y0)
+    g=Polygon(g.exterior).simplify(.3);C=np.array(g.exterior.coords);zv=gz(C[:-1]);y0=float(np.percentile(zv,20));ylo=float(zv.min())-.4;M=CP.masses(g,top,y0,id)
     if M is None or id in CP.SKIP: return False
-    tl=[CP.red(photo_(m[0])) for m in M];tile=tl[0]>.38 or (len(tl)>1 and np.average(tl,weights=[m[0].area for m in M])>.42);lk=CP.look(id,t_,g,tile);name=lk.pop('name',None);lk.pop('roof',None);rt=np.random.default_rng(id%99991);tall=[m[0] for m in M[1:]]
+    tl=[CP.red(photo_(m[0])) for m in M];rm=[CP.rim(m[0]) for m in M];tile=max(rm[0],tl[0]-.1)>.27 or (len(tl)>1 and np.average(tl,weights=[m[0].area for m in M])>.42);lk=CP.look(id,t_,g,tile);name=lk.pop('name',None);lk.pop('roof',None);rt=np.random.default_rng(id%99991);tall=[m[0] for m in M[1:]]
     for i,(p,h,eave) in enumerate(M):
-        ti=tl[i]>.38 and not lk.get('garage');e=(eave if eave is not None else h-1.2) if ti else h
+        ti=(tl[i]>.38 or rm[i]>.27) and not lk.get('garage') and p.area>60;e=(h-2.1 if tl[i]<=.38 else eave if eave is not None else h-1.2) if ti else h
         if ti and i==0 and len(M)==1: e=min(e,h)
         e=float(np.clip(e,2.8,60));T=y0+e+(.4 if not ti else 0.);o=np.array(p.centroid.coords[0]);at=np.array([o[0],y0+e,-o[1]])
         for a,b_,l,n in edges(p):
@@ -373,12 +396,18 @@ def campusbuild(id,t_,g):
             if i>0 and g.buffer(-1.2).contains(mid): tw.update(bh=max(M[0][1],1.)+.2,base='wall',bmat=lk.get('mat'));tw['fl']=max(1,int(round((T-y0-tw['bh'])/4.1)))
             if T-y0-tw.get('bh',1.5)<2.2: tw.update(bh=.5,base='wall',fl=1)
             FR.tower(a,b_,n,T,tw,rt)
-        if ti: CP.hiproof(face,p,T+.45,'roof_tile')
+        if ti: CP.hiproof(face,p,T+.45,'roof_tile',cap=7. if tl[i]>.38 else 4.3)
         else:
             from shapely.ops import triangulate
+            q_=p.buffer(-3.5)
+            for _ in range(min(7,int(p.area/420)) if q_.area>30 else 0):                                 # fans and air handlers on flat roofs
+                u_=np.array([rt.uniform(q_.bounds[0],q_.bounds[2]),rt.uniform(q_.bounds[1],q_.bounds[3])])
+                if not q_.contains(Point(*u_)) or any(w_.buffer(1.5).contains(Point(*u_)) for w_ in tall if w_ is not p): continue
+                w1,w2,hh=rt.uniform(1.,2.6),rt.uniform(.8,1.6),rt.uniform(.9,2.1);e0=max(edges(p),key=lambda e:e[2]);ux=(e0[1]-e0[0])/e0[2];uy=e0[3];zb=T-.35;Q_=[u_+ux*a*w1+uy*b*w2 for a,b in((-1,-1),(1,-1),(1,1),(-1,1))];mm='st_lightgrey' if rt.random()<.6 else 'st_grey';face(mm,[[v[0],zb+hh,-v[1]] for v in Q_],[0,1,0],at=at)
+                for k_ in range(4): v,w_=Q_[k_],Q_[(k_+1)%4];nn=(v+w_)/2-u_;nn/=np.linalg.norm(nn);face(mm,[[v[0],zb,-v[1]],[w_[0],zb,-w_[1]],[w_[0],zb+hh,-w_[1]],[v[0],zb+hh,-v[1]]],[nn[0],0,-nn[1]],at=at)
             for z in triangulate(p):
                 if p.contains(z.representative_point()): z=np.array(z.exterior.coords[:3]);face('gravel' if i==0 else 'roof_white',[[a[0],T-.35,-a[1]] for a in z],[0,1,0],at=at)
-    FT[id]=g;col.append((C,ylo,y0+3.5));stat['n']+=1;stat['campus']=stat.get('campus',0)+1;info[id]=dict(h=round(max(m[1] for m in M),1),roof='tile' if tile else 'flat',wall=lk['mat'],top='',area=round(g.area));CPLOG.append((id,t_.get('name','')[:34],len(M),[round(m[1],1) for m in M],'tile %.2f'%tl[0],lk['mat']))
+    FT[id]=g;col.append((C,ylo,y0+3.5));stat['n']+=1;stat['campus']=stat.get('campus',0)+1;info[id]=dict(h=round(max(m[1] for m in M),1),roof='tile' if tile else 'flat',wall=lk['mat'],top='',area=round(g.area));CPLOG.append((id,t_.get('name','')[:34],len(M),[round(m[1],1) for m in M],'tile %.2f rim %.2f'%(tl[0],rm[0]),lk['mat']))
     if name: namesign(g,name)
     return True
 def namesign(g,name):
@@ -399,6 +428,9 @@ def namesign(g,name):
 for id,t_,g in BL:
     try: build(id,t_,g)
     except Exception as x: err.append((id,type(x).__name__,str(x)[:80]))
+import campus_marks as CMK
+_p=GR.photo(-1400,660,2048,260.)[0];K.texture('stadium.dds',dds(Image.fromarray(np.clip(_p,0,255).astype('u1'))));MT['stadium']=K.material('stadium','stadium.dds',ksAmbient=.42,ksDiffuse=.40)
+print('landmarks',CMK.marks(face,FR,gz,col,E,top,photo_));print('campus buildings',len(CPLOG));pickle.dump(CPLOG,open('data/campus_log.pkl','wb'))
 # ---- key buildings: the parts that make them recognisable
 def slab(m,x0,x1,n0,n1,y0,y1,skip=''):
     for q,o,c in (([(x0,n1),(x1,n1)],(0,1),'n'),([(x0,n0),(x1,n0)],(0,-1),'s'),([(x1,n0),(x1,n1)],(1,0),'e'),([(x0,n0),(x0,n1)],(-1,0),'w')):

@@ -4,7 +4,7 @@ from PIL import Image,ImageDraw,ImageFont
 FONT=dict(arial='arialbd.ttf',black='ariblk.ttf',serif='georgiab.ttf',impact='impact.ttf',round='trebucbd.ttf',light='segoeui.ttf',script='georgiaz.ttf')
 class Fronts:
     OUT=.30;GL=.09                                                              # wall face and glass, metres in front of the building outline
-    def __init__(s,face,gz,TX): s.face,s.gz,s.TX=face,gz,TX;s.im=Image.new('RGBA',(2048,2048),(128,128,128,0));s.d=ImageDraw.Draw(s.im);s.sp=[0,0,0];s.n=0;s.seen={}
+    def __init__(s,face,gz,TX): s.face,s.gz,s.TX=face,gz,TX;s.im=Image.new('RGBA',(2048,4096),(128,128,128,0));s.d=ImageDraw.Draw(s.im);s.sp=[0,0,0];s.n=0;s.seen={}
     def f(s,q,o,y,n): z=q+n*o;return [z[0],y,-z[1]]
     def box(s,m,a,b,n,o0,o1,y0,y1,top=None,skip=''):
         """bar from a to b along the wall, o0-o1 in front of it"""
@@ -60,9 +60,9 @@ class Fronts:
         k=min(k,105/h);L=txt.split('|');k=min(k,900/max(1.,max(len(t)*(1 if i==0 else .46) for i,t in enumerate(L))*h*.62));z=[int(h*k)]+[int(h*k*.46)]*(len(L)-1);F=[ImageFont.truetype(FONT[font],q) for q in z];w=int(max(s.d.textlength(t,font=f) for t,f in zip(L,F)))+8;H=int(sum(z)*1.12)+6
         if w>2040: return s.letters(txt,col,h,font,k*2000/w,outline)
         if s.sp[0]+w+4>2048: s.sp[0]=0;s.sp[1]+=s.sp[2]+4;s.sp[2]=0
-        x,y=s.sp[0],s.sp[1];assert y+H<2048,'letters picture full';s.sp[0]+=w+4;s.sp[2]=max(s.sp[2],H);rgb=tuple(int(col[i:i+2],16) for i in(1,3,5));s.d.rectangle((x,y,x+w,y+H),fill=rgb+(0,));yy=y+2
+        x,y=s.sp[0],s.sp[1];assert y+H<4096,'letters picture full';s.sp[0]+=w+4;s.sp[2]=max(s.sp[2],H);rgb=tuple(int(col[i:i+2],16) for i in(1,3,5));s.d.rectangle((x,y,x+w,y+H),fill=rgb+(0,));yy=y+2
         for t,f,q in zip(L,F,z): s.d.text((x+w/2,yy+q*.56),t,font=f,fill=rgb+(255,),anchor='mm',stroke_width=max(0,int(q*.05)) if outline else 0,stroke_fill=tuple(int(outline[i:i+2],16) for i in(1,3,5))+(255,) if outline else None);yy+=q*1.12
-        s.seen[key]=((x/2048,y/2048,(x+w)/2048,(y+H)/2048),w/k,H/k);return s.seen[key]
+        s.seen[key]=((x/2048,y/4096,(x+w)/2048,(y+H)/4096),w/k,H/k);return s.seen[key]
     def sign(s,a,u,n,c,y,o,spec):
         """spec: text, colour, height[, font][, dict(panel=material, outline=colour)]; y = middle of the sign"""
         t,col,h,*r=spec;font=next((q for q in r if isinstance(q,str)),'arial');kw=next((q for q in r if isinstance(q,dict)),{});cell,w,H=s.letters(t,col,h,font,outline=kw.get('outline'));mw=kw.get('max',99)

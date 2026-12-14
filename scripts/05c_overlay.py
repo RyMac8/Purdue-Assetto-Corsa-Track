@@ -4,7 +4,7 @@ import sys;sys.path.insert(0,'scripts');import kn5
 from PIL import Image,ImageDraw
 Image.MAX_IMAGE_PIXELS=None
 e0,e1,n0,n1=map(float,sys.argv[1:5]);S=min(1400/(e1-e0),1400/(n1-n0));W,H=int((e1-e0)*S),int((n1-n0)*S)
-M=json.load(open('data/ortho/strips/meta.json'));O=np.vstack([np.asarray(Image.open(f'data/ortho/strips/{i}.jpg')) for i in range(M['n'])])
+O,M=ortho()
 x,y=np.meshgrid(e0+(np.arange(W)+.5)/S,n1-(np.arange(H)+.5)/S);m=merc(np.column_stack([x.ravel(),y.ravel()]));im=Image.fromarray(O[np.clip(((M['y1']-m[:,1])/M['px']).astype(int),0,O.shape[0]-1),np.clip(((m[:,0]-M['x0'])/M['px']).astype(int),0,O.shape[1]-1)].reshape(H,W,3));d=ImageDraw.Draw(im)
 k=kn5.read('build/west_lafayette/west_lafayette.kn5');raw=k['raw'];cnt={}
 for n in k['nodes']:
