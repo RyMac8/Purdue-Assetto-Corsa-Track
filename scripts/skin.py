@@ -124,16 +124,22 @@ def ground(x,y):
 GB=1.3
 RB=1.6                                                                      # street pictures are stored brighter (and shown darker): small files round dark greys to pink and green
 DITH=lambda x,y:(np.random.default_rng(int(x*7+y*13)%2**32).random((TX,TX,1))-.5).astype('f4')*3
+CONC={52040055,860684572,895146652,926649440,926649441,240897255}                                              # concrete streets: these seen on street photos, others tagged in OpenStreetMap
 def street(x,y):
     """asphalt with wheel tracks, oil, seams, patches, trench cuts and a concrete gutter; tone of every street from the photo. Returns picture and layer mask (R = cracked, G = sound asphalt)"""
     c=ctx();GR,ED=c['GR'],c['ED'];p,e,n=GR.photo(x,y,1024);L=p.mean(2);R=raster(near(c['rt'],c['road'],x,y),x,y);r1=R[::2,::2];t=even(L,r1,13.)/131.;k=PX
     f=lambda q:[((a-x)*k,(y+CH-b)*k) for a,b in q];tone=Image.new('L',(TX,TX),128);edge=Image.new('L',(TX,TX));tr=Image.new('L',(TX//2,TX//2));oil=Image.new('L',(TX//2,TX//2));old=Image.new('L',(TX//4,TX//4),90);D=[ImageDraw.Draw(i) for i in(tone,edge,tr,oil,old)]
     from shapely.geometry import LineString,box
-    here=box(x-5,y-5,x+CH+5,y+CH+5)
+    here=box(x-5,y-5,x+CH+5,y+CH+5);cm=Image.new('L',(TX,TX));cj=Image.new('L',(TX,TX));CD,CJ=ImageDraw.Draw(cm),ImageDraw.Draw(cj)
     for w in c['ways']:
         l=LineString(w['g'])
         if not l.intersects(here) or l.length<4: continue
         s=np.arange(0,l.length+.01,2.);P,N=ED.along(w['g'],s);a,b=ED.lr(w['id'],s);hw=w['tags'].get('highway','');one=w['tags'].get('oneway')=='yes';wd=float(np.median(a-b));nl=int((w['tags'].get('lanes') or '0').split(';')[0] or 0) or (1 if one and wd<6.5 else 2)
+        isc=w['id'] in CONC or w['tags'].get('surface')=='concrete'
+        if isc:
+            A_,B_=f(P+N*(a+.4)[:,None]),f(P+N*(b-.4)[:,None]);CD.polygon(A_+B_[::-1],fill=255)
+            for j in range(1,max(nl,round(wd/3.6))): CJ.line(f(P+N*(b+(a-b)*j/max(nl,round(wd/3.6)))[:,None]),fill=150,width=2)
+            for q in np.arange(1.,l.length,4.6): i=min(int(q/2),len(s)-1);CJ.line([A_[i],B_[i]] if i+1>=len(s) else [tuple(np.array(z[i])*(1-(q/2-i))+np.array(z[i+1])*(q/2-i)) for z in(A_,B_)],fill=190,width=2)
         rg=np.random.default_rng(w['id']%2**32);age=float(np.clip(rg.normal(.55 if hw in('residential','unclassified','tertiary') else .30,.2),.05,.95));D[4].line([(u/4,v/4) for u,v in f(P+N*((a+b)/2)[:,None])],fill=int(age*255),width=int(wd*k/4)+3)
         for j in range(nl):
             o=b+(a-b)*(j+.5)/nl
@@ -149,6 +155,9 @@ def street(x,y):
     e1,e2,m2,m3=world(x,y,.35,11),world(x,y,1.2,12),world(x,y,7.,13),world(x,y,30.,14);ag=up(GF(np.asarray(old)/255.,3));T=up(GF(np.asarray(tr)/255.,1.6));O=up(GF(np.asarray(oil)/255.,1.5))
     v=84*np.clip(t,.80,1.22)**.9*(1+.045*m2+.03*m3+.03*e2+.02*e1)*GF(np.asarray(tone)/128.,.6);v*=1+.055*T-.085*O*(1+.5*np.clip(m2,-1,1));v*=1-.40*GF(np.asarray(edge)/255.,.55)
     di=EDT(R)/k;v*=1-.14*np.exp(-np.maximum(di-.45,0)/.5);o=v[...,None]*np.array([1.,1.005,1.02],'f4')+(ag*7)[...,None]*np.array([1.,.97,.9],'f4')
+    cc_=np.asarray(cm)
+    if cc_.any():
+        q=GF(cc_/255.,2.)[...,None].astype('f4');J=up(GF(np.asarray(cj)[::2,::2]/255.,.7)) if False else GF(np.asarray(cj)/255.,.8);v2=np.clip(t,.82,1.2)**.8*(1+.05*m2+.04*m3+.045*e2+.03*e1)*GF(np.asarray(tone)/128.,.6)**.5*(1-.10*T)*(1-.13*O)*(1-.50*J)*(1-.18*np.clip(world(x,y,2.4,17)-.9,0,1));o=o*(1-q)+(v2[...,None]*np.array([143,139,128],'f4'))*q;ag=ag*(1-q[...,0])
     gut=np.clip((.46-di)/.10,0,1)*R;gc=np.array([150,147,139],'f4')*(1+.05*e2+.05*m2)[...,None]*(1-.22*np.clip(world(x,y,.8,15)-.4,0,1)).astype('f4')[...,None];o=o*(1-gut[...,None])+gc*gut[...,None];o*=(1-.35*np.exp(-((di-.50)/.055)**2))[...,None]
     cr=np.clip((ag-.42)*1.8+.35*m2+.15*e2,0,1);q=lambda a:np.asarray(img(a*255).resize((512,512),Image.BOX));M=np.dstack([q(cr*(1-gut)),q(1-cr*(1-gut)),np.zeros((512,512),'u1')]);return img(o*RB+DITH(x,y)),Image.fromarray(M)
 def _job(a):
@@ -219,6 +228,10 @@ def shingle2(c,n=1024,rows=28,seed=2):
     for k in range(rows):
         m=i==k;e=np.sort(r.choice(np.arange(0,n,6),34,replace=False));a=np.searchsorted(e,np.arange(n))%34;T=(1+.115*r.normal(size=34))[a];up_=(r.random(34)<.5)[a];F=fy[m][:,None];L=np.where(F<.14,.66,1.)*np.where(F>.90,1.05,1.);thick=np.where(up_[None]&(F<.22),.72,1.);j=np.r_[0,np.abs(np.diff(a))>0];v[m]=T[None]*L*thick*(1-.22*j[None]*(up_[None]))
     g=1+.085*noise((n,n),.8,seed+2)+.03*noise((n,n),55.,seed+3);s=GF(r.normal(size=(n,n)).astype('f4'),(120,9),mode='wrap');s/=s.std();return dds(img(np.array(c,'f4')*(v*g*(1-.045*np.clip(s,0,3)))[...,None]))
+def claytile(c,n=1024,rows=12,cols=16,seed=5):
+    """interlocking clay tiles, 33 cm courses with a rounded roll every 25 cm, 4 m square"""
+    r=np.random.default_rng(seed);y=np.arange(n)/n*rows;x=np.arange(n)/n*cols;fy=(y%1)[:,None];fx=(x%1)[None];i=y.astype(int)[:,None];j=x.astype(int)[None];k=(1+.10*r.normal(size=(rows,cols)))[i,j];w=r.normal(size=(rows,cols))[i,j]
+    v=.80+.34*np.sin(np.pi*np.clip(fx/.62,0,1))-.22*np.exp(-((fx-.66)/.05)**2)+.04*fx;v=v*np.where(fy<.10,.58+4.*fy,1.)*np.where(fy>.93,1.07,1.)*k*(1+.05*noise((n,n),1.,seed)+.05*noise((n,n),40.,seed+1));o=np.array(c,'f4')*v[...,None];o[...,1:]*=(1+.05*w)[...,None];return dds(img(o))
 def plain(c,k=.6,n=512,src='Concrete034',hp=.15): return dds(img(np.array(c,'f4')*neutral(cc(src,n=n),k,hp,.2)*(1+.010*noise((n,n),60.,4)+.012*noise((n,n),1.2,5))[...,None]))
 def windows_atlas():
     S=Image.new('RGB',(2048,2048))
@@ -232,6 +245,7 @@ def do_houses():
     for q,(n,c) in enumerate(ns['BRK'].items()): T[f'brk_{n}.dds']=brick2(c,(176,168,154) if n!='dark' else (128,120,110),spread=.12 if n=='red' else .075,hue=.04 if n=='red' else .02,seed=q+1)
     T['brk_light.dds']=brick2((186,178,164),(160,156,148),spread=.06,hue=.02,seed=9)
     for n,c in ns['ROOF'].items(): T[f'roof_{n}.dds']=shingle2(c) if n!='white' else plain(c,1.2)
+    if 'roof_tile.dds' in T: T['roof_tile.dds']=claytile((160,86,60))
     T['atlas.dds']=windows_atlas();T['stone.dds']=dds(img(np.array((190,182,164),'f4')*neutral(cc('Bricks008'),1.,.35,.5)));T['found.dds']=dds(img(np.array((150,146,138),'f4')*neutral(cc('Bricks066'),.9,.3,.2)));T['gravel.dds']=dds(img(np.array((150,145,134),'f4')*neutral(cc('Gravel041'),1.2,.1,.3)));T['wood.dds']=dds(img(np.array((134,118,98),'f4')*neutral(cc('WoodSiding011',n=512),1.2,.3,.4)))
     for n,c in dict(tan=(186,172,146),grey=(146,145,141)).items(): T[f'blk_{n}.dds']=dds(img(np.array(c,'f4')*neutral(cc('Bricks066'),1.1,.4,.2)*(1+.05*noise((1024,1024),1.5,3))[...,None]))
     for m in k.mat:

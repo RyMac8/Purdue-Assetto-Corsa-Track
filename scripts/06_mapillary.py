@@ -1,4 +1,4 @@
-"""Mapillary: list street photos in the Phase 1 area (metadata only). Token is read from the user's own text file and never printed or stored."""
+"""Mapillary: list street photos in the Phase 1 area and campus (metadata only). Token is read from the user's own text file and never printed or stored."""
 import json,glob,os,re,sys,urllib.request,urllib.error,datetime,collections,math
 def token():
     home=os.path.expanduser('~');c=[]
@@ -12,7 +12,7 @@ if __name__=='__main__':
     T=token();F='id,captured_at,geometry,computed_geometry,computed_compass_angle,compass_angle,is_pano,width,height,creator,sequence,quality_score'
     out={};step=.004;la=40.4175
     while la<40.4375:
-        lo=-86.912
+        lo=-86.924
         while lo<-86.896:
             u=f'https://graph.mapillary.com/images?fields={F}&bbox={lo:.5f},{la:.5f},{lo+step:.5f},{la+step:.5f}&limit=2000'
             for t in range(3):

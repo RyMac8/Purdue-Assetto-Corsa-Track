@@ -4,7 +4,7 @@ import sys,struct,pickle,shutil;sys.path.insert(0,'scripts');import kn5
 from shapely.geometry import Point
 from scipy.spatial import cKDTree
 D='build/west_lafayette';SK='build/skin';import os;pick=lambda f:f'{SK}/{f}' if os.path.exists(f'{SK}/{f}') else f'{D}/{f}'          # repainted parts (skin.py) go first
-F=['west_lafayette.kn5','streets.kn5','decals.kn5','houses.kn5','trees.kn5','props.kn5'];OUT='build/final/west_lafayette';T={};MB=[];N=[]
+F=['west_lafayette.kn5','streets.kn5','decals.kn5','rails.kn5','houses.kn5','trees.kn5','props.kn5'];OUT='build/final/west_lafayette';T={};MB=[];N=[]
 def span(b):
     """raw bytes of textures and materials"""
     o=10;i=lambda:struct.unpack_from('<i',b,o)[0];n=i();o+=4;tx=[]

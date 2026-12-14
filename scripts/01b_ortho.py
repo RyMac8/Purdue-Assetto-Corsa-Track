@@ -13,3 +13,11 @@ for i in range(n):
     b=f'{x0},{y1-(i+1)*h*px},{x0+W*px},{y1-i*h*px}'
     subprocess.run(['curl','-fsSL','--retry','4','--retry-all-errors','-m','170','-G',R,'-d',f'bbox={b}&bboxSR=3857&imageSR=3857&size={W},{h}&format=jpg&compressionQuality=90&f=image','-o',f],check=True)
     print(i,W,h,os.path.getsize(f)//1000,'kB',flush=True)
+# the campus side: same rows and pixel size, joined on the west edge -> data/ortho/strips_w
+W2=int(round((x0-mx(-86.9232))/px));os.makedirs('data/ortho/strips_w',exist_ok=True);json.dump(dict(x0=x0-W2*px,y1=y1,px=px,W=W2,h=h,n=n),open('data/ortho/strips_w/meta.json','w'))
+for i in range(n):
+    f=f'data/ortho/strips_w/{i}.jpg'
+    if os.path.exists(f): continue
+    b=f'{x0-W2*px},{y1-(i+1)*h*px},{x0},{y1-i*h*px}'
+    subprocess.run(['curl','-fsSL','--retry','4','--retry-all-errors','-m','170','-G',R,'-d',f'bbox={b}&bboxSR=3857&imageSR=3857&size={W2},{h}&format=jpg&compressionQuality=90&f=image','-o',f],check=True)
+    print('west',i,W2,h,os.path.getsize(f)//1000,'kB',flush=True)

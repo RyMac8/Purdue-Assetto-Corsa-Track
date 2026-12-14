@@ -1,0 +1,51 @@
+"""Step 8c: the Wiggins ramp runs in a deep cut between two retaining walls. On top of them: coping, chain-link fence and (upper street side) a steel guardrail; at the foot a concrete barrier.
+Taken from street photos (Mapillary, 2015-2021, looked at only). The fence and guardrail also stop a car from dropping 5-9 m: a replay showed that such a fall goes straight through the single-sheet ground. -> rails.kn5"""
+from common import *
+import sys;sys.path.insert(0,'scripts')
+from kn5write import KN5,Batch,dds
+from gl import Surf
+import tex as TX,skin as SK
+from PIL import Image,ImageDraw
+from scipy.ndimage import median_filter,gaussian_filter1d as G1
+from shapely.geometry import LineString
+S=Surf(np.load('data/surface.npy'));K=KN5();B=Batch();BF=Batch();solid=[]
+GUIDE={'n':[(-100,-118),(-60,-127),(-20,-139),(20,-153),(60,-170),(84,-181),(94,-187)],'s':[(-165,-113.5),(-100,-129),(-60,-139),(-20,-151),(20,-166),(60,-186),(88,-200)]}
+def mat(n,im,a=.40,d=.38,**k): K.texture(n+'.dds',dds(im));return K.material(n,n+'.dds',ksAmbient=a,ksDiffuse=d,**k)
+CO=mat('rampconc',SK.img(SK.neutral(SK.cc('Concrete030','Color',1024),1.,.09,.4)*np.array([182,177,163])));GS=mat('galvanised',TX.flat((158,162,164),.04),ksSpecular=.25,ksSpecularEXP=40.)
+n=512;im=Image.new('RGBA',(n*2,n*2),(168,172,174,0));d=ImageDraw.Draw(im);c=n*2//8                     # 8 x 8 diamonds of 6 cm
+for i in range(-8,17): d.line([(i*c,0),(i*c+2*n,2*n)],fill=(172,176,178,255),width=9);d.line([(i*c,0),(i*c-2*n,2*n)],fill=(150,154,157,255),width=9)
+a=im.getchannel('A').resize((n,n),Image.LANCZOS);im=im.convert('RGB').resize((n,n),Image.LANCZOS);f=np.asarray(im).copy();f[:]=(164,168,170);im=Image.fromarray(f);im.putalpha(a);K.texture('chainlink.dds',dds(im));CL=K.material('chainlink','chainlink.dds',shader='ksPerPixelAlpha',blend=1,depth=1,ksAmbient=.42,ksDiffuse=.40)
+def quad(m,V,uv,two=False):
+    b=BF if m==CL else B;V=np.array(V,float);nn=np.cross(V[1]-V[0],V[2]-V[0]);nn/=np.linalg.norm(nn)+1e-9;b.add(m,V,np.tile(nn,(4,1)),uv,[[0,1,2],[0,2,3]])
+    if two: b.add(m,V,np.tile(-nn,(4,1)),uv,[[0,2,1],[0,3,2]])
+def strip(m,A,C,sv,h,two=False,tex=1.):
+    """quads between two 3D lines; sv = metres along"""
+    for i in range(len(A)-1): quad(m,[A[i],A[i+1],C[i+1],C[i]],np.array([[sv[i],h],[sv[i+1],h],[sv[i+1],0],[sv[i],0]])*tex,two)
+def post(m,p,w,h0,h1):
+    x,z=p;e=[(-w,-w),(w,-w),(w,w),(-w,w)]
+    for (a,b),(c_,d_) in zip(e,e[1:]+e[:1]): quad(m,[[x+c_,h0,-(z+d_)],[x+a,h0,-(z+b)],[x+a,h1,-(z+b)],[x+c_,h1,-(z+d_)]],[[0,0],[.1,0],[.1,1],[0,1]],True)
+P3=lambda p,h:np.column_stack([p[:,0],h,-p[:,1]]);tot={}
+for side,g in GUIDE.items():
+    g=LineString(g);s=np.arange(0,g.length,.5);p=np.array([g.interpolate(q).coords[0] for q in s]);t=np.gradient(G1(p,4,axis=0,mode='nearest'),axis=0);t/=np.linalg.norm(t,axis=1)[:,None];N=np.column_stack([-t[:,1],t[:,0]])*(1 if side=='n' else -1);u=np.arange(-5,6.01,.125)
+    Z=np.stack([S(p+N*q) for q in u],1);dz=Z[:,4:]-Z[:,:-4];i=np.nanargmax(dz[:,8:-20],1)+8;r=np.arange(len(s));hi=Z[r,np.minimum(i+8,len(u)-1)];lo=Z[r,np.maximum(i-2,0)]
+    top=np.array([next((u[j] for j in range(i[k],min(i[k]+12,len(u))) if Z[k,j]>hi[k]-.22),u[i[k]+6]) for k in r]);foot=np.array([next((u[j] for j in range(i[k]+4,max(i[k]-8,0),-1) if Z[k,j]<lo[k]+.25),u[i[k]]) for k in r])
+    sm=lambda a,w=9,q=3.:G1(median_filter(a,w,mode='nearest'),q,mode='nearest');top,foot,hi,lo=sm(top),sm(foot),sm(hi,9,4.),sm(lo,9,4.);step=hi-lo;ok=step>.9;k0=int(np.argmax(ok));k1=len(ok)-int(np.argmax(ok[::-1]));e=slice(k0,k1);s,p,N,top,foot,hi,lo=s[e]-s[k0],p[e],N[e],top[e],foot[e],hi[e],lo[e];sg=1 if side=='n' else -1
+    T=p+N*(top+.05)[:,None];F=p+N*foot[:,None];o=slice(None,None,sg)                                       # keeps every quad facing outwards on both sides
+    I=T-N*.22;O=T+N*.22;h=hi+.22;A,C=P3(I,h),P3(O,h);strip(CO,A[o],C[o],s[o]*.4,.2);strip(CO,P3(I,lo*.0+hi-.9)[o],A[o],s[o]*.4,.5,True);strip(CO,P3(O,hi-.3)[o],C[o],s[o]*.4,.3,True)           # coping
+    q0,q1,q2=F-N*.20,F-N*.14,F+N*.06;L0,L1,L2=P3(q0,lo-.35),P3(q0+N*.02,lo+.62),P3(q2,lo+.95);strip(CO,L0[o],L1[o],s[o]*.4,.4,True);strip(CO,L1[o],L2[o],s[o]*.4,.2,True);solid.append((L0,L1,s));solid.append((L1,L2,s))     # barrier foot
+    H=1.75;strip(CL,P3(T,h)[o],P3(T,h+H)[o],s[o]/.5,H/.5,True)                                              # fence
+    for j in range(0,len(s),6): post(GS,T[j],.03,h[j]-.1,h[j]+H+.05)
+    for q in(H,): strip(GS,P3(T-N*.02,h+q-.03)[o],P3(T-N*.02,h+q+.03)[o],s[o],.1,True)
+    for w in(-.1,.1): solid.append((P3(T+N*w,hi-.6),P3(T+N*w,hi+1.6),s))
+    if side=='n':                                                                    # guardrail of the upper street: two W beams on steel posts
+        m_=hi-lo>1.6;R_=T+N*.95;zr=S(R_);zr=np.where(np.isfinite(zr),zr,hi);zr=G1(zr,3,mode='nearest');v=np.flatnonzero(m_);v=slice(v[0],v[-1]+1)
+        for b in(.42,.74):
+            f0=R_+N*.06
+            for (o0,h0),(o1,h1) in zip(((.02,-.155),(.08,-.09),(.02,0),(.08,.09)),((.08,-.09),(.02,0),(.08,.09),(.02,.155))): strip(GS,P3(R_+N*o0,zr+b+h0)[v],P3(R_+N*o1,zr+b+h1)[v],s[v],.1,True)
+        for j in range(v.start,v.stop,4): post(GS,R_[j]-N[j]*.06,.05,zr[j]-.2,zr[j]+.86)
+        for w in(-.12,.10): solid.append((P3(R_+N*w,zr-.1)[v],P3(R_+N*w,zr+1.1)[v],s[v]))
+    tot[side]=(round(float(s[-1])),round(float(step.max()),1))
+B.write(K,'rail',shadow=True);BF.write(K,'fence',shadow=False,transparent=True,far=260.);w=0
+for a,b,s in solid:
+    m=len(a);v=np.vstack([a,b]);q=np.array([[i,i+1,m+i+1,m+i] for i in range(m-1)]);tr=np.vstack([q[:,[0,1,2]],q[:,[0,2,3]]]);tr=np.vstack([tr,tr[:,::-1]]);K.mesh(f'1WALL_rail{w}',v,np.tile([0,1.,0],(2*m,1)),np.zeros((2*m,2)),tr,CO,False);w+=1
+K.save('build/west_lafayette/rails.kn5','rails');print('ramp walls (length m, tallest m):',tot,'solid strips',w)

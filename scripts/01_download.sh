@@ -2,7 +2,7 @@
 # Step 1: LiDAR tiles (USGS 3DEP, Indiana 2017-18 collection). Skips tiles already complete.
 cd "$(dirname "$0")/.."
 B=https://rockyweb.usgs.gov/vdelivery/Datasets/Staged/Elevation/LPC/Projects/IN_Indiana_Statewide_LiDAR_2017_B17/IN_Statewide_Opt2_B2_2017/LAZ
-for t in 30001885 30001880; do
+for t in 30001885 30001880 29951885 29951880; do
   f=USGS_LPC_IN_Indiana_Statewide_LiDAR_2017_B17_in2018_${t}_12.laz
   [ -f data/lidar/$t.laz ] && { echo "$t already here"; continue; }
   for try in $(seq 1 40); do      # resumes a partial file after every dropped connection

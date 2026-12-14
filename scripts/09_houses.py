@@ -11,6 +11,7 @@ from shapely import contains_xy
 OUT='build/west_lafayette';sh=pickle.load(open('data/shapes.pkl','rb'));road,area=sh['road'],sh['area'];S=Surf(np.load('data/surface.npy'));t=np.load('data/terrain.npz');G=t['ground']-Z0;c=np.load('data/canopy.npz');top=c['top']-Z0;multi=c['multi']
 K=KN5();B=Batch();E=GR.osm();HERO=json.load(open('scripts/heroes.json',encoding='utf8')) if os.path.exists('scripts/heroes.json') else {}
 from stores import STORE
+import campus as CP
 from extra_buildings import EXTRA
 from shapely.ops import unary_union
 for k_,v_ in STORE.items(): HERO.setdefault(str(k_),{}).update(v_)
@@ -26,8 +27,9 @@ ROOF=dict(charcoal=(66,65,66),grey=(98,97,95),light=(146,144,139),brown=(98,80,6
 for n,q in SID.items(): mat('sid_'+n,TX.siding(q))
 for n,q in BRK.items(): mat('brk_'+n,TX.brick(q))
 for n,q in ROOF.items(): mat('roof_'+n,TX.shingle(q) if n!='white' else TX.flat(q))
+mat('roof_tile',TX.shingle((158,84,60)))
 mat('panel',TX.flat((204,196,172),.02));mat('found',TX.flat((142,138,130)));mat('trim',TX.flat((230,229,223),.012));mat('trimdark',TX.flat((84,78,70),.02));mat('gravel',TX.flat((150,147,140),.09));mat('metalroof',TX.metal((158,162,160)));mat('atlas',TX.atlas(),.38,.36,ksSpecular=.25,ksSpecularEXP=60.);mat('wood',TX.flat((128,112,94),.07));mat('stone',TX.flat((190,182,164),.05))
-for n,q in dict(white=(226,225,219),offwhite=(214,210,198),cream=(222,210,184),grey=(122,124,126),tan=(150,118,82),dark=(52,53,56),red=(168,34,32),blue=(44,84,140),purple=(92,48,128),orange=(188,84,34),yellow=(232,178,40),black=(30,30,32),taupe=(118,112,105),darkred=(84,34,32),mustard=(178,140,44),beige=(196,180,150)).items(): mat('st_'+n,TX.flat(q,.02))
+for n,q in dict(white=(226,225,219),offwhite=(214,210,198),cream=(222,210,184),grey=(122,124,126),tan=(150,118,82),dark=(52,53,56),red=(168,34,32),blue=(44,84,140),purple=(92,48,128),orange=(188,84,34),yellow=(232,178,40),black=(30,30,32),taupe=(118,112,105),darkred=(84,34,32),mustard=(178,140,44),lime=(202,194,174),lightgrey=(186,188,188),beige=(196,180,150)).items(): mat('st_'+n,TX.flat(q,.02))
 for n,q in dict(tan=(176,160,134),grey=(140,139,135)).items(): mat('blk_'+n,TX.flat(q,.04))                  # split-faced block
 mat('brk_light',TX.brick((176,172,164),(150,148,142)));mat('baydoor',TX.baydoor())
 from PIL import Image,ImageDraw,ImageFont
@@ -138,6 +140,7 @@ def window(P,side,s,y,w,h,cell,out=.035):
     L,R_=(s-w/2,s+w/2);Q=[f(L,y),f(R_,y),f(R_,y+h),f(L,y+h)];face('atlas',Q,o,[[a,d],[c_,d],[c_,b],[a,b]]);stat['win']+=1
 def build(id,t_,g):
     r=np.random.default_rng(zlib.crc32(str(id).encode()));H=HERO.get(str(id),{});g=g.simplify(.2);C=np.array(g.exterior.coords);e=np.diff(C,axis=0);L=np.linalg.norm(e,axis=1);an=np.arctan2(e[:,1],e[:,0])
+    if CP.mine(id,t_,g) and campusbuild(id,t_,g): return
     th=.25*np.angle((L**1.5*np.exp(4j*an)).sum());ax=np.array([np.cos(th),np.sin(th)]);o=np.array(g.centroid.coords[0]);R=rects(g,ax,o);cov=sum((a[1]-a[0])*(a[3]-a[2]) for a in R)/g.area
     zv=gz(C[:-1]);y0=float(np.percentile(zv,20));ylo=float(zv.min())-.4;kind=t_['building'];A=g.area
     if R:
@@ -285,7 +288,7 @@ def edges(g):
         if l>.3: yield a,b,l,np.array([d[1],-d[0]])/l
 from fronts import Fronts
 K.texture('letters.dds',b'');MT['letters']=K.material('letters','letters.dds',shader='ksPerPixelAT',at=1,ksAlphaRef=.5,ksAmbient=.45,ksDiffuse=.42);FR=Fronts(face,gz,TX)
-SEEN={};STC=dict(st_white=(226,225,219),st_cream=(222,210,184),st_grey=(122,124,126),st_tan=(150,118,82),st_dark=(52,53,56),st_red=(168,34,32),st_blue=(44,84,140),st_purple=(92,48,128),st_orange=(188,84,34),st_yellow=(232,178,40),st_black=(30,30,32),st_darkred=(84,34,32),sid_green=(60,100,70))
+SEEN={};STC=dict(st_lime=(202,194,174),st_lightgrey=(186,188,188),st_white=(226,225,219),st_cream=(222,210,184),st_grey=(122,124,126),st_tan=(150,118,82),st_dark=(52,53,56),st_red=(168,34,32),st_blue=(44,84,140),st_purple=(92,48,128),st_orange=(188,84,34),st_yellow=(232,178,40),st_black=(30,30,32),st_darkred=(84,34,32),sid_green=(60,100,70))
 def shopfront(id,g,y0,h,T,H,t_):
     '''glass front, coloured band and name signs on the side that faces the street'''
     sp=STORE.get(id)
@@ -347,6 +350,52 @@ def shopfront(id,g,y0,h,T,H,t_):
         while ni<len(names) and done+l>per*(ni+.5)-1e-6 and l>3:
             txt,fg,bg=names[ni];s_=np.clip(per*(ni+.5)-done,0,l);hs=min(.95,max(.5,(h-y0)*.17));sg_=l/max(1,int(round(l/9.))) if sp.get('strip') else 0;w=min(len(txt)*hs*.62+.5,l*.92,per*.9,sg_-1. if sg_ else 99);s_=(min(int(s_/sg_),int(round(l/sg_))-1)+.5)*sg_ if sg_ else np.clip(s_,w/2,max(w/2,l-w/2));q=a+u*s_+n*.17;yb=min(T-hs-.12,y0+3.5) if sp.get('strip') else T-hs-.15;board(q-u*w/2,q+u*w/2,yb,yb+hs,n,text_cell(txt,fg,bg,w,hs));ni+=1
         done+=l
+def photo_(g):
+    n=max(6,int(np.sqrt(g.area)*1.4));b=g.bounds;xx,yy=np.meshgrid(np.linspace(b[0],b[2],n),np.linspace(b[1],b[3],n));s=contains_xy(g.buffer(-.8),xx.ravel(),yy.ravel());q=np.column_stack([xx.ravel(),yy.ravel()])[s]
+    if len(q)<5: return np.zeros((1,3))
+    m=merc(q);return GR.ort[np.clip(((GR.M['y1']-m[:,1])/GR.M['px']).astype(int),0,GR.ort.shape[0]-1),np.clip(((m[:,0]-GR.M['x0'])/GR.M['px']).astype(int),0,GR.ort.shape[1]-1)]
+CPLOG=[]
+def campusbuild(id,t_,g):
+    """a Purdue building: blocks of measured height, facade by campus.look, clay tile where the photo shows it (see campus.py)"""
+    g=Polygon(g.exterior).simplify(.3);C=np.array(g.exterior.coords);zv=gz(C[:-1]);y0=float(np.percentile(zv,20));ylo=float(zv.min())-.4;M=CP.masses(g,top,y0)
+    if M is None or id in CP.SKIP: return False
+    tl=[CP.red(photo_(m[0])) for m in M];tile=tl[0]>.38 or (len(tl)>1 and np.average(tl,weights=[m[0].area for m in M])>.42);lk=CP.look(id,t_,g,tile);name=lk.pop('name',None);lk.pop('roof',None);rt=np.random.default_rng(id%99991);tall=[m[0] for m in M[1:]]
+    for i,(p,h,eave) in enumerate(M):
+        ti=tl[i]>.38 and not lk.get('garage');e=(eave if eave is not None else h-1.2) if ti else h
+        if ti and i==0 and len(M)==1: e=min(e,h)
+        e=float(np.clip(e,2.8,60));T=y0+e+(.4 if not ti else 0.);o=np.array(p.centroid.coords[0]);at=np.array([o[0],y0+e,-o[1]])
+        for a,b_,l,n in edges(p):
+            if l<.6: continue
+            mid=Point(*((a+b_)/2+n*1.));hid=any(q is not p and q.contains(mid) and M[j+1][1]>=h-.5 for j,q in enumerate(tall))
+            q=C[:-1]
+            if hid or l<1.3: face(lk.get('mat','brk_red'),[[a[0],ylo,-a[1]],[b_[0],ylo,-b_[1]],[b_[0],T+.4,-b_[1]],[a[0],T+.4,-a[1]]],[n[0],0,-n[1]]);continue
+            tw=dict(lk);tw['fl']=max(1,int(round((T-y0-tw.get('bh',1.5))/4.1)))
+            if i>0 and g.buffer(-1.2).contains(mid): tw.update(bh=max(M[0][1],1.)+.2,base='wall',bmat=lk.get('mat'));tw['fl']=max(1,int(round((T-y0-tw['bh'])/4.1)))
+            if T-y0-tw.get('bh',1.5)<2.2: tw.update(bh=.5,base='wall',fl=1)
+            FR.tower(a,b_,n,T,tw,rt)
+        if ti: CP.hiproof(face,p,T+.45,'roof_tile')
+        else:
+            from shapely.ops import triangulate
+            for z in triangulate(p):
+                if p.contains(z.representative_point()): z=np.array(z.exterior.coords[:3]);face('gravel' if i==0 else 'roof_white',[[a[0],T-.35,-a[1]] for a in z],[0,1,0],at=at)
+    FT[id]=g;col.append((C,ylo,y0+3.5));stat['n']+=1;stat['campus']=stat.get('campus',0)+1;info[id]=dict(h=round(max(m[1] for m in M),1),roof='tile' if tile else 'flat',wall=lk['mat'],top='',area=round(g.area));CPLOG.append((id,t_.get('name','')[:34],len(M),[round(m[1],1) for m in M],'tile %.2f'%tl[0],lk['mat']))
+    if name: namesign(g,name)
+    return True
+def namesign(g,name):
+    """the low brick sign with a black plate that stands in front of campus buildings (position is a guess)"""
+    best=None
+    for a,b_,l,n in edges(g):
+        if l<9: continue
+        for k in(.5,.3,.7):
+            p=a+(b_-a)*k+n*5.5;d=WL[RT.nearest(Point(*p))].distance(Point(*p));f=Point(*p).buffer(2.)
+            if d>70 or f.intersects(road.buffer(1.5)) or any(z[2].intersects(f) for z in (BL[j] for j in BT.query(f))): continue
+            s=d-l*.1
+            if best is None or s<best[0]: best=(s,p,n,b_-a)
+    if not best: return
+    _,p,n,u=best;u=u/np.linalg.norm(u);w=float(np.clip(len(name)*.125+.5,1.8,3.6))/2;y=float(gz([p])[0]);a,b_=p-u*w,p+u*w
+    for nn,A_,B_ in((n,a,b_),(-n,b_,a)): FR.box('brk_red',A_,B_,nn,0,.22,y-.2,y+.45);FR.box('st_black',A_,B_,nn,0,.16,y+.45,y+1.25)
+    FR.sign(a,u,n,w,y+.85,.17,[name,'#f3efe2',.30,'round'])
+    q=[a+n*.2,b_+n*.2,b_-n*.2,a-n*.2];col.append((np.array([*q,q[0]]),y-.2,y+1.3))
 for id,t_,g in BL:
     try: build(id,t_,g)
     except Exception as x: err.append((id,type(x).__name__,str(x)[:80]))

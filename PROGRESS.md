@@ -40,8 +40,16 @@ Read this first after any interruption, then carry on with "Next". No home addre
   - Guesses: names 'Nail Spa', 'The UPS Store' and 'Mad Mushroom' (signs not readable in the street photos), hub height (9 upper floors counted on a 2021 photo), all sides of Rambler, Verve, Campus Edge and the Arches that no street photo shows. Street photos are from 2019-2021, so some tenants have changed.
   - Tested: house and wall collision meshes compared with the version before; not tested in the game.
 
+- **Batch 4 installed (14 Dec, 02:46): the stuck-car problem and the Wiggins ramp.**
+  - Reproduced from the replay of the last drive (14 Dec, 00:20-00:43), not in the game itself. At 3:44 the car left the upper street beside the Wiggins ramp at 117 km/h, dropped 7.5 m and went straight through the road below. Cause: Assetto Corsa's ground is a single thin sheet; a fall that fast pushes the car through it. The real ramp has a chain-link fence and a guardrail there, the model had nothing. Both are built now (solid), with the concrete barrier foot at the bottom. High edges near streets without a rail: 81 % before, 0.1 % now.
+  - Found while looking: a 4-9 m deep pit beside the sidewalk at State and Chauncey. The 2018 laser scan caught the building site of Rise and hub. A car that fell in could not get out. Filled (02b_pits.py).
+  - Other 'stuck' moments in the replay were crash damage: after a roll at 110 km/h one wheel hangs 15 cm too low (bent suspension), so it looks sunk into the road. That is the game's damage model, not the track.
+  - No second drivable surface lies under the streets (05j_layers.py): nothing to wedge between, except normal bridge ends.
+  - Ramp road and State Street hill are light concrete slabs now, as on the street photos. Ramp walls differ clearly in color from the road.
+  - Checks: walls in a driving line 0, holes 0, things standing in the road 0, lap barriers unchanged to 5 cm. Not tested in the game.
+
 ## In progress
-- Order of work item 3, houses along the main roads (porches, chimneys, colours checked against street photos); then the stuck-car question; then campus.
+- Order of work item 3, houses along the main roads (porches, chimneys, colours checked against street photos); (after campus streets are in, since both use the same steps); then campus, see data/to_campus.py for the one-time switch to the bigger area.
 - How to build a batch: `09_houses.py` (or 08/10), `skin.py ground streets houses trees`, `08b_decals.py`, `12_merge.py`, `data/views.py build/final/west_lafayette <name> "<spots>"`, then `bash data/batch.sh <backup name>` (compares solid meshes, refuses if the game runs, installs).
 - Order of work item 2
 
@@ -61,4 +69,5 @@ Read this first after any interruption, then carry on with "Next". No home addre
 | 14 Dec 00:58 | walled lap | 304 MB | backup/track_before_walls |
 | 14 Dec 01:25 | batch 1: ground, streets, ramp, road wear | 621 MB | backup/track_before_skin1 |
 | 14 Dec 01:50 | batch 2: trees, house materials, windows | 752 MB | backup/track_before_skin2 |
+| 14 Dec 02:46 | batch 4: ramp rails, pit filled, concrete streets | 795 MB | backup/track_before_rails |
 | 14 Dec 02:12 | batch 3: stores and tall buildings | 780 MB | backup/track_before_stores |
