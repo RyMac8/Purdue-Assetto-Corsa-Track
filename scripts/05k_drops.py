@@ -11,7 +11,7 @@ R=pickle.load(open('data/shapes.pkl','rb'))['road'];near=R.buffer(14);prepare(ne
 k=int(round(2./st));lo=minimum_filter(Z,2*k+1);d=Z-lo;m=d>lim;top=m&(Z>=maximum_filter(Z,2*int(round(.5/st))+1)-.25)
 r,c=np.nonzero(top);x=X0+c*st;y=Y0+r*st;g=contains_xy(near,x,y);r,c,x,y=r[g],c[g],x[g],y[g]
 W=[]
-for f in(f'{sys.argv[1]}/west_lafayette.kn5',f'{sys.argv[1]}/freeroam.kn5'):                  # the barriers at the edge of the map are in the free roam file
+for f in(f'{sys.argv[1]}/west_lafayette.kn5',f'{sys.argv[1]}/freeroam.kn5',*[q for q in [f'{sys.argv[1]}/buildings.kn5'] if os.path.exists(q)]):                  # the barriers at the edge of the map are in the free roam file
   raw=open(f,'rb').read()
   for n in kn5.read(f)['nodes']:
       if n['cls']==2 and n['name'].startswith('1WALL') and 'bank' not in n['name']:

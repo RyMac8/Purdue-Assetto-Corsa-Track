@@ -172,7 +172,7 @@ def menu(lay,name,desc,length,run,pts,tags):
         if pts is not None: a=np.array(f(2));q=q.crop((int(a[:,0].min()-60),int(a[:,1].min()-60),int(a[:,0].max()+60),int(a[:,1].max()+60)))
         q.thumbnail((355,200),Image.LANCZOS);c=Image.new('RGBA',(355,200),bg);c.alpha_composite(q,((355-q.width)//2,(200-q.height)//2));(c.convert('RGB') if fn[0]=='p' else c).save(f'{OUT}/ui/{lay}/{fn}')
     json.dump(dict(name=name,description=desc+' Map data (c) OpenStreetMap contributors (ODbL). Heights: USGS 3DEP, 2018. Aerial photo: State of Indiana, 2023 (CC0). Sign positions: Mapillary (CC BY-SA 4.0).',tags=tags,geotags=['40.4275','-86.9035'],country='USA',city='West Lafayette',length=str(round(length)),width='8',pitboxes='4',run=run),open(f'{OUT}/ui/{lay}/ui_track.json','w'),indent=1)
-    open(f'{OUT}/models_{lay}.ini','w').write(''.join(f'[MODEL_{i}]\nFILE={n}\nPOSITION=0,0,0\nROTATION=0,0,0\n\n' for i,n in enumerate((f'{NAME}.kn5',f'{lay}.kn5'))))
+    open(f'{OUT}/models_{lay}.ini','w').write(''.join(f'[MODEL_{i}]\nFILE={n}\nPOSITION=0,0,0\nROTATION=0,0,0\n\n' for i,n in enumerate([f'{NAME}.kn5']+['buildings.kn5']*os.path.exists(f'{OUT}/buildings.kn5')+[f'{lay}.kn5'])))
 # ---- free roam: spawns at the boathouse, as before
 import kn5
 K=KN5();old=[n for n in kn5.read(f'{SRC}/{NAME}.kn5')['nodes'] if n['name'].startswith('AC_')]

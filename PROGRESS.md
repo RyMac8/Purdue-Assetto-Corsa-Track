@@ -9,7 +9,7 @@ Read this first after any interruption, then carry on with "Next". No home addre
 - Small batches: build, test, look at driver's-eye pictures, back up the installed version, install. Never install while `acs.exe` runs. A failed batch leaves the last good version in place.
 - To scale, real AC physics, no Custom Shaders Patch. 60 fps minimum on an RTX 3050 6 GB laptop (250-300 before this work). The 1.5 GB limit was lifted by the owner on 14 Dec (see Decisions).
 - Blender if installed, else the Python tools. Only CC0 textures/models from Poly Haven and ambientCG, source and license recorded. No accounts, purchases or program downloads.
-- Google Maps / Street View by eye in the browser only. Saved data comes from Mapillary and open map data.
+- Google: this track is for private use, so tracing from Google Maps, Street View and the 3D view is allowed, on screen and one building at a time (since 2026-12-14). No bulk downloads, no Google pictures saved in the project or used as textures. Everything traced stays in data/buildings/, which git ignores; never in scripts/ or a commit. Mapillary and open map data as before.
 - Local commits after good batches. Do NOT push.
 - Lap route stays as it is; lap furniture never shows in free roam.
 - Never say something works unless it was tested. Say what could not be tested in the game.
@@ -107,9 +107,14 @@ Read this first after any interruption, then carry on with "Next". No home addre
       - A raised curb at the wall by Ross-Ade Stadium (new build only, never installed) is fixed.
       - Running since 15:20: `data/west12.sh` (outline, pits, ground), then `data/west9c.sh` (streets to decals), log `data/west9b.log`; then start `data/west10.sh` (log `data/west10.log`). After that as described above: read every log, look at the pictures, install, commit, notify, stop.
       - Known small leftovers: a square notch in a parking-lot median at (308,-380) and stepped edges at (252,-396), private lot near the levee; River Road's hillside edge has 1-2 m nicks (left alone, it is the lap route); the north end of McCormick Road is cracked concrete in reality, asphalt here.
+- **First three real building models installed (14 Dec, 18:21).** Triple XXX, Purdue Memorial Union and one ordinary house, made in another session with the skill `.claude/skills/real-buildings` (owner's request). 1699 MB on disk. Backup: `backup/track_before_buildings1`.
+    - They are in their own file, `buildings.kn5` (17 MB), loaded by both layouts. `scripts/real.py` makes `09_houses.py` leave the old versions out; outline and solid wall stay in the track file. Measurements and models are only in `data/buildings/` (git ignores it), copy in `backup/buildings/2026-12-14`.
+    - Passed: all of `check_all.sh`, `05n_buildings.py`, `05k_drops.py`. Load from the road before and after: most triangles in view 2.25 M and 2.25 M, most meshes 1366 and 1366. Looked at before/after pictures from the road. The old lawn sign in front of the Union went out with the old building.
+    - Not tested in the game. Known gaps per building: the skill's `status.py`.
+    - `check_all.sh` needs `V` exported (`set -a; . data/env.sh; set +a`). Without it every check failed while the script still ended with exit code 0; it now stops at once. `data/batch.sh` now installs only when the drop check really finished.
 
 ## In progress
-Nothing. Batch 8 was the last area for now (owner, 14 Dec 12:05). The owner drove it in the game on 14 Dec: "it looks amazing and works great". Average frame rate 150-180 at 3440x1440 (owner's reading, batch 8, RTX 3050 6 GB laptop). The earlier 250-300 was at 1080p or 720p, so the two are not comparable; the lowest frame rate is not known. The stuck car after a crash was not mentioned. Next area only when the owner says so.
+Nothing. Waiting for the owner to drive past the three modelled buildings; no more buildings before the OK. Batch 8 was the last area for now (owner, 14 Dec 12:05). The owner drove it in the game on 14 Dec: "it looks amazing and works great". Average frame rate 150-180 at 3440x1440 (owner's reading, batch 8, RTX 3050 6 GB laptop). The earlier 250-300 was at 1080p or 720p, so the two are not comparable; the lowest frame rate is not known. The stuck car after a crash was not mentioned. Next area only when the owner says so.
 
 ## Next
 Nothing after batch 8 until the owner says so. Ideas that wait for a yes:
@@ -134,6 +139,7 @@ Nothing after batch 8 until the owner says so. Ideas that wait for a yes:
 | When | What | Size | Backup of the version before |
 |---|---|---|---|
 | 14 Dec 17:18 | batch 8: campus west, real corners and curbs, parking lanes | 1684 MB | backup/track_before_west |
+| 14 Dec 18:21 | three real building models in their own file | 1699 MB | backup/track_before_buildings1 |
 | 14 Dec 10:49 | batch 7b: wall and railing on two open edges by Ross-Ade Stadium | 1296 MB | backup/track_before_campus4 |
 | 14 Dec 10:31 | batch 7: Wang and Rawls Halls, planted medians, weathered paving | 1295 MB | backup/track_before_campus3 |
 | 14 Dec 10:05 | batch 6: campus building fronts from street photos, gables, awnings, iron fence | 1294 MB | backup/track_before_campus2 |

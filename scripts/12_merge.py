@@ -71,7 +71,7 @@ def wall(pts,y0,y1,closed=True):
     for a,b in zip(p[:-1],p[1:]):
         if np.hypot(*(b-a))<.02: continue
         V=np.array([[a[0],y0,-a[1]],[b[0],y0,-b[1]],[b[0],y1,-b[1]],[a[0],y1,-a[1]]]);cells.setdefault((int(c[0]//200),int(c[1]//200)),[]).append(V)
-H=pickle.load(open('data/houses.pkl','rb'));nh=nt=np_=0
+H=pickle.load(open('data/houses.pkl','rb'));nh=nt=np_=0;import real as RB;assert H.get('real',[])==sorted(RB.IDS),'list of own building models changed: run 09_houses.py and skin.py houses first, or a building shows twice or not at all'
 for c,y0,y1 in H['walls']:
     if road.distance(Point(*c.mean(0)))<70: wall(c,y0,y1);nh+=1
 def post(x,y,g,r,h=2.5):
@@ -89,7 +89,7 @@ for (a,b),L in cells.items():
     for i in range(0,len(L),5000):
         V=np.vstack(L[i:i+5000]).astype('<f4');n=len(V)//4;t=(np.arange(n)[:,None]*4+np.array([0,1,2,0,2,3])).astype('<u2').ravel();z=np.zeros((len(V),11),'<f4');z[:,:3]=V;fn=np.cross(V[1::4]-V[::4],V[2::4]-V[::4]);z[:,3:6]=np.repeat(fn/np.linalg.norm(fn,axis=1)[:,None],4,0);z[:,8]=1;c=(V.min(0)+V.max(0))/2;r=float(np.linalg.norm(V-c,axis=1).max())
         N.append(struct.pack('<i',2)+S(f'1WALL_solid_{a}_{b}_{i}')+struct.pack('<iB',0,1)+struct.pack('<BBB',0,1,0)+struct.pack('<i',len(V))+z.tobytes()+struct.pack('<i',t.size)+t.tobytes()+struct.pack('<iiff',0,0,0,0)+struct.pack('<4f',*c,r)+struct.pack('<B',0));nw+=len(t)//3
-shutil.copytree(D,OUT,dirs_exist_ok=True,ignore=shutil.ignore_patterns('*.kn5','ui','data','ai','map.png'))
+shutil.copytree(D,OUT,dirs_exist_ok=True,ignore=shutil.ignore_patterns('*.kn5','ui','data','ai','map.png'));RB.copy(OUT)          # buildings with their own model stay in their own small file
 with open(f'{OUT}/west_lafayette.kn5','wb') as f:
     f.write(b'sc6969'+struct.pack('<ii',5,len(T))+b''.join(T.values())+struct.pack('<i',len(MB))+b''.join(MB)+struct.pack('<i',1)+S('track')+struct.pack('<iB',len(N),1)+struct.pack('<16f',*np.eye(4).ravel()));[f.write(q) for q in N]
 k=kn5.read(f'{OUT}/west_lafayette.kn5');M=[n for n in k['nodes'] if n['cls']==2];nm=[n['name'] for n in k['nodes']]

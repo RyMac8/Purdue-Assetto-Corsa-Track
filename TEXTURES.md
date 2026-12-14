@@ -38,3 +38,5 @@ All from [ambientCG](https://ambientcg.com), license [CC0 1.0](https://docs.ambi
 | Facade018A | brick office front | https://ambientcg.com/view?id=Facade018A |
 | Facade020A | office front | https://ambientcg.com/view?id=Facade020A |
 | CorrugatedSteel005 | metal sheds | https://ambientcg.com/view?id=CorrugatedSteel005 |
+| stacked_stone_wall | ledge stone walls | https://polyhaven.com/a/stacked_stone_wall |
+| roof_slates_03 | slate roofs | https://polyhaven.com/a/roof_slates_03 |

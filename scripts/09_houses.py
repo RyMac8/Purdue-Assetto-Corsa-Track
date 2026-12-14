@@ -3,7 +3,7 @@ from common import *
 import sys,pickle,zlib;sys.path.insert(0,'scripts')
 from gl import Surf
 from kn5write import KN5,Batch,dds
-import tex as TX,ground as GR
+import tex as TX,ground as GR,real as RB
 from shapely.geometry import LineString,Polygon,Point,box
 from shapely.strtree import STRtree
 from shapely.affinity import rotate
@@ -434,11 +434,13 @@ def namesign(g,name):
     FR.sign(a,u,n,w,y+.85,.17,[name,'#f3efe2',.30,'round'])
     q=[a+n*.2,b_+n*.2,b_-n*.2,a-n*.2];col.append((np.array([*q,q[0]]),y-.2,y+1.3))
 for id,t_,g in BL:
+    q_=RB.mark(B,col,EXT) if RB.has(id) else None
     try: build(id,t_,g)
     except Exception as x: err.append((id,type(x).__name__,str(x)[:80]))
+    if q_: print('own model',id,'old pieces left out:',RB.cut(id,g,q_,B,col,EXT))
 import campus_marks as CMK
 _p=GR.photo(-1400,660,2048,260.)[0];K.texture('stadium.dds',dds(Image.fromarray(np.clip(_p,0,255).astype('u1'))));MT['stadium']=K.material('stadium','stadium.dds',ksAmbient=.42,ksDiffuse=.40)
-print('landmarks',CMK.marks(face,FR,gz,col,E,top,photo_));X0<-2000 and print('water tower',CMK.west(face,FR,gz,col,top));print('campus buildings',len(CPLOG));pickle.dump(CPLOG,open('data/campus_log.pkl','wb'))
+q_=RB.mark(B,col,EXT);print('landmarks',CMK.marks(face,FR,gz,col,E,top,photo_));X0<-2000 and print('water tower',CMK.west(face,FR,gz,col,top));print('campus buildings',len(CPLOG));pickle.dump(CPLOG,open('data/campus_log.pkl','wb'));RB.IDS and print('landmark pieces on own models left out:',RB.cut_area(B,q_,{i:g for i,_,g in BL}))
 # ---- key buildings: the parts that make them recognisable
 def slab(m,x0,x1,n0,n1,y0,y1,skip=''):
     for q,o,c in (([(x0,n1),(x1,n1)],(0,1),'n'),([(x0,n0),(x1,n0)],(0,-1),'s'),([(x1,n0),(x1,n1)],(1,0),'e'),([(x0,n0),(x0,n1)],(-1,0),'w')):
@@ -452,7 +454,7 @@ def gablet(x0,x1,n0,n1,ye,rise,wall_,roof_,s,ov=.35):
     c=(x0+x1)/2;n=n1 if s>0 else n0;face(wall_,[[x0,ye,-n],[x1,ye,-n],[c,ye+rise,-n]],[0,0,-s]);k=rise/((x1-x0)/2);a,b=n0-(ov if s<0 else 0),n1+(ov if s>0 else 0)
     for sg,xe in((-1,x0-ov),(1,x1+ov)):
         P=[[c,ye+rise+.14,-a],[c,ye+rise+.14,-b],[xe,ye-k*ov+.14,-b],[xe,ye-k*ov+.14,-a]];face(roof_,P,[0,1,0]);D=[[p[0],p[1]-.15,p[2]] for p in P];face('trim',D,[0,-1,0]);face('trim',[D[3],D[2],P[2],P[3]],[sg,0,0]);i,j=(1,2) if s>0 else (0,3);face('trim',[D[i],D[j],P[j],P[i]],[0,0,-s])
-GB={i:g for i,_,g in BL}
+GB={i:g for i,_,g in BL if not RB.has(i)}
 def boxat(m,c,u,hx,hy,y0,y1,top=None,solid=0):
     '''upright box centred on c, hx along direction u, hy across'''
     u=np.asarray(u,float)/np.linalg.norm(u);v=np.array([-u[1],u[0]]);c=np.asarray(c,float);q=[c+u*a*hx+v*b*hy for a,b in((1,1),(-1,1),(-1,-1),(1,-1))]
@@ -500,7 +502,7 @@ if 860777066 in GB:
         for k in range(nb): q=a+u*(l*(k+.5)/nb)+n*.3;board(q-u*1.4,q+u*1.4,y+.15,y+2.5,n,TX.cell(3,0),'atlas')
         q=(a+b)/2+n*.36;board(q-u*2.2,q+u*2.2,y+2.55,y+3.25,n,text_cell('Speedway','#ffffff','#c01f26',4.4,.7))
 polesign((144.5,-729),(-.45,-.9),2.4,2.8,.35,'Speedway|REGULAR|DIESEL','#ffffff','#c01f26',.3)
-HB={i:(g,info.get(i)) for i,_,g in BL if str(i) in HERO}
+HB={i:(g,info.get(i)) for i,_,g in BL if str(i) in HERO and not RB.has(i)}
 if 1117014598 in HB:                                                    # Dehart house: brick sun porch with its own gable, door beside it
     y=float(gz([(-53.2,560.5)])[0]);x0,x1,n0,n1=-53.0,-48.5,559.9,562.1;f=y+.55
     slab('brk_brown',x0,x1,n0,n1,y-.4,f+.75,'s');slab('trim',x0+.04,x1-.04,n0,n1-.04,f+.75,f+2.35,'st');face('trim',[[x0,f+2.35,-n0],[x1,f+2.35,-n0],[x1,f+2.35,-n1],[x0,f+2.35,-n1]],[0,-1,0])
@@ -528,4 +530,4 @@ if 283273616 in HB:                                                     # boatho
 K.tex=[(a,dds(SA) if a=='signs.dds' else dds(FR.im) if a=='letters.dds' else b) for a,b in K.tex]
 bad=[(i,round(f.intersection(road).area,1)) for i,f in FT.items() if f.intersection(road).area>.05];print('finished walls or porches standing in a street:',bad)
 print(stat,'failed',len(err),err[:4]);n=B.write(K,'house');K.save(f'{OUT}/houses.kn5','houses');print('houses.kn5',os.path.getsize(f'{OUT}/houses.kn5')>>20,'MB',n,'triangles',len(K.nodes),'meshes')
-pickle.dump(dict(posts=EXT,feet=FT,walls=col,polys=[b[2] for b in BL],info=info),open('data/houses.pkl','wb'));h=np.array([v['h'] for v in info.values()]);print('wall heights (m): median %.1f, 5-95%% %.1f-%.1f, tallest %.1f'%(np.median(h),*np.percentile(h,[5,95]),h.max()))
+pickle.dump(dict(posts=EXT,feet=FT,walls=col,polys=[b[2] for b in BL],info=info,real=sorted(RB.IDS)),open('data/houses.pkl','wb'));h=np.array([v['h'] for v in info.values()]);print('wall heights (m): median %.1f, 5-95%% %.1f-%.1f, tallest %.1f'%(np.median(h),*np.percentile(h,[5,95]),h.max()))

@@ -41,7 +41,7 @@ def gaps(D):
     print(f"{D}: near parts {n_}, far version on too late {bad} (smallest overlap {worst:.1f} m), without a far version {none}, far versions start at least {close:.0f} m away from any part; meshes with a far limit {lim}")
 for D in sys.argv[1:]:
     N=[];gaps(D)
-    for f in('west_lafayette.kn5','freeroam.kn5'):
+    for f in('west_lafayette.kn5','buildings.kn5','freeroam.kn5'):
         if not os.path.exists(f'{D}/{f}'): continue
         k=kn5.read(f'{D}/{f}')
         for n in k['nodes']:

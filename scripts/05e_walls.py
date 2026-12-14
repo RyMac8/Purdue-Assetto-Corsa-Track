@@ -5,7 +5,10 @@ from shapely.geometry import LineString,Polygon
 from shapely.strtree import STRtree
 from scipy.spatial import cKDTree
 F=sys.argv[1];k=kn5.read(f'{F}/{os.path.basename(F)}.kn5');raw=k['raw'];G=[];I=[];P=[];names=set()
-for n in k['nodes']:
+def both():                                                          # the track and the file with the modelled buildings
+    for f in(f'{F}/{os.path.basename(F)}.kn5',f'{F}/buildings.kn5'):
+        if os.path.exists(f): q=kn5.read(f);yield from((n,q['raw']) for n in q['nodes'])
+for n,raw in both():
     if n['cls']!=2: continue
     v=np.frombuffer(raw,'<f4',n['nv']*11,n['v']).reshape(-1,11)[:,:3].astype(float);t=np.frombuffer(raw,'<u2',n['ni'],n['i']).reshape(-1,3).astype(int)
     if n['name'].startswith('1WALL'):
