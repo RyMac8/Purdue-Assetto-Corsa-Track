@@ -44,6 +44,15 @@ def spot(p,d):
     return None
 def lines(name): 
     L=linemerge([LineString(w['g']) for w in W if w['name']==name]);return list(getattr(L,'geoms',[L]))
+import clearway as CW
+BH,SH=Batch(1e6),[]                                                               # light posts the lap's walls need out of the way, kept for free roam
+def holdable(fn):
+    def g(p,*a,**k):
+        global B,solid
+        if not CW.held('lights',p): return fn(p,*a,**k)
+        b,s=B,solid;B,solid=BH,SH;fn(p,*a,**k);B,solid=b,s
+    return g
+@holdable
 def cobra(p,d,y0,h=8.5,m=BK,arm=2.4):
     b=np.array([p[0],y0,-p[1]]);d3=np.array([d[0],0,-d[1]]);tube(m,b-[0,.2,0],b+[0,h,0],.10,.06,8);tube(m,b+[0,h,0],b+[0,h+.45,0]+d3*arm,.04,.035,5);boxy(m,b+[0,h+.45,0]+d3*(arm+.3),d,.36,.13,.07);boxy(LG,b+[0,h+.37,0]+d3*(arm+.32),d,.24,.09,.02);solid.append((*p,y0,.12))
 cnt=dict(poles=0,lamps=0,signals=0,stop=0,names=0)
@@ -75,6 +84,7 @@ def row(name,step,fn,both=False,lo=-1e9,hi=1e9):
             q=spot(c+r*4.5,r)
             if q is None or any(np.hypot(*(q-z))<14 for z in taken): continue
             taken.append(q);fn(q,-r,float(gz(q)[0]));cnt['lamps']+=1
+@holdable
 def bell(p,d,y):
     """black post with a hanging bell lamp, as on Salisbury"""
     b=np.array([p[0],y,-p[1]]);d3=np.array([d[0],0,-d[1]]);tube(BK,b-[0,.2,0],b+[0,.6,0],.14,.10,8);tube(BK,b+[0,.6,0],b+[0,5.2,0],.07,.05,8);tube(BK,b+[0,5.2,0],b+[0,5.7,0]+d3*.45,.035,.03,5);tube(BK,b+[0,5.7,0]+d3*.45,b+[0,5.45,0]+d3*.8,.03,.03,5);tube(BK,b+[0,5.45,0]+d3*.8,b+[0,5.0,0]+d3*.8,.07,.30,10);tube(LG,b+[0,5.0,0]+d3*.8,b+[0,4.86,0]+d3*.8,.22,.12,8);solid.append((*p,y,.10))
@@ -303,4 +313,4 @@ for x in E:
     from shapely.ops import triangulate
     for z in triangulate(g):
         if g.contains(z.representative_point()): v=np.array(z.exterior.coords[:3]);V=np.column_stack([v[:,0],np.full(3,y0+h),-v[:,1]]);B.add(RF,V,np.tile([0,1.,0],(3,1)),v/8.,[[0,1,2]] if np.cross(V[1]-V[0],V[2]-V[0])[1]>0 else [[0,2,1]])
-print('background buildings',nb);n=B.write(K,'prop');K.save(f'{OUT}/props.kn5','props');print('props.kn5',os.path.getsize(f'{OUT}/props.kn5')>>20,'MB',n,'triangles',len(K.nodes),'meshes');pickle.dump(solid,open('data/posts.pkl','wb'))
+print('background buildings',nb);n=B.write(K,'prop');K.save(f'{OUT}/props.kn5','props');print('props.kn5',os.path.getsize(f'{OUT}/props.kn5')>>20,'MB',n,'triangles',len(K.nodes),'meshes');pickle.dump(solid,open('data/posts.pkl','wb'));CW.keep('lights',[(BH,'light',{})],{i:(m[0],m[1][0],dict(shader=m[2],at=m[4],**m[6])) for i,m in enumerate(K.mat)},SH)

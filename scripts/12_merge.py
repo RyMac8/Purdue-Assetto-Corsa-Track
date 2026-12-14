@@ -26,7 +26,9 @@ for f in F:
     MB+=mt;z=struct.unpack_from('<i',b,o+4)[0];p=o+8+z+5+64                  # skip the root node
     for d in k['nodes'][1:]:
         if d['cls']==2: e=d['i']+2*d['ni']+16+16+1;q=bytearray(b[p:e]);struct.pack_into('<i',q,d['i']+2*d['ni']-p,d['mat']+base);N.append(bytes(q))
-        else: e=p+4+4+len(d['name'].encode())+5+64;N.append(b[p:e])
+        else:
+            e=p+4+4+len(d['name'].encode())+5+64
+            if not d['name'].startswith('AC_'): N.append(b[p:e])                  # spawns and timing gates go into the layout files, see 13_layouts.py
         p=e
     assert p==len(b),(f,p,len(b))
 # unseen solid shapes
@@ -57,7 +59,7 @@ for (a,b),L in cells.items():
     for i in range(0,len(L),5000):
         V=np.vstack(L[i:i+5000]).astype('<f4');n=len(V)//4;t=(np.arange(n)[:,None]*4+np.array([0,1,2,0,2,3])).astype('<u2').ravel();z=np.zeros((len(V),11),'<f4');z[:,:3]=V;fn=np.cross(V[1::4]-V[::4],V[2::4]-V[::4]);z[:,3:6]=np.repeat(fn/np.linalg.norm(fn,axis=1)[:,None],4,0);z[:,8]=1;c=(V.min(0)+V.max(0))/2;r=float(np.linalg.norm(V-c,axis=1).max())
         N.append(struct.pack('<i',2)+S(f'1WALL_solid_{a}_{b}_{i}')+struct.pack('<iB',0,1)+struct.pack('<BBB',0,1,0)+struct.pack('<i',len(V))+z.tobytes()+struct.pack('<i',t.size)+t.tobytes()+struct.pack('<iiff',0,0,0,0)+struct.pack('<4f',*c,r)+struct.pack('<B',0));nw+=len(t)//3
-shutil.copytree(D,OUT,dirs_exist_ok=True,ignore=shutil.ignore_patterns('*.kn5'))
+shutil.copytree(D,OUT,dirs_exist_ok=True,ignore=shutil.ignore_patterns('*.kn5','ui','data','ai','map.png'))
 with open(f'{OUT}/west_lafayette.kn5','wb') as f:
     f.write(b'sc6969'+struct.pack('<ii',5,len(T))+b''.join(T.values())+struct.pack('<i',len(MB))+b''.join(MB)+struct.pack('<i',1)+S('track')+struct.pack('<iB',len(N),1)+struct.pack('<16f',*np.eye(4).ravel()));[f.write(q) for q in N]
 k=kn5.read(f'{OUT}/west_lafayette.kn5');M=[n for n in k['nodes'] if n['cls']==2];nm=[n['name'] for n in k['nodes']]

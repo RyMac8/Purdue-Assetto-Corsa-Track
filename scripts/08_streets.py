@@ -10,7 +10,7 @@ from shapely.ops import unary_union,linemerge
 from shapely import prepare,contains_xy
 from shapely.ops import substring
 import edges as ED,pave as PV
-from lanes import PAINT
+from lanes import PAINT,LINES
 OUT='build/west_lafayette';sh=pickle.load(open('data/shapes.pkl','rb'));road,area=sh['road'],sh['area'];base=heights(f'{OUT}/west_lafayette.kn5');S=Surf(base);np.save('data/surface.npy',base.astype('f4'))
 rng=np.random.default_rng(5);K=KN5();B=Batch();E=__import__('ground').osm()
 def tex(name,base,amp,n=256,alpha=None,spots=0):
@@ -67,7 +67,7 @@ for p in getattr(road,'geoms',[road]):
         m=(PV.at(*q(1.2),.5)>.6)&(PV.at(*q(3.5),.5)>.6)&(PV.at(*q(6.5),.5)>.55)&~contains_xy(fw,*q(2.2))&~contains_xy(fw,*q(3.5))
         op+=[Point(*v).buffer(.75) for v in a[m]]
 gap=unary_union([gap]+op);print('open edges into lots %.1f km'%(len(op)/1000))
-L=0
+L=0;cutn=0
 for p in getattr(road,'geoms',[road]):
     for r in [p.exterior,*p.interiors]:
         c=LineString(r.coords);hole=r is not p.exterior
@@ -81,9 +81,14 @@ for p in getattr(road,'geoms',[road]):
                 if contains_xy(road,*(t[len(t)//2]+o[len(t)//2]*.1)): o=-o
                 z=S(a);zb=S(a+o*.4);ok=np.isfinite(z)&np.isfinite(zb);step=np.abs(zb-z)
                 if not ok.all() or np.median(step)>.35: continue                                   # wall or bank here, no curb
-                h=np.maximum(z+.125,np.minimum(zb+.02,z+.19));e0,e1=np.clip(u/.6,0,1),np.clip((u[-1]-u)/.6,0,1);h=z+.015+(h-z-.015)*np.minimum(e0,e1)
-                rows=[g3(a-o*.02,z-.02),g3(a+o*.03,h),g3(a+o*.19,h+.004),g3(a+o*.24,np.minimum(zb,h)-.06)]
-                strip(m,rows if (np.cross(np.r_[a[1]-a[0],0],np.r_[o[0],0])[2]<0) else rows[::-1],u*.5,[0,.12,.28,.36],flat=True);L+=l.length
+                zi=S(a-o*.6);low=~(np.isfinite(zi)&(z-zi>.45));cutn+=int((~low).sum())             # where a retaining wall begins the edge climbs: the curb stops there
+                for run in np.split(np.arange(len(a)),np.where(np.diff(low.astype(int))!=0)[0]+1):
+                    if not low[run[0]] or len(run)<2: continue
+                    a_,o_,z_,zb_,u_=a[run],o[run],z[run],zb[run],u[run]-u[run[0]]
+                    h=np.maximum(z_+.125,np.minimum(zb_+.02,z_+.19));e0,e1=np.clip(u_/.6,0,1),np.clip((u_[-1]-u_)/.6,0,1);h=z_+.015+(h-z_-.015)*np.minimum(e0,e1)
+                    rows=[g3(a_-o_*.02,z_-.02),g3(a_+o_*.03,h),g3(a_+o_*.19,h+.004),g3(a_+o_*.24,np.minimum(zb_,h)-.06)]
+                    strip(m,rows if (np.cross(np.r_[a_[1]-a_[0],0],np.r_[o_[0],0])[2]<0) else rows[::-1],u[run]*.5,[0,.12,.28,.36],flat=True);L+=u_[-1]
+                if (~low).any(): print('   curb stops at a wall near',a[~low].mean(0).round().tolist(),int((~low).sum()),'m')
 print('curbs %.1f km'%(L/1000))
 # ---- sidewalks and paths
 L=0;solid=road.buffer(.28);bl=unary_union([Polygon(ll([(p['lat'],p['lon']) for p in x['geometry']])).buffer(.1) for x in E if 'building' in x.get('tags',{}) and x['type']=='way' and len(x['geometry'])>3])
@@ -192,6 +197,12 @@ for i,P_ in PAINT.items():                                                # stre
         c,f=at(s,o)
         if inner.contains(Point(*c)): arrow(c,f*h,k);na+=1
     for s,a,b in P_['bars']: k=LineString([at(s,a)[0],at(s,b)[0]]).intersection(road);paint(PW,k,.5) if k.geom_type=='LineString' and k.length>1 else None
+for col,pts,dash in LINES:                                                  # the same, given as points on the map
+    from scipy.ndimage import gaussian_filter1d as G1_
+    l=LineString(pts);q=np.array([l.interpolate(v).coords[0] for v in np.linspace(0,l.length,int(l.length)+1)]);l=LineString(np.column_stack([G1_(q[:,k],3,mode='nearest') for k in(0,1)])).intersection(inner)
+    for g in getattr(l,'geoms',[l]):
+        if g.geom_type!='LineString' or g.length<2: continue
+        for o in((-.14,.14) if col=='YY' else (0.,)): paint(PY if col=='YY' else PW,g,.11,dash,lambda p,o=o:np.full(len(p),o))
 print('turn arrows',na)
 # crosswalks and stop bars
 main=unary_union([LineString(w['g']).buffer(.1) for w in W])

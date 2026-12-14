@@ -12,6 +12,7 @@ SHIFT=(-.60,1.12)                         # laser scan (NAD83) onto the map and 
 X0,X1,Y0,Y1=-790,620,-1110,1030          # working rectangle (e,n)
 P=json.load(open('data/phase1.json'))
 BND=ll(P['boundary']);LOOP=ll(P['loop'])
+if os.path.exists('data/lap.json'): LOOP=np.array(json.load(open('data/lap.json'))['points'])   # the lap the driver drew (route.py)
 PLAZA={283273597,283273596,779491569,283273614,860684558}
 OK='motorway trunk primary secondary tertiary residential unclassified living_street'.split();OK+=[o+'_link' for o in OK[:5]]
 def ways():

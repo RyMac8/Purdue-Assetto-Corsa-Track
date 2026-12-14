@@ -2,7 +2,7 @@
 import sys;sys.path.insert(0,'scripts')
 from gl import *
 d='build/west_lafayette';fs=[f'{d}/{f}' for f in('west_lafayette.kn5','streets.kn5','houses.kn5','trees.kn5','props.kn5') if os.path.exists(f'{d}/{f}') and f.split('.')[0] not in os.environ.get('SKIP','').split(',')]
-F='build/final/west_lafayette/west_lafayette.kn5';fs=[F] if os.environ.get('FINAL') else fs
+F='build/final/west_lafayette/west_lafayette.kn5';fs=[F]+[f'build/final/west_lafayette/{q}.kn5' for q in os.environ.get('LAYOUT','').split(',') if q] if os.environ.get('FINAL') else fs
 s=Scene(fs);H=Surf(np.load('data/surface.npy'));o=[]
 for a in sys.argv[2:]:
     e,n,u,e2,n2,u2=map(float,a.split(','));y=[float(np.nan_to_num(H(np.array([[p,q]]))[0],nan=10.)) for p,q in((e,n),(e2,n2))];o.append(s.shot([e,y[0]+u,-n],[e2,y[1]+u2,-n2],fov=float(os.environ.get('FOV',60))))

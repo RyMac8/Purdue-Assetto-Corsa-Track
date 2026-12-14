@@ -71,6 +71,15 @@ road=unary_union([road]+add_).buffer(.4).buffer(-.8).buffer(.4).simplify(.08);ro
 from lanes import CIRCLES,ADD,ISLAND
 disc=unary_union([Point(x,y).buffer(r,64) for x,y,r in CIRCLES]);road=unary_union([road]+[Polygon(p).buffer(.05) for p in ADD]+[Point(x,y).buffer(r+4,64) for x,y,r in CIRCLES]).buffer(.5).buffer(-.5).difference(disc).difference(unary_union([Polygon(p).buffer(-.3).buffer(.3) for p in ISLAND])).simplify(.06)
 road=unary_union([p for p in getattr(road,'geoms',[road]) if p.area>20])
+# ---- medians: small nicks in their edges (where two pieces of a street meet) are closed, so the curbs run even
+nick=0.;ps=[]
+for p in getattr(road,'geoms',[road]):
+    rs=[]
+    for r in p.interiors:
+        h=Polygon(r);k=h.buffer(8.).buffer(-8.).union(h).intersection(Polygon(p.exterior).buffer(-.5)) if h.area<6000 else h
+        k=k if k.geom_type=='Polygon' and k.area-h.area<25 else h;nick+=k.area-h.area;rs.append(k)
+    ps.append(Polygon(p.exterior).difference(unary_union(rs)) if rs else p)
+road=unary_union(ps);print('nicks closed in median edges: %.0f m2'%nick)
 # ---- roads passing under a bridge: LiDAR can't see there, so carry the height straight through from either side
 under=[]
 for b in bw:
@@ -93,6 +102,9 @@ lb,nl_=label(st);sz=np.bincount(lb.ravel());cells=np.argwhere(st&(sz[lb]>=6))
 if len(cells):
     bank=unary_union([box(X0+c-.1,Y0+r-.1,X0+c+1.1,Y0+r+1.1) for r,c in cells]).buffer(.15).simplify(.25);cutA=road.intersection(bank).area
     road=road.difference(bank).buffer(-.9).buffer(.9).simplify(.08);road=unary_union([p for p in getattr(road,'geoms',[road]) if p.area>60]);print('banks removed from road outline: %.0f m2'%cutA)
+# ---- the sunken lane off Wiggins Street: straight edges between its two retaining walls
+import cut as CUT
+CC=CUT.shape();road,lane_=CUT.outline(road,CC);print('sunken lane: %.0f m2 with straight edges'%lane_.area)
 # ---- road heights: average only LiDAR points that lie on the road, so verges don't bleed in
 gy,gx=np.mgrid[Y0+.5:Y1,X0+.5:X1];prepare(road);mask=contains_xy(road.buffer(-.3),gx.ravel(),gy.ravel()).reshape(gx.shape)
 def rz(sg):
@@ -112,7 +124,7 @@ def similar(A,ref,sel,sg,sz,wgt):
 def spread(R):
     '''carry road heights 4 m past the road edge, so edge points never pick up the ground beside it'''
     dd,ix=EDT(~inroad,return_indices=True);o=R.copy();m=(dd>0)&(dd<4.5);o[m]=R[ix[0][m],ix[1][m]];return o
-ref=median_filter(ground,5);R=R.copy();R[inroad]=similar(cellmean,ref,inroad,2.,.45,cw);R=spread(R)
+ref=median_filter(ground,5);R=R.copy();R[inroad]=similar(cellmean,ref,inroad,2.,.45,cw);R=CUT.level(R,gx,gy,CC);R=spread(R)
 T=GF(ground,.8)
 if under:
     decks=unary_union([dk for _,dk in under]);new=np.zeros_like(R);wt=np.zeros_like(R)
@@ -129,6 +141,7 @@ if under:
             g=np.array(l.coords);f=(g[0]-g[1]) if s0<0 else (g[-1]-g[-2]);f/=np.linalg.norm(f);return samp(R,np.array(q)+f*abs(s0-np.clip(s0,0,l.length)))[0]
         ha,hb=h(a,-1),h(b,1);f=np.clip((d-a)/(b-a),0,1);z=ha+(hb-ha)*f;ww=np.exp(-(np.hypot(*(p-near).T)/(w['w']/2))**2);new[iy,ix]+=z*ww;wt[iy,ix]+=ww;print('  under bridge: %s %d, %.1f m long, %.2f -> %.2f m'%(w['name'],w['id'],b-a,ha-Z0,hb-Z0))
     m=wt>0;R0=R.copy();R[m]=new[m]/wt[m];k=GF(m.astype(float),1.2);R=np.where(m,GF(R,1.)*(1-k)+R*k,R);T=np.where(m,R,T)
+off_=np.abs(R-median_filter(ground,9))[inroad&~contains_xy(corr.buffer(8),gx.ravel(),gy.ravel()).reshape(gx.shape)];print('road height against the measured ground: 99.9%% within %.2f m, largest %.2f m'%(np.nanpercentile(off_,99.9),np.nanmax(off_)));assert np.nanmax(off_)<9,'road far from the ground'
 # ---- calm only the spots too sharp for a low race car; everything else keeps its measured shape
 R00=R.copy();KMAX=.016;one=inroad.astype(float)
 for it in range(10):
@@ -150,11 +163,12 @@ def grid(s,reg,clear):
     p=p[contains_xy(reg,p[:,0],p[:,1])];return p[ekd.query(p)[0]>clear]
 ring=dens(area.exterior,6.)
 vl=road.buffer(.6);verge=np.vstack([dens(r,1.6) for p in getattr(vl,'geoms',[vl]) for r in [p.exterior,*p.interiors]]);verge=verge[contains_xy(area.buffer(-.5),verge[:,0],verge[:,1])&(ekd.query(verge)[0]>.52)]
-ze=samp(spread(R),verge);zt=samp(T,verge);flat=np.abs(zt-ze)<.45;verge,ze,zt=verge[flat],ze[flat],zt[flat];pv_=PV.at(verge[:,0],verge[:,1],.7);vz=np.where(pv_>.6,np.clip(zt,ze+.015,ze+.04),np.clip(zt,ze+.09,ze+.16));ekd=cKDTree(np.vstack([edge,verge]))
+ze=samp(spread(R),verge);zt=samp(T,verge);flat=np.abs(zt-ze)<.45;verge,ze,zt=verge[flat],ze[flat],zt[flat];pv_=PV.at(verge[:,0],verge[:,1],.7);vz=np.where(pv_>.6,np.clip(zt,ze+.015,ze+.04),np.clip(zt,ze+.09,ze+.16));k_=cKDTree(edge)
+wp,wz=CUT.walls(CC,lambda q:samp(R,q),lambda q,c:(k_.query(q)[0]>c)&~contains_xy(road,q[:,0],q[:,1]));k_=cKDTree(wp).query(verge)[0]>.75;verge,ze,zt,vz=verge[k_],ze[k_],zt[k_],vz[k_];ekd=cKDTree(np.vstack([edge,verge,wp]));print('wall top points',len(wp))
 inner=grid(1.9,road,1.02);outer=grid(4.,area.buffer(-2).difference(road.buffer(1.2)),1.6)
-pts=np.vstack([edge,inner,outer,ring,verge]);kind=np.r_[np.ones(len(edge)+len(inner)),np.zeros(len(outer)+len(ring)+len(verge))]
+pts=np.vstack([edge,inner,outer,ring,wp,verge]);kind=np.r_[np.ones(len(edge)+len(inner)),np.zeros(len(outer)+len(ring)+len(wp)+len(verge))]
 tri=Delaunay(pts).simplices;cen=pts[tri].mean(1)
-isr=contains_xy(road,cen[:,0],cen[:,1]);keep=contains_xy(area,cen[:,0],cen[:,1]);z=np.where(kind>0,samp(R,pts),samp(T,pts))-Z0;z[len(pts)-len(verge):]=vz-Z0
+isr=contains_xy(road,cen[:,0],cen[:,1]);keep=contains_xy(area,cen[:,0],cen[:,1]);z=np.where(kind>0,samp(R,pts),samp(T,pts))-Z0;z[len(pts)-len(verge):]=vz-Z0;z[len(pts)-len(verge)-len(wp):len(pts)-len(verge)]=wz-Z0
 def strip(L,w,s=2.):
     l=LineString(L);n=max(2,int(l.length/s));d=np.linspace(0,l.length,n+1);c=np.array([l.interpolate(q).coords[0] for q in d])
     f=np.gradient(c,axis=0);f/=np.linalg.norm(f,axis=1)[:,None];nl=np.column_stack([-f[:,1],f[:,0]]);return d,c,nl

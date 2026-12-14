@@ -90,15 +90,18 @@ for i,(w,l,asp) in enumerate(VAR):
     q.mesh('w',w[0]*H_,w[1],w[2],w[3],b);q.mesh('l',l[0]*H_,l[1],l[2],l[3],a);q.save('build/tmp/t.kn5');W_=max(np.abs(l[0][:,0]).max(),np.abs(l[0][:,2]).max())*2.04*H_;yt=l[0][:,1].max()*H_*1.01;sheet.paste(impostor('build/tmp/t.kn5',W_,yt),(i%4*256,i//4*512));dims.append((W_/H_/2,yt/H_))
 K.texture('far.dds',dds(sheet));MF=K.material('far_trees','far.dds',shader='ksTree',at=1,ksAmbient=.40,ksDiffuse=.22,ksAlphaRef=.4);sheet.save('data/far.png')
 near,wood,far=Batch(100.),Batch(100.),Batch(100.);col=[]
+import clearway as CW
+hnear,hwood,hfar,hcol=Batch(1e6),Batch(1e6),Batch(1e6),[]                         # trees the lap's walls need out of the way, kept for free roam
 for (x,y,z),rad,cn in zip(T,R,con):
+    away=CW.held('trees',(x,y));bn,bw,bf,bc=(hnear,hwood,hfar,hcol) if away else (near,wood,far,col)
     i=int(rng.choice([5,6])) if cn else int(rng.choice([3,4,3,4,2])) if z>13 else int(rng.integers(0,3));w,l,asp=VAR[i];a=rng.uniform(0,2*np.pi);ca,sa=np.cos(a),np.sin(a);M=np.array([[ca,0,sa],[0,1,0],[-sa,0,ca]]);gy_=S([(x,y)])[0];gy_=gy_ if np.isfinite(gy_) else t['ground'][int(np.clip(y-Y0,0,2139)),int(np.clip(x-X0,0,1409))]-Z0
     if cn: rad=min(rad,.22*z+.6)
     sx=rad/asp/1.12;sc=np.array([sx,z/ (1.03),sx]);o=np.array([x,gy_,-y]);ws=np.array([z*.62+2.5]*3);ws[1]=sc[1]
-    wv=(w[0]*ws)@M.T+o;wood.add(MB,wv,w[1]@M.T,w[2],w[3],at=o);LV=l[0]*sc if l[4] is None else l[4]*sc+(l[0]-l[4])*min(sx*1.12,sc[1]*.62);near.add(ML,LV@M.T+o,l[1],l[2],l[3],at=o)
+    wv=(w[0]*ws)@M.T+o;bw.add(MB,wv,w[1]@M.T,w[2],w[3],at=o);LV=l[0]*sc if l[4] is None else l[4]*sc+(l[0]-l[4])*min(sx*1.12,sc[1]*.62);bn.add(ML,LV@M.T+o,l[1],l[2],l[3],at=o)
     hw,yt=dims[i][0]*sx,dims[i][1]*sc[1];u0,v0=(i%4)/4,(i//4)/2
     for q in(0,1):
-        d=np.array([ca,0,sa]) if q==0 else np.array([-sa,0,ca]);V=np.array([o-d*hw,o+d*hw,o+d*hw+[0,yt,0],o-d*hw+[0,yt,0]]);far.add(MF,V,np.tile([0,1.,0],(4,1)),[[u0+.002,v0+.498],[u0+.248,v0+.498],[u0+.248,v0+.002],[u0+.002,v0+.002]],[[0,1,2],[0,2,3],[0,2,1],[0,3,2]],at=o)
-    if z>4: col.append((x,y,gy_,max(.12,.019*ws[0])))
+        d=np.array([ca,0,sa]) if q==0 else np.array([-sa,0,ca]);V=np.array([o-d*hw,o+d*hw,o+d*hw+[0,yt,0],o-d*hw+[0,yt,0]]);bf.add(MF,V,np.tile([0,1.,0],(4,1)),[[u0+.002,v0+.498],[u0+.248,v0+.498],[u0+.248,v0+.002],[u0+.002,v0+.002]],[[0,1,2],[0,2,3],[0,2,1],[0,3,2]],at=o)
+    if z>4: bc.append((x,y,gy_,max(.12,.019*ws[0])))
 # the far bank of the Wabash, which the laser scan doesn't reach: a belt of picture trees
 R_=RV.water()[0][0];eg=R_.boundary;bank=Batch(200.);nb=0
 for k in range(60000):
@@ -110,3 +113,4 @@ for k in range(60000):
         d=np.array([np.cos(a+q),0,np.sin(a+q)]);V=np.array([o-d*hw,o+d*hw,o+d*hw+[0,yt,0],o-d*hw+[0,yt,0]]);bank.add(MF,V,np.tile([0,1.,0],(4,1)),[[u0+.002,v0+.498],[u0+.248,v0+.498],[u0+.248,v0+.002],[u0+.002,v0+.002]],[[0,1,2],[0,2,3],[0,2,1],[0,3,2]],at=o)
 bank.write(K,'bank',shadow=False);print('trees on the far bank',nb)
 a=near.write(K,'tree',near=0.,far=230.);b=wood.write(K,'trunk',near=0.,far=230.);c_=far.write(K,'treefar',near=230.,far=0.,shadow=False);K.save(f'{OUT}/trees.kn5','trees');print('trees.kn5',os.path.getsize(f'{OUT}/trees.kn5')>>20,'MB | triangles: near leaves',a,'trunks',b,'far',c_,'| meshes',len(K.nodes));pickle.dump(np.array(col),open('data/trunks.pkl','wb'))
+CW.keep('trees',[(hnear,'tree',dict(near=0.,far=230.)),(hwood,'trunk',dict(near=0.,far=230.)),(hfar,'treefar',dict(near=230.,far=0.,shadow=False))],{i:(m[0],m[1][0],dict(shader=m[2],at=m[4],**m[6])) for i,m in enumerate(K.mat)},hcol)
