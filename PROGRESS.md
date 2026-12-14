@@ -56,12 +56,12 @@ Read this first after any interruption, then carry on with "Next". No home addre
   - Guesses: campus building fronts not yet compared one by one with photos; top of the Bell Tower; campus sign positions; unmapped campus paving taken as concrete.
 
 ## In progress
-- Batch 6: campus close-up: building fronts against street photos (`data/housesheets.py` way of working, `data/samespot.py` compares track and photo from the same spot), plazas, planted medians on Mitch Daniels Blvd, iron fence on Northwestern.
+- Batch 6 (campus close-up), being built by `data/night8.sh` (log `data/night8.log`): 45 campus building fronts written from street photos one by one (`LOOK` in `scripts/campus.py`), steep roofs with gables (Cary Quad, fraternity houses), book store awnings, iron fence along Northwestern and State beside Physics, Wang, Rawls and Krannert (`08c_ramp.py`). When it says finished: look at `data/same2.jpg` and `data/v_camp_*.jpg`, then `bash data/batch.sh track_before_campus2`, commit.
 
 ## Next
-- Houses along the main roads (porches, chimneys, colours against street photos).
-- Campus: the same close-up treatment as the old map (pavers, iron fence on Northwestern, planted median on Mitch Daniels Blvd).
-- Then the next nearest connected roads (Stadium Ave west to McCormick, Cherry Lane, Grant St north), one area at a time.
+- Next connected area: Stadium Ave west to Martin Jischke / McCormick and Grant St north (new `X0`/border in `common.py`, then the steps used for campus: downloads, 02, 02b, 03x, 07, pave, 04 to 13). Keep full texture size.
+- Campus leftovers: planted median on Mitch Daniels Blvd, buildings no street photo shows (about 80) are still a local-style guess.
+- More houses along the main roads where photos exist.
 
 ## Decisions
 - 14 Dec 09:25, from the user: the 1.5 GB size is not a real limit; a bigger track is fine, quality comes first. So no smaller textures. Own working ceiling: about 3 GB of textures, because the graphics card has 6 GB and the game, cars and screen need the rest.

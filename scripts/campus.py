@@ -12,7 +12,31 @@ def classic(b='brk_red',w=3.3,ww=1.55,c=(0,1),**k): return {**dict(mat=b,bmat=B4
 def modern(b='brk_brown',**k): return {**dict(mat=b,bmat=b,bh=4.2,band=B4,cornice=B4,cyc=[('pier',b,1.5),('bay','st_dark',5.2,3),('pier',b,1.5),('bay','st_dark',5.2,3),('win',b,3.4,1.6,(3,1),B4)]),**k}
 def mid(b='brk_red',**k): return {**dict(mat=b,bmat=B4,bh=1.2,base='wall',band=B4,cornice=B4,cyc=[('win',b,3.,1.9,(3,1),B4),('win',b,3.,1.9,(3,1),B4),('pier',B4,.5)]),**k}
 def garage(m='st_beige',c='brk_red',**k): return {**dict(garage=1,mat=m,col=c),**k}
+def house(b='brk_red',w=3.2,ww=1.2,t='st_white',roof='charcoal',**k): return {**dict(mat=b,bmat=b,bh=.9,base='wall',band=b,cornice=t,cyc=[('win',b,w,ww,(0,0),t)],roof=roof),**k}      # fraternity and cooperative houses: brick, white windows, steep roof
+def quad(b='brk_brown',**k): return {**dict(mat=b,bmat=B4,bh=1.6,base='wall',band=b,cornice=B4,cyc=[('win',b,3.6,2.1,(3,1),B4),('win',b,3.,1.2,(0,1),B4),('win',b,3.6,2.1,(3,1),B4),('pier',B4,.45)],roof='charcoal'),**k}
+def slit(b='brk_dark',**k): return {**dict(mat=b,bmat=b,bh=1.2,base='wall',band=b,cornice=B4,cyc=[('pier',b,2.2),('bay','st_lightgrey',.9,1),('pier',b,2.2),('bay','st_lightgrey',.9,1)]),**k}      # blank brick with narrow upright window strips
 LOOK={
+# seen on street photos 2018-2021, one by one
+128488701:dict(mat='brk_brown',bmat=B4,bh=3.2,base='wall',band=B4,cornice='brk_brown',cyc=[('win','brk_brown',6.2,4.6,(3,1),B4),('pier',B4,.5)],name='LAMBERT FIELDHOUSE'),
+117396598:mid('brk_dark',roof='grey',name='SMITH HALL'),283275005:modern('brk_dark',bh=4.4,name='FORD DINING COURT'),
+75498142:quad(),75498143:quad(),75498144:quad(name='CARY QUADRANGLE'),75498145:quad(),75498147:quad(),
+866802210:dict(mat='brk_brown',bmat='st_dark',bh=4.2,band='brk_brown',cornice=B4,cyc=[('pier','brk_brown',3.),('bay',B4,1.5,1),('pier','brk_brown',.6),('bay',B4,1.5,1)],name='CHANEY-HALE HALL'),
+117146482:slit('brk_dark',name='HEINE PHARMACY'),117147173:slit('brk_dark'),158620074:slit('brk_dark',cyc=[('pier','brk_dark',7.),('bay','st_dark',1.8,1)],name='BLACK CULTURAL CENTER'),
+886353320:dict(mat='brk_dark',bmat='st_dark',bh=4.2,band='brk_dark',cornice='st_dark',cyc=[('win','brk_dark',3.1,1.5,(3,1),'st_grey')]*3+[('bay','st_grey',4.,3)],name='FRIEDA PARKER HALL'),
+117396603:classic('brk_red',3.3,1.8,(3,1),name='BIOCHEMISTRY'),117396617:dict(mat='brk_brown',bmat='brk_brown',bh=.8,base='wall',band='brk_brown',cornice='st_dark',cyc=[('pier','brk_brown',3.4),('win','brk_brown',2.4,1.1,(0,1),'st_cream')],fl=1,name='ST. THOMAS AQUINAS'),
+117146493:classic('brk_red',3.2,1.8,(3,1),name='GRISSOM HALL'),518434567:mid('brk_tan',roof='charcoal',band='brk_tan',bmat='brk_dark'),117147168:classic('brk_red',3.8,2.4,(3,1),name='HAAS HALL',roof='tile'),
+300547969:house('brk_red',4.2,1.4,cyc=[('pier','st_white',.7),('win','brk_red',3.8,1.5,(0,1),'st_white')]),117146486:mid('brk_brown',cyc=[('win','brk_brown',3.4,1.7,(3,1),B4)],band=B4,roof='tile',name='STUDENT HEALTH CENTER'),
+117396621:dict(mat='st_cream',bmat='brk_red',bh=3.2,base='wall',band='st_cream',cornice='st_cream',cyc=[('pier','st_cream',.7),('win','brk_red',6.,1.7,(3,1),'st_cream')],awnings='st_beige',name='UNIVERSITY BOOK STORE'),301606214:dict(mat='brk_brown',bmat='brk_brown',bh=3.4,band='brk_brown',cornice='st_white',roof='green',cyc=[('win','brk_brown',3.,1.6,(3,1),'st_white')]),
+332361174:dict(mat='brk_dark',bmat='st_dark',bh=4.4,band=B4,cornice=B4,cyc=[('bay','st_grey',5.,3),('bay','st_grey',5.,3),('pier','brk_dark',1.2),('win','brk_dark',4.4,2.6,(3,1),'st_grey'),('pier','brk_dark',1.2)],name='BAILEY HALL'),
+117396625:dict(mat='brk_dark',bmat='brk_dark',bh=1.2,base='wall',band='brk_dark',cornice=B4,cyc=[('win','brk_dark',3.,1.1,(0,0),B4),('bay',B4,2.6,2),('win','brk_dark',3.,1.1,(0,0),B4)]),159752228:slit('brk_dark',cyc=[('pier','brk_dark',3.),('bay','st_grey',2.4,2)]),
+301840869:house('brk_brown'),301838781:house('brk_red',3.4,1.4,roof=None,cyc=[('win','brk_red',3.2,1.4,(0,0),'st_white'),('win','brk_red',3.2,1.4,(0,0),'st_white'),('pier','st_white',.6)]),301841253:house('brk_tan',3.2,1.3,'sid_navy','grey'),301837282:house('brk_brown',roof='grey'),
+159752239:slit('brk_red',cyc=[('pier','brk_red',6.),('win','brk_red',3.,2.2,(3,1),'st_grey')],fl=1),301840867:house('brk_red',3.2,1.3),117396592:house('brk_dark',roof=None),301837281:house('brk_tan',3.3,1.4,roof='grey'),
+159752232:slit('brk_red',cyc=[('pier','brk_red',5.),('win','brk_red',3.,1.9,(3,1),B4)],cornice=B4),301840870:house('brk_brown',3.,1.6,'st_grey','charcoal'),
+301836568:dict(mat='st_offwhite',bmat='brk_dark',bh=3.1,base='wall',band='st_dark',cornice='st_dark',cyc=[('pier','st_dark',.22),('win','st_offwhite',1.9,1.1,(0,0),'st_dark'),('pier','st_dark',.22),('pier','st_offwhite',.9)],roof='charcoal'),     # half-timbered
+301842864:house('brk_dark',3.8,1.,roof=None),301842865:house('brk_dark',3.8,1.,roof=None),301842866:house('brk_dark',3.8,1.,roof=None),301921258:house('sid_white',3.,1.2,'sid_navy','charcoal'),
+301836567:house('brk_tan',3.4,1.,'st_cream','brown'),869993661:house('brk_red',4.,1.3,cyc=[('win','brk_red',4.,1.3,(0,1),'st_white')],fl=1,roof='grey',name='CHAPEL OF THE GOOD SHEPHERD'),301836569:dict(mat='brk_red',bmat='brk_dark',bh=2.8,base='wall',band='brk_red',cornice='st_white',roof='grey',cyc=[('win','brk_red',3.,1.1,(0,0),'st_white'),('win','brk_red',3.,1.1,(0,0),'st_white'),('win','sid_white',3.4,1.1,(0,0),'sid_navy'),('balc','st_offwhite',3.2)]),
+301841254:house('brk_dark',3.2,1.4),301934831:slit('brk_tan',fl=1,cyc=[('pier','brk_tan',5.),('win','brk_tan',3.,1.6,(3,1),'st_dark')]),301840873:house('st_lime',3.2,1.4,'st_taupe','charcoal'),860826643:house('st_lime',3.4,1.2,'st_taupe','charcoal'),
+# names, aerial photo and memory of common views
 117396623:dict(mat='st_beige',bmat='st_taupe',bh=4.4,band='st_beige',cornice='st_beige',cyc=[('pier','st_beige',1.5),('bay','st_dark',1.5,1)],name='KRANNERT BUILDING'),            # concrete fins, narrow dark windows
 117396581:dict(mat='st_grey',bmat='st_dark',bh=4.2,band='st_grey',cornice='st_grey',cyc=[('bay','st_grey',6.,4),('pier','st_lightgrey',.35)],name='YOUNG HALL'),                       # glass curtain wall
 117396585:mid('brk_tan',name='HAWKINS HALL'),117396593:modern('st_lime',name='RAWLS HALL'),
@@ -77,6 +101,21 @@ def masses(g,top,y0,id=0):
     low=float(np.median(F[rest])) if rest.sum()>80 else float(P.min());ring=contains_xy(q.buffer(-1.),XX.ravel(),YY.ravel()).reshape(X.shape)&~contains_xy(q.buffer(-2.6),XX.ravel(),YY.ravel()).reshape(X.shape)&rest&np.isfinite(H);eave=float(np.median(H[ring])) if ring.sum()>20 else low
     return [(g,low,eave)]+[(p,h,None) for p,h,_ in out]
 def runs(a): d=np.flatnonzero(np.diff(np.r_[0,a.astype(int),0]));return [(i,j-1) for i,j in zip(d[::2],d[1::2])]
+def gables(face,g,ye,slope,wall,roof,trim,at,over=.55,w=5.6,every=10.5,window=None):
+    """pointed gables on a steep roof: one wide gable on short ends, a row of smaller ones on long sides"""
+    c=np.array(g.exterior.coords);c=c if g.exterior.is_ccw else c[::-1]
+    for a,b in zip(c[:-1],c[1:]):
+        d=b-a;l=np.linalg.norm(d)
+        if l<7: continue
+        d/=l;n=np.array([d[1],-d[0]]);end=l<19;L=[(l/2,min(l*.82,13.))] if end else [(l*(k+.5)/m,w) for m in [max(1,int(l/every))] for k in range(m)];s2=max(slope,.8)
+        for q,w_ in L:
+            h=w_/2*s2;F=lambda s,o,y:[a[0]+d[0]*s+n[0]*o,y,-(a[1]+d[1]*s+n[1]*o)];N=[n[0],0,-n[1]];back=-(h/slope+over);y0=ye-.1
+            face(wall,[F(q-w_/2,.12,y0),F(q+w_/2,.12,y0),F(q,.12,y0+h)],N,at=at)
+            for sg in(-1,1):
+                face(roof,[F(q+sg*(w_/2+.3),.5,y0-.3*s2),F(q,.5,y0+h+.06),F(q,back,y0+h+.06),F(q+sg*(w_/2+.3),-over,y0-.3*s2)],[d[0]*sg*s2,1,-d[1]*sg*s2],at=at)
+                face(trim,[F(q+sg*(w_/2+.3),.5,y0-.3*s2-.22),F(q,.5,y0+h-.18),F(q,.5,y0+h+.06),F(q+sg*(w_/2+.3),.5,y0-.3*s2)],N,at=at)
+            if window and h>1.9:
+                ww=1.0 if not end else 1.5;window(a+d*(q-ww/2)+n*.12,d,n,ww,y0+.35,min(y0+.35+1.5,y0+h*.72))
 def hiproof(face,g,ye,mat,slope=.55,cap=7.,over=.55,flat='gravel',step=2.2):
     """tile roof over any outline: rises from the eaves inwards; wide buildings get a flat middle. Returns the ridge height"""
     from scipy.spatial import Delaunay

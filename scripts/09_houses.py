@@ -382,22 +382,30 @@ def campusbuild(id,t_,g):
     """a Purdue building: blocks of measured height, facade by campus.look, clay tile where the photo shows it (see campus.py)"""
     g=Polygon(g.exterior).simplify(.3);C=np.array(g.exterior.coords);zv=gz(C[:-1]);y0=float(np.percentile(zv,20));ylo=float(zv.min())-.4;M=CP.masses(g,top,y0,id)
     if M is None or id in CP.SKIP: return False
-    tl=[CP.red(photo_(m[0])) for m in M];rm=[CP.rim(m[0]) for m in M];tile=max(rm[0],tl[0]-.1)>.27 or (len(tl)>1 and np.average(tl,weights=[m[0].area for m in M])>.42);lk=CP.look(id,t_,g,tile);name=lk.pop('name',None);lk.pop('roof',None);rt=np.random.default_rng(id%99991);tall=[m[0] for m in M[1:]]
+    tl=[CP.red(photo_(m[0])) for m in M];rm=[CP.rim(m[0]) for m in M];tile=max(rm[0],tl[0]-.1)>.27 or (len(tl)>1 and np.average(tl,weights=[m[0].area for m in M])>.42);lk=CP.look(id,t_,g,tile);name=lk.pop('name',None);rf_=lk.pop('roof','');rt=np.random.default_rng(id%99991);tall=[m[0] for m in M[1:]]
     for i,(p,h,eave) in enumerate(M):
-        ti=(tl[i]>.38 or rm[i]>.27) and not lk.get('garage') and p.area>60;e=(h-2.1 if tl[i]<=.38 else eave if eave is not None else h-1.2) if ti else h
+        ti=(tl[i]>.38 or rm[i]>.27) and not lk.get('garage') and p.area>60;ti=True if rf_=='tile' and p.area>60 else False if rf_ is None else ti;pr=bool(rf_) and rf_!='tile' and p.area>40;ti=ti and not pr;e=(h-2.1 if tl[i]<=.38 else eave if eave is not None else h-1.2) if ti else max(min(eave if eave is not None else h-2.4,h-1.4),h*.55) if pr else h
         if ti and i==0 and len(M)==1: e=min(e,h)
-        e=float(np.clip(e,2.8,60));T=y0+e+(.4 if not ti else 0.);o=np.array(p.centroid.coords[0]);at=np.array([o[0],y0+e,-o[1]])
+        e=float(np.clip(e,2.8,60));T=y0+e+(.4 if not(ti or pr) else 0.);o=np.array(p.centroid.coords[0]);at=np.array([o[0],y0+e,-o[1]])
         for a,b_,l,n in edges(p):
             if l<.6: continue
             mid=Point(*((a+b_)/2+n*1.));hid=any(q is not p and q.contains(mid) and M[j+1][1]>=h-.5 for j,q in enumerate(tall))
             q=C[:-1]
             if hid or l<1.3: face(lk.get('mat','brk_red'),[[a[0],ylo,-a[1]],[b_[0],ylo,-b_[1]],[b_[0],T+.4,-b_[1]],[a[0],T+.4,-a[1]]],[n[0],0,-n[1]]);continue
-            tw=dict(lk);tw['fl']=max(1,int(round((T-y0-tw.get('bh',1.5))/4.1)))
+            tw=dict(lk);tw.setdefault('fl',max(1,int(round((T-y0-tw.get('bh',1.5))/(3.2 if pr else 4.1)))))
             if i>0 and g.buffer(-1.2).contains(mid): tw.update(bh=max(M[0][1],1.)+.2,base='wall',bmat=lk.get('mat'));tw['fl']=max(1,int(round((T-y0-tw['bh'])/4.1)))
             if T-y0-tw.get('bh',1.5)<2.2: tw.update(bh=.5,base='wall',fl=1)
             FR.tower(a,b_,n,T,tw,rt)
+            if lk.get('awnings') and l>7:                                                              # sloping metal awnings over the windows
+                u_=(b_-a)/l;m_=max(1,int(l/6.7))
+                for k_ in range(m_): FR.awning(lk['awnings'],a,u_,n,l*(k_+.06)/m_,l*(k_+.94)/m_,T-.9,.1,depth=1.4,drop=1.3)
+        if pr: CP.hiproof(face,p,T+.45,'roof_'+rf_,slope=.8 if rf_=='charcoal' else .5,cap=6.5,flat='roof_grey')
+        if pr and rf_=='charcoal' and p.area>90:
+            uc=TX.cell(0,0)
+            def gw(a,u,n,w,y0_,y1_): FR.pane(a,u,n,0,w,y0_,y1_,.03,uc)
+            CP.gables(face,p,T+.45,.8,lk.get('mat','brk_red'),'roof_'+rf_,lk.get('cornice','st_lime'),at,window=gw)
         if ti: CP.hiproof(face,p,T+.45,'roof_tile',cap=7. if tl[i]>.38 else 4.3)
-        else:
+        elif not pr:
             from shapely.ops import triangulate
             q_=p.buffer(-3.5)
             for _ in range(min(7,int(p.area/420)) if q_.area>30 else 0):                                 # fans and air handlers on flat roofs

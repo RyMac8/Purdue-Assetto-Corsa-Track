@@ -1,7 +1,7 @@
 """Step 8c: the Wiggins ramp runs in a deep cut between two retaining walls. On top of them: coping, chain-link fence and (upper street side) a steel guardrail; at the foot a concrete barrier.
 Taken from street photos (Mapillary, 2015-2021, looked at only). The fence and guardrail also stop a car from dropping 5-9 m: a replay showed that such a fall goes straight through the single-sheet ground. -> rails.kn5"""
 from common import *
-import sys;sys.path.insert(0,'scripts')
+import sys,pickle;sys.path.insert(0,'scripts')
 from kn5write import KN5,Batch,dds
 from gl import Surf
 import tex as TX,skin as SK
@@ -45,6 +45,23 @@ for side,g in GUIDE.items():
         for j in range(v.start,v.stop,4): post(GS,R_[j]-N[j]*.06,.05,zr[j]-.2,zr[j]+.86)
         for w in(-.12,.10): solid.append((P3(R_+N*w,zr-.1)[v],P3(R_+N*w,zr+1.1)[v],s[v]))
     tot[side]=(round(float(s[-1])),round(float(step.max()),1))
+# ---- black iron fence between road and sidewalk on campus, beside the buildings where the street photos show it (Physics, Wang, Rawls, Krannert); open at every street, drive and path
+import ground as GR
+from shapely.geometry import Polygon,Point
+from shapely.ops import unary_union,linemerge
+IR=mat('ironfence',TX.flat((26,27,29),.03),ksSpecular=.2,ksSpecularEXP=30.);sh_=pickle.load(open('data/shapes.pkl','rb'));W_={x['id']:x for x in GR.osm() if x['type']=='way'};near_=unary_union([Polygon(ll([(q['lat'],q['lon']) for q in W_[i]['geometry']])) for i in(74340895,301932787,117396593,117396623)]).buffer(34)
+main=unary_union([LineString(w['g']) for w in ways() if w.get('name') in('Northwestern Avenue','Mitch Daniels Boulevard') and len(w['g'])>1]);oth=[LineString(w['g']).buffer(9) for w in ways() if w.get('name') not in('Northwestern Avenue','Mitch Daniels Boulevard') and len(w['g'])>1 and LineString(w['g']).distance(near_)<30]
+gap=unary_union(oth+[LineString(q).buffer(w/2+1.6) for q,w in GR.shapes()['svc']+GR.shapes()['path'] if len(q)>1 and LineString(q).crosses(sh_['road'].boundary) and LineString(q).distance(near_)<30]);L_=sh_['road'].buffer(.75).boundary.intersection(near_).intersection(main.buffer(16)).difference(gap);L_=linemerge(L_) if L_.geom_type=='MultiLineString' else L_;fl=0.
+for g in getattr(L_,'geoms',[L_]):
+    if g.geom_type!='LineString' or g.length<9 or g.centroid.x>-430 or any(Polygon(r).contains(g.centroid) for q in getattr(sh_['road'],'geoms',[sh_['road']]) for r in q.interiors if Polygon(r).area<900): continue
+    s=np.arange(0,g.length,1.2);p=np.array([g.interpolate(q).coords[0] for q in s]);h=S(p)
+    if not np.isfinite(h).all(): continue
+    h=np.maximum.reduce([h,S(p+[.2,0]),S(p-[.2,0])]);t=np.gradient(p,axis=0);t/=np.linalg.norm(t,axis=1)[:,None];N=np.column_stack([-t[:,1],t[:,0]]);fl+=g.length
+    for y0,y1 in((.22,.27),(.55,.59),(.88,.94)): strip(IR,P3(p,h+y0),P3(p,h+y1),s,.1,True)
+    strip(IR,P3(p-N*.025,h+.94),P3(p+N*.025,h+.94),s,.1,True)
+    for j in range(0,len(s),2): post(IR,p[j],.035,h[j]-.2,h[j]+1.02)
+    for w in(-.06,.06): solid.append((P3(p+N*w,h-.2),P3(p+N*w,h+1.0),s))
+tot['iron fence on campus']=round(fl)
 B.write(K,'rail',shadow=True);BF.write(K,'fence',shadow=False,transparent=True,far=260.);w=0
 for a,b,s in solid:
     m=len(a);v=np.vstack([a,b]);q=np.array([[i,i+1,m+i+1,m+i] for i in range(m-1)]);tr=np.vstack([q[:,[0,1,2]],q[:,[0,2,3]]]);tr=np.vstack([tr,tr[:,::-1]]);K.mesh(f'1WALL_rail{w}',v,np.tile([0,1.,0],(2*m,1)),np.zeros((2*m,2)),tr,CO,False);w+=1
