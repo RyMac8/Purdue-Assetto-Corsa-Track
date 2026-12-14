@@ -1,0 +1,7 @@
+# Builds the track. Usage: V=<python> bash scripts/build_all.sh [first]
+#   first: start from the raw downloads (ground heights, curbs, paved map, trees); without it the measured files already in data/ are used
+set -e
+run(){ for s in "$@"; do echo "== $s $(date +%T)"; "$V" -u scripts/$s.py; done; }
+if [ "$1" = first ]; then run 02_terrain 03_widths 03a_intensity 03b_curbs 03c_edges 07_canopy pave; fi
+run 04_build 08_streets 09_houses 10_trees 11_props 12_merge
+echo "all done $(date +%T)"

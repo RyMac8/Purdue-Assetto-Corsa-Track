@@ -1,0 +1,7 @@
+numpy
+scipy
+shapely
+pyproj
+laspy[lazrs]
+pillow
+moderngl

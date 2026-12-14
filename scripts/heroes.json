@@ -1,0 +1,78 @@
+{
+ "_note": "Looks of key buildings, set by eye from Mapillary and from viewing the street; no pictures copied.",
+ "283273616": {
+  "wall": "panel",
+  "gable": "panel",
+  "low": {
+   "h": 2.3,
+   "wall": "brk_brown"
+  },
+  "roof": "metalroof",
+  "nowin": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "porch": 0,
+  "trim": 0,
+  "name": "Purdue Crew boathouse"
+ },
+ "1117014598": {
+  "wall": "sid_white",
+  "roof": "roof_light",
+  "trim": 0,
+  "porch": 0,
+  "name": "Dehart house"
+ },
+ "1117014597": {
+  "wall": "sid_navy",
+  "roof": "roof_light",
+  "trim": 0,
+  "porch": 0,
+  "name": "navy garage by Dehart house",
+  "ridge": "ns",
+  "eave": 2.8,
+  "slope": 0.55,
+  "nowin": [
+   0,
+   1,
+   2,
+   3
+  ]
+ },
+ "1117014596": {
+  "wall": "sid_navy",
+  "roof": "roof_brown",
+  "trim": 0,
+  "porch": 0
+ },
+ "1117014599": {
+  "wall": "brk_red",
+  "roof": "roof_brown",
+  "trim": 0,
+  "porch": 0
+ },
+ "970736982": {
+  "wall": "sid_cream",
+  "roof": "roof_brown",
+  "trim": 0,
+  "porch": 1,
+  "name": "Vine house",
+  "ridge": "ew",
+  "eave": 5.3,
+  "slope": 0.62
+ },
+ "970736946": {
+  "wall": "sid_white",
+  "roof": "roof_charcoal",
+  "trim": 0,
+  "porch": 1
+ },
+ "970736955": {
+  "wall": "sid_cream",
+  "roof": "roof_brown",
+  "trim": 0,
+  "porch": 1
+ }
+}

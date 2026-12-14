@@ -1,0 +1,26 @@
+# downloaded data, builds and anything private stays out of the repository
+data/
+build/
+backup/
+previews/
+tiles/
+__pycache__/
+*.pyc
+*.replay
+*.kn5
+*.zip
+*.txt
+!requirements.txt
+.env
+*token*
+*mapillary API*
+PHOTO-SHOT-LIST.md
+# exact start/finish positions and planning notes stay on the author's machine (see scripts/gates.example.json)
+scripts/gates.json
+PLAN.md
+phase1-map.html
+build_map.py
+route.py
+osm_look.py
+osm_net.py
+wind.py
