@@ -121,4 +121,11 @@ if 1:
                     if not good: continue
                     boxes.append(st)
                     for e in((-1.3,1.3) if i==0 or not run[i-1][0] else (1.3,)): line('stall',np.array([u+f*e,v+f*e]),.10,rng.random(),2.,.012,inner,(rng.random(),)*1+(0,) if 0 else (0,.05));ns+=1
+# ---- bays painted along the curbs (angled on Waldron Street and Oval Drive, ticks where you park in line), read off the 2023 photo
+nb=0
+for q in json.load(open('scripts/bays.json')):
+    q=np.array(q)
+    q=LineString(q).intersection(road.buffer(-.08)) if len(q)>1 else None;q=np.array(q.coords) if q is not None and q.geom_type=='LineString' and q.length>.35 else None
+    if q is not None: line('stall',q,.10,rng.random(),2.,.012,inner,(0,.05));nb+=1
+print('street parking lines',nb)
 print('aisles',len(lots),'stall lines',ns,cnt);n=B.write(K,'decal',near=0.,far=170.,shadow=False);K.save(f'{OUT}/decals.kn5','decals');print('decals.kn5 %.1f MB'%(os.path.getsize(f'{OUT}/decals.kn5')/2**20),n,'triangles',len(K.nodes),'meshes')

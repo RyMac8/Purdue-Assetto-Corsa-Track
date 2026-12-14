@@ -1,4 +1,4 @@
-"""Hand-set ground areas, east/north in metres, drawn over the CC0 2023 aerial photo. conc = concrete slabs, pavers = brick or stone paving, mulch = planting bed, grass, lot = asphalt. Later entries win."""
+"""Hand-set ground areas, east/north in metres, drawn over the CC0 2023 aerial photo. conc = concrete slabs, pavers = brick or stone paving, mulch = planting bed, grass, lot = asphalt, gravel = crushed stone, photo = straight from the aerial photo. Later entries win."""
 SHAPES=[
 ('conc',[(134,-686),(150,-676),(163,-685),(180,-691),(205,-709),(214,-718),(232,-750),(246,-765),(262,-785),(290,-785),(290,-802),(243,-787),(222,-760),(205,-735),(185,-713),(165,-700)]),   # Wabash Landing parking
 ('pavers',[(146,-666),(142,-674),(162,-683),(172,-685),(205,-706),(217,-711),(245,-760),(262,-756),(282,-762),(278,-782),(258,-782),(244,-768),(229,-748),(213,-722),(203,-711),(178,-693),(162,-688),(140,-680)]),   # walk along the shops and the round plaza
@@ -9,3 +9,14 @@ SHAPES=[
 ]
 R_=lambda x0,x1,y0,y1:[(x0,y0),(x1,y0),(x1,y1),(x0,y1)]
 SHAPES+=[('photo',R_(-1890,-1776,16,71)),('photo',R_(-1873,-1802,79,120)),('photo',R_(-1841,-1803,120,160)),('photo',R_(-1794,-1751,172,210)),('photo',R_(-2098,-2019,116,195))]   # campus west, straight from the CC0 aerial photo: the band's black field, tennis courts, four ball diamonds
+import math as _m
+SHAPES+=[('photo',R_(-2206,-2175,344,368)),('mulch',[(-2416.9+12*_m.cos(a/16*_m.pi),348+12*_m.sin(a/16*_m.pi)) for a in range(32)]),('mulch',[(-2441,377.5),(-2429.5,373),(-2434,368),(-2438,368)]),('mulch',[(-2396,365),(-2388.5,364.5),(-2391,357.5),(-2394,356)]),('mulch',[(-2416.5,321.5),(-2406,323),(-2404,316),(-2411,314)])]   # sand volleyball court; planted beds of the Stadium and McCormick roundabout
+SHAPES+=[('gravel',R_(-1995,-1925.4,397.3,432.2)),('gravel',R_(-1995,-1925.4,381,390))]   # crushed stone yard of the substation
+_o=[(-1631+41.6*_m.cos(a/24*_m.pi),375+41.6*_m.sin(a/24*_m.pi)) for a in range(25)]+[(-1631-41.6*_m.cos(a/24*_m.pi),270-41.6*_m.sin(a/24*_m.pi)) for a in range(25)]
+SHAPES+=[('photo',_o),('photo',R_(-1671.5,-1661,372,406)),('photo',R_(-1673,-1660,242.5,285)),('photo',R_(-1601,-1590.5,240.5,285)),('grass',R_(-2437,-2419,391,417))]   # running track with its red surface; a patch of lawn under a tree by the roundabout
+SHAPES+=[('conc',[(-180.6,-552.7),(-187.0,-567.4),(-193.5,-582.0),(-199.9,-596.7),(-206.3,-611.3),(-212.8,-625.9),(-213.2,-626.8),(-218.4,-624.4),(-218.0,-623.5),(-211.5,-609.0),(-205.1,-594.4),(-198.7,-579.7),(-192.2,-565.1),(-185.8,-550.5)]),
+('conc',[(-213.4,-627.2),(-221.4,-645.6),(-229.3,-664.0),(-237.2,-682.3),(-244.3,-679.3),(-236.3,-660.9),(-228.4,-642.5),(-220.5,-624.2)]),
+('pavers',[(-177.9,-557.2),(-184.8,-572.7),(-191.6,-588.3),(-198.5,-603.8),(-205.3,-619.4),(-202.7,-620.5),(-195.9,-605.0),(-189.1,-589.4),(-182.2,-573.8),(-175.4,-558.3)]),
+('conc',[(-209.5,-631.1),(-220.6,-656.8),(-231.7,-682.5),(-230.6,-683.0),(-219.5,-657.3),(-208.4,-631.6)]),
+('mulch',[(-193.5,-574.9),(-196.9,-582.7),(-198.1,-582.2),(-194.7,-574.4)]),('mulch',[(-201.3,-594.2),(-202.1,-595.9),(-204.5,-594.9),(-203.7,-593.1)]),('mulch',[(-204.5,-601.4),(-206.0,-604.9),(-208.5,-603.8),(-207.0,-600.3)]),          # South Salisbury Street: wide concrete walk on the west side, brick walk on the east side, planting beds at the Rise
+('conc',[(-1387.5,864),(-1387.3,850),(-1387.6,836),(-1387.8,820),(-1388.1,800),(-1388.1,776),(-1384.9,776),(-1384.9,830),(-1384.1,845),(-1382.6,858),(-1381.6,864)])]          # sidewalk on the wall above North Steven Beering Drive

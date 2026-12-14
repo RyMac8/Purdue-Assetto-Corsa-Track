@@ -116,7 +116,7 @@ def ground(x,y):
     for kind,pts in SHAPES+c['stad']+c['med']:                                                                                                # places seen on the aerial photo and from the street: what they are paved or planted with
         q=PG(pts)
         if q.bounds[2]<x or q.bounds[0]>x+CH or q.bounds[3]<y or q.bounds[1]>y+CH: continue
-        b=GF(raster(polys(q),x,y).astype('f4'),1.2);g=g*(1-b)+(b if kind in('grass','mulch') else 0);gr=gr*(1-b);w_=w_*(1-b)
+        b=GF(raster(polys(q),x,y).astype('f4'),1.2);g=g*(1-b)+(b if kind in('grass','mulch') else 0);gr=gr*(1-b)+(b if kind=='gravel' else 0);w_=w_*(1-b)
         if kind=='conc':                                                                                                   # old concrete slabs, 4.5 m, joints filled with tar
             d=np.array(pts[1],float)-np.array(pts[0],float);d/=np.linalg.norm(d);tt=(np.arange(TX)+.5)/PX;ex_,ny_=np.meshgrid(x+tt,y+CH-tt);wv=.012*m;u_=(ex_*d[0]+ny_*d[1]+wv)/4.5;v_=(ny_*d[0]-ex_*d[1]+wv)/4.5;jn=np.minimum(np.abs(u_-np.round(u_)),np.abs(v_-np.round(v_)))*4.5;tone=1+.05*np.sin(np.floor(u_+.5)*12.9+np.floor(v_+.5)*78.2)
             cl=np.array((133,129,120),'f4')*((1+.035*m+.05*e2)*tone*(1-.55*np.clip(1.3-jn/.03,0,1))*(1-.25*stain)*(t**.3))[...,None];lot=lot*(1-b[...,None])+cl*b[...,None]
@@ -172,7 +172,7 @@ def street(x,y):
     cr=np.clip((ag-.42)*1.8+.35*m2+.15*e2,0,1);q=lambda a:np.asarray(img(a*255).resize((512,512),Image.BOX));M=np.dstack([q(cr*(1-gut)),q(1-cr*(1-gut)),np.zeros((512,512),'u1')]);return img(o*RB+DITH(x,y)),Image.fromarray(M)
 def _job(a):
     kind,i,j=a;q=f'{OUT}/tex/{kind}_{i}_{j}'
-    if os.path.exists(q+'.pkl') and os.path.getmtime(q+'.pkl')>os.path.getmtime('scripts/skin.stamp'): return pickle.load(open(q+'.pkl','rb'))
+    if os.path.exists(q+'.pkl') and os.path.getmtime(q+'.pkl')>os.path.getmtime('scripts/skin.stamp'): return (f'{kind}_{i}_{j}.dds',*pickle.load(open(q+'.pkl','rb'))[1:])          # the name always from the square asked for: stored files were renumbered once and kept their old name inside
     im,m=(ground if kind=='ground' else street)(X0+i*200.-4,Y0+j*200.-4);r=(f'{kind}_{i}_{j}.dds',dds(im),dds(m));pickle.dump(r,open(q+'.tmp','wb'));os.replace(q+'.tmp',q+'.pkl');return r
 def detail(a,k=1.,hp=.09,col=1.,n=1024,mean=128,kind='Color'): return dds(img(neutral(cc(a,kind,n),k,hp,col)*mean))
 def wallconcrete():

@@ -346,4 +346,5 @@ for x in E:
     from shapely.ops import triangulate
     for z in triangulate(g):
         if g.contains(z.representative_point()): v=np.array(z.exterior.coords[:3]);V=np.column_stack([v[:,0],np.full(3,y0+h),-v[:,1]]);B.add(RF,V,np.tile([0,1.,0],(3,1)),v/8.,[[0,1,2]] if np.cross(V[1]-V[0],V[2]-V[0])[1]>0 else [[0,2,1]])
+if X0<-2000: import substation;print('substation',substation.build(tube,boxy,wire,mat,TX,gz,B,ST,solid))
 print('background buildings',nb);n=B.write(K,'prop');K.save(f'{OUT}/props.kn5','props');print('props.kn5',os.path.getsize(f'{OUT}/props.kn5')>>20,'MB',n,'triangles',len(K.nodes),'meshes');pickle.dump(solid,open('data/posts.pkl','wb'));CW.keep('lights',[(BH,'light',{})],{i:(m[0],m[1][0],dict(shader=m[2],at=m[4],**m[6])) for i,m in enumerate(K.mat)},SH)

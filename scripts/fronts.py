@@ -111,6 +111,8 @@ class Fronts:
         if inner: u0,u1,v0,v1=u0+(u1-u0)*.06,u1-(u1-u0)*.06,v0+(v1-v0)*.06,v1-(v1-v0)*.06
         p,q=a+u*x0,a+u*x1;s.face('atlas',[s.f(p,o,y0,n),s.f(q,o,y0,n),s.f(q,o,y1,n),s.f(p,o,y1,n)],[n[0],0,-n[1]],[[u0,v1],[u1,v1],[u1,v0],[u0,v0]]);s.n+=1
     def tower(s,a,b,n,T,sp,rnd):
+        for v_,q_ in sp.get('sides',[]):                                           # a side that looks different from the others, chosen by the way it faces
+            if v_[0]*n[0]+v_[1]*n[1]>.9: sp={**sp,**q_};break
         l=np.linalg.norm(b-a);u=(b-a)/l;g=s.gz([a+u*q+n*1.2 for q in np.linspace(.2,l-.2,6)]);y0=float(np.min(g));yf=float(np.median(g));bh=sp.get('bh',4.2);yb=yf+bh;fl=sp.get('fl') or max(1,round((T-yb)/3.15));fh=(T-yb-sp.get('par',.5))/fl;C=s.TX.cell;N=[n[0],0,-n[1]]
         if sp.get('garage'):
             s.wall('st_black',a,u,n,0,l,y0-.4,T,.04);k=max(2,round((T-yf)/3.1));h=(T-yf)/k

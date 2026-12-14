@@ -97,6 +97,7 @@ def masses(g,top,y0,id=0):
     R=g.minimum_rotated_rectangle;c=np.array(R.exterior.coords);e=c[1]-c[0];th=np.degrees(np.arctan2(e[1],e[0]));o=g.centroid;q=rotate(g,-th,origin=o);b=q.bounds;st=.5;nx,ny=int((b[2]-b[0])/st)+3,int((b[3]-b[1])/st)+3;xs=b[0]-st+np.arange(nx)*st+st/2;ys=b[1]-st+np.arange(ny)*st+st/2;XX,YY=np.meshgrid(xs,ys)
     a=np.radians(th);ox,oy=o.x,o.y;X=ox+(XX-ox)*np.cos(a)-(YY-oy)*np.sin(a);Y=oy+(XX-ox)*np.sin(a)+(YY-oy)*np.cos(a);i=((X-X0)/.5).astype(int);j=((Y-Y0)/.5).astype(int);ok=(i>=0)&(j>=0)&(i<top.shape[1])&(j<top.shape[0]);H=np.full(X.shape,np.nan);H[ok]=top[j[ok],i[ok]]-y0;m=contains_xy(q,XX.ravel(),YY.ravel()).reshape(X.shape);H[~m]=np.nan
     v=H[np.isfinite(H)&(H>1.8)]
+    if LEVEL.get(id): return [(g,LEVEL[id],LEVEL[id]-1.5)]          # built after the scan: the ground there may have been an empty field
     if len(v)<40: return None
     H=np.where(np.isfinite(H)&(H>1.5),H,np.nan);F=np.where(np.isfinite(H),H,np.median(v));F=median_filter(F,9);hist,ed=np.histogram(F[m],np.arange(0,70,.5));s=np.convolve(hist,[1,2,3,2,1],'same')/9.;pk=[k for k in range(1,len(s)-1) if s[k]>=s[k-1] and s[k]>s[k+1] and s[max(k-3,0):k+4].sum()>.10*m.sum()];pk.sort(key=lambda k:-s[k]);P=[]
     for k in pk:
@@ -115,8 +116,6 @@ def masses(g,top,y0,id=0):
                 p=Polygon(p.exterior);out.append((rotate(p,th,origin=o),float(np.nanpercentile(F[y],50)),F[y]));done|=y
         rest=m&~done
     else: rest=m
-    lv=LEVEL.get(id)
-    if lv: return [(g,lv,lv-1.5)]
     low=float(np.median(F[rest])) if rest.sum()>80 else float(P.min());ring=contains_xy(q.buffer(-1.),XX.ravel(),YY.ravel()).reshape(X.shape)&~contains_xy(q.buffer(-2.6),XX.ravel(),YY.ravel()).reshape(X.shape)&rest&np.isfinite(H);eave=float(np.median(H[ring])) if ring.sum()>20 else low
     return [(g,low,eave)]+[(p,h,None) for p,h,_ in out]
 def runs(a): d=np.flatnonzero(np.diff(np.r_[0,a.astype(int),0]));return [(i,j-1) for i,j in zip(d[::2],d[1::2])]

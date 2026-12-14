@@ -14,16 +14,18 @@ def photo(x,y,n=TX,size=CH):
 from PIL import ImageDraw
 _O=None
 def courts(E):
-    """buildings mapped as an outer ring with courtyards: one outline, opened to the courtyard by a 20 cm slit"""
+    """buildings mapped as an outer ring with courtyards: one outline, opened to the courtyard by a 20 cm slit. The stadium has its own model (campus_marks.py)"""
     from shapely.geometry import Polygon,LineString
     from shapely.ops import linemerge,polygonize,unary_union
     b={e['id'] for e in E if e['type']=='way' and 'building' in e.get('tags',{})};out=[]
+    have=[Polygon(ll([(p['lat'],p['lon']) for p in e['geometry']])).buffer(0) for e in E if e['id'] in b and e['type']=='way' and len(e.get('geometry') or [])>3]
     for e in E:
         t=e.get('tags',{})
-        if e['type']!='relation' or 'building' not in t or any(m['role']=='outer' and m['ref'] in b for m in e.get('members',[])): continue
+        if e['type']!='relation' or t.get('building') in(None,'stadium') or any(m['role']=='outer' and m['ref'] in b for m in e.get('members',[])): continue
         R={k:[LineString(ll([(p['lat'],p['lon']) for p in m['geometry'] if p])) for m in e['members'] if m['role']==k and len(m.get('geometry') or [])>1] for k in('outer','inner')}
         O=list(polygonize(unary_union(R['outer']))) if R['outer'] else [];I=list(polygonize(unary_union(R['inner']))) if R['inner'] else []
         for j,o in enumerate(O):
+            if sum(o.intersection(h).area for h in have if h.intersects(o))>.5*o.area: continue          # already there as single buildings, like the shops of Wabash Landing
             for q in I:
                 if not o.buffer(.1).contains(q) or q.area<12: continue
                 a,b_=q.centroid,o.exterior;s=b_.interpolate(b_.project(a));o=o.difference(q);cut=LineString([a,(s.x+(s.x-a.x)*.05,s.y+(s.y-a.y)*.05)]).buffer(.1,cap_style=2);o=o.difference(cut);o=max(getattr(o,'geoms',[o]),key=lambda z:z.area)

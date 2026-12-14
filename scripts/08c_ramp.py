@@ -52,6 +52,21 @@ from shapely.ops import unary_union as UU,linemerge as LMG
 from shapely import contains_xy,prepare
 ST=mat('stonewall',SK.img(SK.neutral(SK.cc('Concrete030','Color',1024),1.,.12,.5)*np.array([212,203,186])));RK=mat('blackrail',TX.flat((26,27,29),.03),ksSpecular=.2,ksSpecularEXP=30.)
 Z_=np.load('data/surface.npy');q_=(X1-X0)/(Z_.shape[1]-1);k_=int(round(1.6/q_));hi_,lo_=MAX(Z_,2*k_+1),MIN(Z_,2*k_+1);band=(hi_-lo_)>2.2;nr=pickle.load(open('data/shapes.pkl','rb'))['road'].buffer(15);prepare(nr);L_,n_=LAB(band,np.ones((3,3)));edge=0.;PL=[];OP_=json.load(open('data/open_edges.json')) if os.path.exists('data/open_edges.json') else [];OP_=UU([__import__('shapely').Point(*p).buffer(3.5) for p in OP_]) if OP_ else PO()
+import scarp as WL
+WZ_=WL.zone(2.6)
+def edgewall(p,N,h,l,s,face=False):
+    """stone face, coping and railing along p; N points to the high side, h and l are the two ground heights"""
+    e=p-N*.25;f=p+N*.15
+    for i_ in range(len(s)-1): quad(ST,[[e[i_,0],l[i_]-.6,-e[i_,1]],[e[i_+1,0],l[i_+1]-.6,-e[i_+1,1]],[e[i_+1,0],h[i_+1]+.32,-e[i_+1,1]],[e[i_,0],h[i_]+.32,-e[i_,1]]],np.array([[s[i_],h[i_]-l[i_]+.9],[s[i_+1],h[i_+1]-l[i_+1]+.9],[s[i_+1],0],[s[i_],0]])*.4,True)
+    strip(ST,P3(f,h-.4),P3(f,h+.32),s,.3,True,.4);strip(CO,P3(e-N*.05,h+.32),P3(f+N*.05,h+.32),s,.2,True)
+    for y0,y1 in((.62,.66),(.86,.90),(1.12,1.18)): strip(RK,P3(p,h+y0),P3(p,h+y1),s,.1,True)
+    for j in range(0,len(s),3): post(RK,p[j],.03,h[j]+.3,h[j]+1.2)
+    for w in(-.06,.06): solid.append((P3(p+N*w,h-.8),P3(p+N*w,h+1.3),s))
+    if face: solid.append((P3(p-N*.26,l-.3),P3(p-N*.26,h+.3),s))
+for c_,N_,s_ in WL.faces(.6):                                                       # measured walls: the whole length, down to where both streets meet
+    h_,l_=S(c_+N_*.5),S(c_-N_*.5);k=np.isfinite(h_)&np.isfinite(l_)&(h_-l_>.3);k=np.flatnonzero(k)
+    if len(k)<6: print('measured wall without a step in the ground',len(k));continue
+    k=np.arange(k[0],k[-1]+1);h_,l_=G1(np.nan_to_num(h_[k],nan=float(np.nanmedian(h_))),2.5,mode='nearest'),G1(np.nan_to_num(l_[k],nan=float(np.nanmedian(l_))),2.5,mode='nearest');edgewall(c_[k],N_[k],h_,l_,s_[k],True);edge+=s_[k[-1]]-s_[k[0]];PL.append((round(float(c_[k].mean(0)[0])),round(float(c_[k].mean(0)[1])),round(float(s_[k[-1]]-s_[k[0]]))));print('measured wall %.0f m long, %.1f to %.1f m high'%(s_[k[-1]]-s_[k[0]],(h_-l_).min(),(h_-l_).max()))
 for i,sl in enumerate(__import__('scipy.ndimage',fromlist=['x']).find_objects(L_)):
     r0,c0=sl[0].start,sl[1].start;b_=L_[sl]==i+1;ext=max(b_.shape)*q_
     if ext<4: continue
@@ -62,7 +77,7 @@ for i,sl in enumerate(__import__('scipy.ndimage',fromlist=['x']).find_objects(L_
     up_=b_&(Z_[sl]>(hi_[sl]+lo_[sl])/2);rr,cc=np.nonzero(up_)
     if not len(rr): continue
     U=UU([BX(X0+(c+c0-.5)*q_,Y0+(r+r0-.5)*q_,X0+(c+c0+.5)*q_,Y0+(r+r0+.5)*q_) for r,c in zip(rr,cc)]);lowc=UU([BX(X0+(c+c0-.5)*q_,Y0+(r+r0-.5)*q_,X0+(c+c0+.5)*q_,Y0+(r+r0+.5)*q_) for r,c in zip(*np.nonzero(b_&~up_))])
-    ln=U.boundary.intersection(lowc.buffer(.01));ln=UU([g for g in getattr(ln,'geoms',[ln]) if g.geom_type=='LineString']);ln=LMG(ln) if ln.geom_type=='MultiLineString' else ln
+    ln=U.boundary.intersection(lowc.buffer(.01));ln=UU([g for g in getattr(ln,'geoms',[ln]) if g.geom_type=='LineString']).difference(WZ_);ln=LMG(ln) if ln.geom_type=='MultiLineString' else ln
     for g in getattr(ln,'geoms',[ln]):
         if g.geom_type!='LineString' or g.length<3.5 or not g.intersects(OP_): continue
         a_=[g.project(__import__('shapely').Point(*c)) for z in getattr(g.intersection(OP_),'geoms',[g.intersection(OP_)]) for c in z.coords];g=__import__('shapely.ops',fromlist=['x']).substring(g,max(0,min(a_)-2),min(g.length,max(a_)+2))
@@ -122,6 +137,12 @@ if X0<-2000:
         g=LineString(pts).difference(r_)
         for q in getattr(g,'geoms',[g]):
             if q.length>3: tot['white golf fence']+=round(railfence(m_,np.array(q.coords)))
+    FY=[(-1995.2,432.3),(-1925.3,432.3),(-1925.3,380.7),(-1995.2,380.7),(-1995.2,432.3)];tot['substation fence']=0          # chain-link fence, 2.4 m, corners from the 2018 scan and the CC0 aerial photo
+    for a_,b_ in zip(FY[:-1],FY[1:]):
+        l_=float(np.hypot(b_[0]-a_[0],b_[1]-a_[1]));s=np.linspace(0,l_,int(l_/1.5)+1);q=(s/l_)[:,None];p=np.array(a_)*(1-q)+np.array(b_)*q;h=S(p);ok=np.isfinite(h);s,p,h=s[ok],p[ok],G1(h[ok],1.5,mode='nearest');N=np.array([b_[1]-a_[1],a_[0]-b_[0]])/l_
+        strip(CL,P3(p,h),P3(p,h+2.4),s/.5,2.4/.5,True);strip(GS,P3(p,h+2.36),P3(p,h+2.42),s,.1,True);tot['substation fence']+=round(l_)
+        for j in range(0,len(s),2): post(GS,p[j],.035,h[j]-.2,h[j]+2.6)
+        for w_ in(-.06,.06): solid.append((P3(p+N*w_,h-.5),P3(p+N*w_,h+2.4),s))
 B.write(K,'rail',shadow=True);BF.write(K,'fence',shadow=False,transparent=True,far=260.);w=0
 for a,b,s in solid:
     m=len(a);v=np.vstack([a,b]);q=np.array([[i,i+1,m+i+1,m+i] for i in range(m-1)]);tr=np.vstack([q[:,[0,1,2]],q[:,[0,2,3]]]);tr=np.vstack([tr,tr[:,::-1]]);K.mesh(f'1WALL_rail{w}',v,np.tile([0,1.,0],(2*m,1)),np.zeros((2*m,2)),tr,CO,False);w+=1

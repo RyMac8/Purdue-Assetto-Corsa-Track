@@ -90,13 +90,20 @@ for b in bw:
         under.append((w,dk))
 corr=unary_union([LineString(w['c']).buffer(w['w']/2+1.5,cap_style='flat').intersection(dk.buffer(6)) for w,dk in under]) if under else Polygon()
 print('roads under bridges:',sorted({w['name'] for w,_ in under}))
+# ---- the corrected outline: corners and curbs followed on the 2023 aerial photo, the driver's own marks and parking lanes drawn by hand
+if os.path.exists('scripts/outline.json'):
+    q_=unary_union([Polygon(r[0],r[1:]).buffer(0) for r in json.load(open('scripts/outline.json'))]);print('street outline from outline.json: %.0f m2 instead of %.0f m2'%(q_.area,road.area));road=q_
+import scarp as WL;road=road.difference(WL.strip());road=unary_union([p for p in getattr(road,'geoms',[road]) if p.area>20])                    # two streets at different heights stay apart, also where a paved sidewalk lies between them
+import pickle as _pk;_pk.dump(road,open('data/road_precut.pkl','wb'))          # for 02b_pits: the street outline before banks are cut
+if os.environ.get('PRECUT'): raise SystemExit('street outline only')
 # ---- cut out banks: no real street here is steeper than 22%, so steeper ground inside the outline is a bank between roads
 # a cell is bank when the ground is steep on both sides of it (slope) or drops to a neighbour (wall); flat road right beside a wall is kept
 from scipy.ndimage import median_filter
 T0=median_filter(np.nan_to_num(ground,nan=float(np.nanmin(ground))),3);st=np.zeros(T0.shape,bool)
 for ax in(0,1):
     f_=np.abs(np.roll(T0,-1,ax)-T0);b_=np.abs(T0-np.roll(T0,1,ax));st|=(np.minimum(f_,b_)>.22)|(np.maximum(f_,b_)>.45)
-gy,gx=np.mgrid[Y0+.5:Y1,X0+.5:X1];prepare(road);st&=contains_xy(road,gx.ravel(),gy.ravel()).reshape(gx.shape)&~contains_xy(corr,gx.ravel(),gy.ravel()).reshape(gx.shape)
+import scarp as WL
+gy,gx=np.mgrid[Y0+.5:Y1,X0+.5:X1];prepare(road);st&=contains_xy(road,gx.ravel(),gy.ravel()).reshape(gx.shape)&~contains_xy(corr,gx.ravel(),gy.ravel()).reshape(gx.shape)&~contains_xy(WL.zone(),gx.ravel(),gy.ravel()).reshape(gx.shape)          # beside a measured wall both streets keep their curbs
 from scipy.ndimage import label
 lb,nl_=label(st);sz=np.bincount(lb.ravel());cells=np.argwhere(st&(sz[lb]>=6))
 if len(cells):
@@ -123,7 +130,20 @@ def similar(A,ref,sel,sg,sz,wgt):
     return np.where(n>.3,q/np.maximum(n,1e-9),z0)
 def spread(R):
     '''carry road heights 4 m past the road edge, so edge points never pick up the ground beside it'''
-    dd,ix=EDT(~inroad,return_indices=True);o=R.copy();m=(dd>0)&(dd<4.5);o[m]=R[ix[0][m],ix[1][m]];return o
+    dd,ix=EDT(~inroad,return_indices=True);o=R.copy();m=(dd>0)&(dd<4.5);o[m]=R[ix[0][m],ix[1][m]]
+    for sg in(1,-1):                                                              # beside a measured wall each side takes the height of its own street
+        q=SIDE==sg
+        if (q&inroad).any(): d2,i2=EDT(~(q&inroad),return_indices=True);m=q&(d2>0)&(d2<6.);o[m]=R[i2[0][m],i2[1][m]]
+    return o
+SIDE=np.zeros(R.shape,'i1')
+for c_,N_,_s in WL.faces():
+    d_,k_=cKDTree(c_).query(np.column_stack([gx.ravel(),gy.ravel()]),distance_upper_bound=5.);q_=np.flatnonzero(np.isfinite(d_));o_=((np.column_stack([gx.ravel()[q_],gy.ravel()[q_]])-c_[k_[q_]])*N_[k_[q_]]).sum(1);e_=np.sqrt(np.maximum(d_[q_]**2-o_**2,0))<.7;SIDE.ravel()[q_[e_]]=np.where(o_[e_]>=0,1,-1)
+def own(p):
+    '''points close to a wall read their height a little further into their own street, so the other level never mixes in'''
+    p=np.array(p,float)
+    for c_,N_,_s in WL.faces():
+        d_,k_=cKDTree(c_).query(p,distance_upper_bound=4.);m_=np.flatnonzero(np.isfinite(d_));k_=k_[m_];o_=((p[m_]-c_[k_])*N_[k_]).sum(1);e_=np.sqrt(np.maximum(d_[m_]**2-o_**2,0))<.7;m_,k_,o_=m_[e_],k_[e_],o_[e_];p[m_]+=N_[k_]*(np.where(o_>=0,1.,-1.)*np.clip(1.6-np.abs(o_),0,None))[:,None]
+    return p
 ref=median_filter(ground,5);R=R.copy();R[inroad]=similar(cellmean,ref,inroad,2.,.45,cw);R=CUT.level(R,gx,gy,CC);R=spread(R)
 T=GF(ground,.8)
 if under:
@@ -163,12 +183,19 @@ def grid(s,reg,clear):
     p=p[contains_xy(reg,p[:,0],p[:,1])];return p[ekd.query(p)[0]>clear]
 ring=dens(area.exterior,6.)
 vl=road.buffer(.6);verge=np.vstack([dens(r,1.6) for p in getattr(vl,'geoms',[vl]) for r in [p.exterior,*p.interiors]]);verge=verge[contains_xy(area.buffer(-.5),verge[:,0],verge[:,1])&(ekd.query(verge)[0]>.52)]
-ze=samp(spread(R),verge);zt=samp(T,verge);flat=np.abs(zt-ze)<.45;verge,ze,zt=verge[flat],ze[flat],zt[flat];pv_=PV.at(verge[:,0],verge[:,1],.7);vz=np.where(pv_>.6,np.clip(zt,ze+.015,ze+.04),np.clip(zt,ze+.09,ze+.16));k_=cKDTree(edge)
-wp,wz=CUT.walls(CC,lambda q:samp(R,q),lambda q,c:(k_.query(q)[0]>c)&~contains_xy(road,q[:,0],q[:,1]));k_=cKDTree(wp).query(verge)[0]>.75;verge,ze,zt,vz=verge[k_],ze[k_],zt[k_],vz[k_];ekd=cKDTree(np.vstack([edge,verge,wp]));print('wall top points',len(wp))
+ze=samp(spread(R),own(verge));zt=samp(T,verge);flat=np.abs(zt-ze)<.45;verge,ze,zt=verge[flat],ze[flat],zt[flat];pv_=PV.at(verge[:,0],verge[:,1],.7);vz=np.where(pv_>.6,np.clip(zt,ze+.015,ze+.04),np.clip(zt,ze+.09,ze+.16));k_=cKDTree(edge)
+wp,wz=CUT.walls(CC,lambda q:samp(R,q),lambda q,c:(k_.query(q)[0]>c)&~contains_xy(road,q[:,0],q[:,1]));
+for c_,N_,_s in WL.faces():                                                        # upright step in the ground: two rows of points, 10 cm either side of the wall face
+    from scipy.ndimage import gaussian_filter1d as _g1
+    lv=lambda o:_g1(ground[np.clip((c_[:,1]+N_[:,1]*o-Y0).astype(int),0,ground.shape[0]-1),np.clip((c_[:,0]+N_[:,0]*o-X0).astype(int),0,ground.shape[1]-1)],2.5,mode='nearest')
+    for o_ in(.1,-.1):
+        q_=c_+N_*o_;m_=(k_.query(q_)[0]>.3)&~contains_xy(road,q_[:,0],q_[:,1]);wp=np.vstack([wp,q_[m_]]);wz=np.r_[wz,lv(.9 if o_>0 else -.9)[m_]]
+        if (~m_).any(): print('wall points left out beside the road edge:',int((~m_).sum()),'of',len(m_))
+k_=cKDTree(wp).query(verge)[0]>.75;verge,ze,zt,vz=verge[k_],ze[k_],zt[k_],vz[k_];ekd=cKDTree(np.vstack([edge,verge,wp]));print('wall top points',len(wp))
 inner=grid(1.9,road,1.02);outer=grid(4.,area.buffer(-2).difference(road.buffer(1.2)),1.6)
 pts=np.vstack([edge,inner,outer,ring,wp,verge]);kind=np.r_[np.ones(len(edge)+len(inner)),np.zeros(len(outer)+len(ring)+len(wp)+len(verge))]
 tri=Delaunay(pts).simplices;cen=pts[tri].mean(1)
-isr=contains_xy(road,cen[:,0],cen[:,1]);keep=contains_xy(area,cen[:,0],cen[:,1]);z=np.where(kind>0,samp(R,pts),samp(T,pts))-Z0;z[len(pts)-len(verge):]=vz-Z0;z[len(pts)-len(verge)-len(wp):len(pts)-len(verge)]=wz-Z0
+isr=contains_xy(road,cen[:,0],cen[:,1]);keep=contains_xy(area,cen[:,0],cen[:,1]);z=np.where(kind>0,samp(R,own(pts)),samp(T,pts))-Z0;z[len(pts)-len(verge):]=vz-Z0;z[len(pts)-len(verge)-len(wp):len(pts)-len(verge)]=wz-Z0
 def strip(L,w,s=2.):
     l=LineString(L);n=max(2,int(l.length/s));d=np.linspace(0,l.length,n+1);c=np.array([l.interpolate(q).coords[0] for q in d])
     f=np.gradient(c,axis=0);f/=np.linalg.norm(f,axis=1)[:,None];nl=np.column_stack([-f[:,1],f[:,0]]);return d,c,nl

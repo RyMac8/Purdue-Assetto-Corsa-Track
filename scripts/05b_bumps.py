@@ -11,7 +11,7 @@ T=np.concatenate(T);K=np.array(K);C=cKDTree(np.column_stack([T[:,:,0].mean(1),T[
 A,B,D=T[:,0],T[:,1],T[:,2];det=(B[:,2]-D[:,2])*(A[:,0]-D[:,0])+(D[:,0]-B[:,0])*(A[:,2]-D[:,2])
 def trace(p,h0=None):
     """heights along points p (e,n); stays on the surface nearest the previous height, like a wheel"""
-    q=np.column_stack([p[:,0],-p[:,1]]);_,I=C.query(q,k=40);H=[];S=[];h=h0
+    q=np.column_stack([p[:,0],-p[:,1]]);_,I=C.query(q,k=160);H=[];S=[];h=h0
     for (x,z),i in zip(q,I):
         a=((B[i,2]-D[i,2])*(x-D[i,0])+(D[i,0]-B[i,0])*(z-D[i,2]))/det[i];b=((D[i,2]-A[i,2])*(x-D[i,0])+(A[i,0]-D[i,0])*(z-D[i,2]))/det[i];c=1-a-b
         m=(a>-1e-3)&(b>-1e-3)&(c>-1e-3)

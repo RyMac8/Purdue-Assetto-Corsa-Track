@@ -59,6 +59,11 @@ cnt={}
 for w in W:
     for i,q in enumerate(w['nodes']): cnt.setdefault(q,[w['g'][i],0]);cnt[q][1]+=1 if i in(0,len(w['nodes'])-1) else 2
 junc=np.array([v[0] for v in cnt.values() if v[1]>2]);corner=unary_union([Point(*p).buffer(14) for p in junc])
+from lanes import YCURB
+for i_,a_,b_,z_ in YCURB:
+    w_=next((w for w in W if w['id']==i_),None)
+    if w_ is None: continue
+    s_=np.arange(a_,b_+.1,2.);p_,n_=ED.along(w_['g'],s_);l_,r_=ED.lr(i_,s_);corner=corner.union(unary_union([LineString(p_+n_*o_[:,None]).buffer(1.1,cap_style='flat') for k_,o_ in(('l',l_),('r',r_)) if k_ in z_]))
 # wide openings into lots and forecourts: paved well beyond the edge and no mapped sidewalk along it
 fw=unary_union([LineString(ll([(p['lat'],p['lon']) for p in x['geometry']])).buffer(1.6) for x in E if x['type']=='way' and x.get('tags',{}).get('highway') in('footway','cycleway','path') and x.get('tags',{}).get('footway')!='crossing' and len(x['geometry'])>1]);prepare(fw);op=[]
 for p in getattr(road,'geoms',[road]):
@@ -125,6 +130,14 @@ def lr(w,p):
     if ED.has(w['id']) and w['id'] not in decks: return ED.lr(w['id'],s)
     v=wd.get(w['id'],{});o=v.get('off',0.) if isinstance(v,dict) else 0.;return np.full(len(s),o+width(w)/2),np.full(len(s),o-width(w)/2)
 decks={b[0]:b for b in sh['brs']}
+from scipy.ndimage import median_filter as MF_,gaussian_filter1d as GS_
+_sm={}
+def lrs(w,p):
+    """the same, evened out along the street: painted lines run straight past small bumps in the curb"""
+    if not ED.has(w['id']) or w['id'] in decks: return lr(w,p)
+    l=LineString(w['g']);q=np.arange(0,l.length+1,1.)
+    if w['id'] not in _sm: _sm[w['id']]=[GS_(MF_(v,31,mode='nearest'),11,mode='nearest') for v in ED.lr(w['id'],q)]
+    s=np.array([l.project(Point(*v)) for v in np.atleast_2d(p)]);return tuple(np.interp(s,q,v) for v in _sm[w['id']])
 def paint(m,l,wid,dash=None,off=0.,lift=.014,bid=None):
     u,a,n=along(l,.75 if dash is None else .5);a=a+n*(np.asarray(off(a))[:,None] if callable(off) else off)
     if bid in decks:
@@ -137,12 +150,13 @@ def paint(m,l,wid,dash=None,off=0.,lift=.014,bid=None):
         else:
             mid=S(p);ha,hc=np.maximum(S(A),mid-.01)+lift,np.maximum(S(C),mid-.01)+lift
             if not(np.isfinite(ha).all() and np.isfinite(hc).all()): continue
-        o=rng.uniform();strip(m,[g3(A,ha),g3(C,hc)],q/2.+o,[o,o+wid/2.],up)
+        o=rng.uniform();strip(m,[g3(A,ha),g3(C,hc)],q/2.+o,[o+q*.191,o+wid/2.+q*.191],up)      # slides sideways through the 2 m picture, or the same worn spot comes back every 2 m
+NOLINE={'Waldron Street','MacArthur Drive','Foundry Drive','John R. Wooden Drive','Oval Drive'}                                # no centre or lane line on the 2023 photo
 tot=dict(centre=0,lane=0,edge=0,cross=0,stop=0)
 for w in W:
     hw=w['tags'].get('highway','');l=LineString(w['g']);br=w['id'] in decks
     if hw in('service',) or w['id'] in PLAZA or w['id'] in PAINT: continue
-    mid=lambda o:(lambda p:sum(lr(w,p))/2+o)
+    mid=lambda o:(lambda p:sum(lrs(w,p))/2+o)
     cutj=unary_union([Point(*p).buffer(9.5 if 'link' not in hw else 5) for p in junc if l.distance(Point(*p))<1]) if len(junc) else Polygon()
     ov=unary_union([LineString(q['g']).buffer(max(np.abs(ED.lr(q['id'],np.zeros(1))).max() if ED.has(q['id']) else 0,width(q)/2)+1.2,cap_style='flat') for q in W if q is not w and not set(q['nodes'])&{w['nodes'][0],w['nodes'][-1]} and set(q['nodes'])&set(w['nodes'])] or [Polygon()]);q=l.intersection(inner).difference(cutj).difference(ov)
     q=minus(q,XB)
@@ -150,17 +164,18 @@ for w in W:
     for g in getattr(q,'geoms',[q]):
         if g.geom_type!='LineString' or g.length<6: continue
         kw=dict(bid=w['id'] if br else None)
+        if w['name'] in NOLINE: continue
         if not one and (hw in('primary','secondary','tertiary') or w['name'] in('Dehart Street',) or lanes>=2):
             if w['name']=='Robinson Street': paint(PY,g,.11,(3.,9.),mid(0),**kw)      # dashed, seen on Mapillary
             else:
                 for o in(-.14,.14): paint(PY,g,.11,off=mid(o),**kw)
             tot['centre']+=g.length
             if lanes>=4: 
-                for o in(-1,1): paint(PW,g,.11,(3.,9.),lambda p,o=o:(lambda a,b:(a+b)/2+o*(a-b)/4)(*lr(w,p)),**kw)
+                for o in(-1,1): paint(PW,g,.11,(3.,9.),lambda p,o=o:(lambda a,b:(a+b)/2+o*(a-b)/4)(*lrs(w,p)),**kw)
                 tot['lane']+=2*g.length
         elif one:
             n=lanes or (2 if wi>6.2 else 1)
-            fr=lambda k,d=0.:(lambda p:(lambda a,b:b+(a-b)*k+d)(*lr(w,p)))
+            fr=lambda k,d=0.:(lambda p:(lambda a,b:b+(a-b)*k+d)(*(lr if k in(0,1) else lrs)(w,p)))
             if wi/n>4.3 and not br:                                       # parking beside the lanes: lanes follow the map line
                 for i in range(1,n): paint(PW,g,.11,(3.,9.),(i-n/2)*3.5,**kw);tot['lane']+=g.length
             else:
@@ -197,6 +212,23 @@ for i,P_ in PAINT.items():                                                # stre
         c,f=at(s,o)
         if inner.contains(Point(*c)): arrow(c,f*h,k);na+=1
     for s,a,b in P_['bars']: k=LineString([at(s,a)[0],at(s,b)[0]]).intersection(road);paint(PW,k,.5) if k.geom_type=='LineString' and k.length>1 else None
+    xy=lambda s,o:(lambda p,n:p+n*np.asarray(o)[:,None])(*ED.along(w['g'],np.clip(np.asarray(s,float),0,l.length)))
+    def yl(s,o,wd=.11,offs=(-.14,.14)):
+        k=LineString(xy(s,o)).intersection(inner)
+        for g in getattr(k,'geoms',[k]):
+            if g.geom_type=='LineString' and g.length>.4: [paint(PY,g,wd,off=q) for q in offs]
+    for A_,B_,(h0,h1),(r0,r1) in P_.get('med',[]):                             # painted median: outline, round ends, diagonal strokes every 6 m
+        A_,B_=np.array(A_,float),np.array(B_,float);fa,fb=(lambda s,q=q:np.interp(s,q[:,0],q[:,1]) for q in(A_,B_))
+        for q,fn in((A_,fa),(B_,fb)): s=np.linspace(q[0,0],q[-1,0],max(int(q[-1,0]-q[0,0]),2)+1);yl(s,fn(s))
+        for e,s,d in((r0,A_[0,0],-1),(r1,A_[-1,0],1)):
+            if e: a=np.linspace(0,np.pi,13);u,v=float(fa(s)),float(fb(s));yl(s+d*np.sin(a)*(u-v)/2,(u+v)/2+np.cos(a)*(u-v)/2)
+        for s in np.arange(h0,h1+.1,6.):
+            t=np.arange(0,4.5,.1);o=fa(s)-1.07*t;k=np.nonzero(o<=fb(s+t)+.1)[0]
+            if len(k) and t[k[0]]>.6: yl([s,s+t[k[0]]],[float(fa(s))-.1,float(o[k[0]])],.26,(0.,))
+    for s,a,b,h in P_.get('yields',[]):                                        # row of triangles where you give way
+        for o in np.arange(min(a,b)+.3,max(a,b),.75):
+            c,f=at(s,o)
+            if road.contains(Point(*c)): flat(PW,[(-.2,.3),(.2,.3),(0,-.4)],c,f*h)
 for col,pts,dash in LINES:                                                  # the same, given as points on the map
     from scipy.ndimage import gaussian_filter1d as G1_
     l=LineString(pts);q=np.array([l.interpolate(v).coords[0] for v in np.linspace(0,l.length,int(l.length)+1)]);l=LineString(np.column_stack([G1_(q[:,k],3,mode='nearest') for k in(0,1)])).intersection(inner)

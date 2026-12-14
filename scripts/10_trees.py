@@ -23,7 +23,7 @@ for lo,hi,r in((15,45,9),(8,15,7),(3.6,8,5)):
     mx=maximum_filter(C,size=r);k=(C==mx)&(C>=lo)&(C<hi)&(veg>.16);y,x=np.where(k);P.append(np.column_stack([ex[y,x],ny[y,x],C[y,x]]))
 P=np.vstack(P)
 from campus_marks import TOWER,FOUNT,MACKEY,STAD                                          # the scan also saw the fountain's fins, the tower and the stadium stands: no trees there
-_w=next(z for z in GR.osm() if z['type']=='way' and z['id']==STAD);no_=unary_union([Point(*FOUNT).buffer(13),Point(*TOWER).buffer(7),Point(*MACKEY[:2]).buffer(52),Polygon(ll([(q['lat'],q['lon']) for q in _w['geometry']])).buffer(3)]);P=P[~contains_xy(no_,P[:,0],P[:,1])]
+_w=next(z for z in GR.osm() if z['type']=='way' and z['id']==STAD);no_=unary_union([Point(*FOUNT).buffer(13),Point(*TOWER).buffer(7),Point(*MACKEY[:2]).buffer(52),Polygon(ll([(q['lat'],q['lon']) for q in _w['geometry']])).buffer(3)]);P=P[~contains_xy(no_.union(box(-1997,380,-1924,436.5)),P[:,0],P[:,1])]          # and the steel towers of the substation on Stadium Avenue
 P=P[contains_xy(area.buffer(26).union(area.buffer(130).intersection(box(380,Y0,X1,Y1))),P[:,0],P[:,1])];P=P[np.argsort(-P[:,2])];keep=[];kd=cKDTree(P[:,:2]);dead=np.zeros(len(P),bool)
 for i in range(len(P)):
     if dead[i]: continue
@@ -44,10 +44,13 @@ for i,(x,y,z) in enumerate(T):
         x,y=np.array([x,y])+d*(l+.25)/max(l,1e-6);mv+=1
         if noway.contains(Point(x,y)) or bl.contains(Point(x,y)): continue
     ok.append((x,y,z))
+HEDGE=[(-1996.2+3.94*i,434.6,3.1) for i in range(19)]+[(x_,y_,h_) for x_,y_,h_ in((-1966.5,377,4.2),(-1963,376.5,4.),(-1955,377,4.2),(-1951.5,378,4.4),(-1948,379.2,4.6),(-1944.5,377.5,4.2),(-1941,379,4.6),(-1937,379.5,4.8),(-1932.5,378,4.4),(-1930,378.5,4.2),(-1926,377.5,4.6),(-1920.5,383,7.))]          # small evergreens round the substation, counted on the CC0 aerial photo of 2023, heights guessed
+ok=[q for q in ok if not(X0<-2000 and -1970<q[0]<-1918 and 373<q[1]<386)]+(HEDGE if X0<-2000 else [])
+ok=ok+[(-219.9,-639.7,4.6),(-223.5,-648.,4.3),(-227.,-656.2,4.7),(-230.6,-664.5,4.4),(-234.2,-672.7,4.6)]          # young trees in the new sidewalk on South Salisbury Street (seen in 2026, count and spacing about right)
 T=np.array(ok);print('trees planted',len(T),'| moved to the curb',mv,'| left out at porches, lots and water',pd);d2=cKDTree(T[:,:2]).query(T[:,:2],k=4)[0][:,1:].mean(1)
 R=np.clip(np.minimum(.21*T[:,2]+1.5,d2*.85+1.1),1.4,8.5)
 # evergreens keep their needles: green pixels in the leaf-off aerial photo
-m=merc(T[:,:2]);ci=((m[:,0]-GR.M['x0'])/GR.M['px']).astype(int);ri=((GR.M['y1']-m[:,1])/GR.M['px']).astype(int);W=3;px=np.stack([GR.ort[np.clip(ri+a,0,GR.ort.shape[0]-1),np.clip(ci+b,0,GR.ort.shape[1]-1)] for a in range(-W,W+1,2) for b in range(-W,W+1,2)]).astype(float).mean(0);gi=px[:,1]-(px[:,0]+px[:,2])/2;con=(gi>3.2)&(T[:,2]>5);print('evergreens',int(con.sum()),'of',len(T))
+m=merc(T[:,:2]);ci=((m[:,0]-GR.M['x0'])/GR.M['px']).astype(int);ri=((GR.M['y1']-m[:,1])/GR.M['px']).astype(int);W=3;px=np.stack([GR.ort[np.clip(ri+a,0,GR.ort.shape[0]-1),np.clip(ci+b,0,GR.ort.shape[1]-1)] for a in range(-W,W+1,2) for b in range(-W,W+1,2)]).astype(float).mean(0);gi=px[:,1]-(px[:,0]+px[:,2])/2;con=(gi>3.2)&(T[:,2]>5);con|=np.isin(np.round(T[:,0]*100+T[:,1]*1e5),[round(x_*100+y_*1e5) for x_,y_,_ in HEDGE]);print('evergreens',int(con.sum()),'of',len(T))
 gT=RV.carve(t['ground'])[0]-Z0
 def G_(x,y):
     g0=float(gT[int(np.clip(y-Y0,0,gT.shape[0]-1)),int(np.clip(x-X0,0,gT.shape[1]-1))]);return float(RV.beyond(np.array([[x,y]]),np.array([g0]))[0]) if x>X1 else g0
@@ -102,7 +105,7 @@ import clearway as CW
 hnear,hwood,hfar,hcol=Batch(1e6),Batch(1e6),Batch(1e6),[]                         # trees the lap's walls need out of the way, kept for free roam
 for (x,y,z),rad,cn in zip(T,R,con):
     away=CW.held('trees',(x,y));bn,bw,bf,bc=(hnear,hwood,hfar,hcol) if away else (near,wood,far,col)
-    i=int(rng.choice([5,6])) if cn else int(rng.choice([3,4,3,4,2])) if z>13 else int(rng.integers(0,3));w,l,asp=VAR[i];a=rng.uniform(0,2*np.pi);ca,sa=np.cos(a),np.sin(a);M=np.array([[ca,0,sa],[0,1,0],[-sa,0,ca]]);gy_=S([(x,y)])[0];gy_=gy_ if np.isfinite(gy_) else t['ground'][int(np.clip(y-Y0,0,2139)),int(np.clip(x-X0,0,1409))]-Z0
+    i=int(rng.choice([5,6])) if cn else int(rng.choice([3,4,3,4,2])) if z>13 else int(rng.integers(0,3));w,l,asp=VAR[i];a=rng.uniform(0,2*np.pi);ca,sa=np.cos(a),np.sin(a);M=np.array([[ca,0,sa],[0,1,0],[-sa,0,ca]]);gy_=S([(x,y)])[0];gy_=gy_ if np.isfinite(gy_) else G_(x,y)
     if cn: rad=min(rad,.22*z+.6)
     sx=rad/asp/1.12;sc=np.array([sx,z/ (1.03),sx]);o=np.array([x,gy_,-y]);ws=np.array([z*.62+2.5]*3);ws[1]=sc[1]
     wv=(w[0]*ws)@M.T+o;bw.add(MB,wv,w[1]@M.T,w[2],w[3],at=o);LV=l[0]*sc if l[4] is None else l[4]*sc+(l[0]-l[4])*min(sx*1.12,sc[1]*.62);bn.add(ML,LV@M.T+o,l[1],l[2],l[3],at=o)

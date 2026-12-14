@@ -19,19 +19,48 @@ def span(b):
         for _ in range(k): o+=4+i();o+=4;o+=4+i()
         mt.append(b[a:o])
     return tx,mt,o
+import lod as LOD
+LODF=('houses.kn5','streets.kn5','rails.kn5','props.kn5','trees.kn5');VIS=[];MN={}
 for f in F:
     b=open(pick(f),'rb').read();k=kn5.read(pick(f));tx,mt,o=span(b);base=len(MB)
     for n,raw in tx:
         if n in T: assert T[n]==raw or f=='x',('two different textures share a name',n,f)
         T[n]=raw
+    MN.update({m[0]:(m,base+i) for i,m in enumerate(k['mats'])} if f=='houses.kn5' else {})
     MB+=mt;z=struct.unpack_from('<i',b,o+4)[0];p=o+8+z+5+64                  # skip the root node
     for d in k['nodes'][1:]:
-        if d['cls']==2: e=d['i']+2*d['ni']+16+16+1;q=bytearray(b[p:e]);struct.pack_into('<i',q,d['i']+2*d['ni']-p,d['mat']+base);N.append(bytes(q))
+        if d['cls']==2:
+            e=d['i']+2*d['ni']+16+16+1;mn=k['mats'][d['mat']][0]
+            if mn=='wire': d['flags']=(0,)+tuple(d['flags'][1:])                  # power lines: thin wires would throw wide smeared shadows on the road
+            if d['rend'] and d['flags'][1] and d['name'][0]!='1' and (d['lout']==0) and f in LODF: VIS.append((f,LOD.M(b,d,d['mat']+base,mn)));p=e;continue          # gets a distance limit below
+            q=bytearray(b[p:e]);struct.pack_into('<i',q,d['i']+2*d['ni']-p,d['mat']+base);N.append(bytes(q))
         else:
             e=p+4+4+len(d['name'].encode())+5+64
             if not d['name'].startswith('AC_'): N.append(b[p:e])                  # spawns and timing gates go into the layout files, see 13_layouts.py
         p=e
     assert p==len(b),(f,p,len(b))
+# distance limits and simplified far versions, see lod.py
+def lods():
+    of=lambda f,*n:[m for g,m in VIS if g==f and (not n or m.mname in n)];H=of('houses.kn5');plain=sorted(n for n,(m,_) in MN.items() if m[1]=='ksPerPixel' and m[2:4]==(0,0) and abs(dict(m[5])['ksAmbient']-.4)<1e-4 and abs(dict(m[5])['ksDiffuse']-.4)<1e-4 and not dict(m[5])['ksSpecular'])
+    tn={n:MN[n][0][6][0][2] for n in plain};im,uv=LOD.palette(plain,{n:T[tn[n]][12+len(tn[n].encode()):] for n in plain});T['far_build.dds']=struct.pack('<i',1)+S_('far_build.dds')+struct.pack('<i',len(im))+im;i=MN['brk_red'][1];r=MB[i];assert r.count(S_('brk_red'))==1 and r.count(S_(tn['brk_red']))==1
+    MB.append(r.replace(S_('brk_red'),S_('far_build')).replace(S_(tn['brk_red']),S_('far_build.dds')));fb=len(MB)-1
+    def far_h(q):
+        P=[];W=[]
+        for m in q:
+            g=LOD.big(m.V,m.T,.35)
+            if g is None: continue
+            if m.mname=='atlas': W.append(g)
+            else: V=g[0].copy();V[:,6:8]=uv[m.mname];P.append((V,g[1]))
+        return [(a,b,(0,1,0),c) for a,b,c in(('wall',fb,P),('win',MN['atlas'][1],W)) if c]
+    o=[];A=[m for m in H if m.mname in uv or m.mname=='atlas'];R=[m for m in H if m not in A];n,a,b=LOD.tier(A,1,450.,far_h,'housefar');o+=n;print('buildings: near',a,'far',b)
+    o+=LOD.limit([m for m in R if m.mname=='letters'],450.)+LOD.keep([m for m in R if m.mname!='letters'])
+    s=of('streets.kn5');o+=LOD.limit([m for m in s if m.mname=='sidewalk'],750.)+LOD.limit([m for m in s if m.mname not in('sidewalk','retaining')],500.)+LOD.keep([m for m in s if m.mname=='retaining'])
+    s=of('rails.kn5');thin=('galvanised','ironfence','whitefence','blackrail');o+=LOD.limit([m for m in s if m.mname in thin],500.)+LOD.keep([m for m in s if m.mname not in thin])
+    s=of('props.kn5');big=('background','farland','water','bridgeconc','bridgeroad','bg_roof','bg_brick','bg_grey','bg_tan');lamp=('lampglass','signal_green','signal_red','walksignal','signalbody')
+    o+=LOD.merge([m for m in s if m.mname=='farland'],999,'farland')+LOD.merge([m for m in s if m.mname=='background' or m.mname[:3]=='bg_'],3,'bgblock')+LOD.keep([m for m in s if m.mname in('water','bridgeconc','bridgeroad')])+LOD.limit([m for m in s if m.mname in lamp],700.)+LOD.limit([m for m in s if m.mname not in big+lamp],500.)
+    s=of('trees.kn5');tf=[m for m in s if m.name[:7]=='treefar'];n,a,b=LOD.tier(tf,4,500.,lambda q:[('',q[0].mat,q[0].flags,[(m.V,m.T) for m in q])],'treeblock');o+=n+LOD.keep([m for m in s if m not in tf]);print('far trees: cells',a,'blocks',b)
+    return o
+S_=lambda s:struct.pack('<i',len(s.encode()))+s.encode();n0=len(N);N+=lods();print('visible meshes with a distance setting: in',len(VIS),'out',len(N)-n0)
 # unseen solid shapes
 road=pickle.load(open('data/shapes.pkl','rb'))['road'];S=lambda s:struct.pack('<i',len(s.encode()))+s.encode();cells={}
 def wall(pts,y0,y1,closed=True):

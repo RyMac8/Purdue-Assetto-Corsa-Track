@@ -43,6 +43,23 @@ if __name__=='__main__':
     o=np.zeros(H_*W_,'f4');Z=F.reshape(-1,F.shape[-1])
     for a in range(0,len(o),500_000): o[a:a+500_000]=g.p(Z[a:a+500_000])
     np.savez_compressed('data/pave.npz',p=(o.reshape(H_,W_)*255).astype('u1'),road=road)
+def dead_grass(P):
+    """The 2023 photo was taken in early spring and Stadium Avenue was a building site in the 2018 scan, so the model took brown winter grass on campus west for paving. Grass is clearly warmer in colour (red over blue .15-.18) than concrete, asphalt or stone (below .10).
+    Only places the map does not know as street, lot, lane or path can turn into lawn."""
+    import ground as GR
+    from scipy.ndimage import label
+    F=np.load('data/feat.npy',mmap_mode='r');c=int((-1430-X0)/Q)                # west of the older campus part only
+    if c<=0: return P
+    S=GR.shapes();s=np.s_[:,:c];rd=np.load('data/pave.npz')['road'][s];known=EDT(~(ras(S['park'],S['svc'])|ras([],[(g,w+.6) for g,w in S['path']]))[s])*Q<.8;known|=EDT(~rd)*Q<1.6;A=P[s].copy();w=np.asarray(F[...,6][s]);q=(A>.5)&~known;av=lambda z:GF(np.where(q,z,0),4)/np.maximum(GF(q.astype('f4'),4),1e-3);brown=av(w);L=np.asarray(F[...,3][s]);sd=np.asarray(F[...,9][s]);light,rough=av(L),av(sd)
+    from lanes import CIRCLES
+    for x,y,r in CIRCLES:                                                        # the concrete ring round a centre island stays
+        yy,xx=np.ogrid[:A.shape[0],:A.shape[1]];known|=(X0+(xx+.5)*Q-x)**2+(Y0+(yy+.5)*Q-y)**2<(r+1)**2
+    q&=~known
+    off=q&(brown>.115)&(light<146)&(rough<15);l,n=label(q&~off);z=np.maximum(np.bincount(l.ravel()),1);me=lambda v:np.bincount(l.ravel(),v.ravel())/z;mw,ml,ms=me(w),me(L),me(sd)
+    off|=(l>0)&(((mw[l]>.085)&(ml[l]<140)&(ms[l]<16)&(z[l]*Q*Q<400))|(z[l]*Q*Q<25))
+    cn=np.load('data/canopy.npz')['top'][s].astype('f4');gr=np.load('data/terrain.npz')['ground'];gr=np.repeat(np.repeat(gr,2,0),2,1)[s];tree=GF((np.nan_to_num(cn-gr)>3).astype('f4'),5)          # what lies under trees can't be seen on the photo: small leftover pieces there are lawn, not paving
+    l,n=label(q&~off);z=np.maximum(np.bincount(l.ravel()),1);sh=np.bincount(l.ravel(),tree.ravel())/z;off|=(l>0)&(sh[l]>.38)&(z[l]*Q*Q<500)
+    A[off]*=.3;o=P.copy();o[s]=A;dead_grass.off=off;return o
 _P=None
 def paved():
     """the grid with the hand-drawn paved places added and water taken out"""
@@ -54,9 +71,15 @@ def paved():
         for g,_ in RV.water(): _P[ras(polys(g))]=0
         from scipy.ndimage import label                                # specks of 'pavement' in back yards (roofs, sheds, bare soil) are lawn
         l,n=label(GF(_P,.8)>.5);z=np.bincount(l.ravel());rd=np.load('data/pave.npz')['road'];nr=np.zeros(n+1,bool);nr[np.unique(l[EDT(~rd)*Q<7])]=1;_P=np.where((l>0)&(z[l]*Q*Q<45)&~nr[l],_P*.3,_P)
+        _P=dead_grass(_P)
         import ground as GR;from scipy.ndimage import binary_opening as BO   # parked cars and their shadows are not lawn: inside lots only real islands stay green
         S=GR.shapes();pk=ras(S['park']);yy,xx=np.mgrid[-5:6,-5:6];F=np.load('data/feat.npy',mmap_mode='r');isl=BO((_P<.5)&(np.asarray(F[...,0])>1.18)&(np.asarray(F[...,2])>.25),xx*xx+yy*yy<=6);isl=GF(isl.astype('f4'),1.5)>.3;_P=np.where(pk&~isl,np.maximum(_P,.9),_P);_P=np.maximum(_P,ras([],S['svc'])*.9)
         l,n=label(_P<.5);z=np.bincount(l.ravel());_P=np.where((l>0)&(z[l]*Q*Q<30),.8,_P)
+        if os.path.exists('scripts/outline.json'):                       # slivers of old street left behind a curb that moved inward are lawn; real sidewalks are wider or on the map
+            o=[[np.array(r) for r in q] for q in json.load(open('scripts/outline.json'))];rd=ras([q[0] for q in o])
+            for q in o: rd&=~ras(q[1:])
+            near=(EDT(~rd)*Q<3.)&~ras([],[(LOOP,30.)]);A=(_P>.5)&~rd;keep=BO(A,np.ones((4,4)))|ras([],[(g,w+.8) for g,w in S['path']+S['svc']])|ras(PAVED);thin=A&near&~keep
+            _P=np.where(thin,_P*.3,_P);paved.thin=thin
     return _P
 def at(x,y,s=0.):
     from scipy.ndimage import map_coordinates
