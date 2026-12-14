@@ -51,7 +51,7 @@ def G_(x,y):
 # ---- model trees, 1 m tall and 1 m crown radius, stretched to size
 CEN=[]
 def quad(c,u,v,n,cell):
-    a,b=cell;x0,x1,y0,y1=a/4+.004,(a+1)/4-.004,b/2+.006,(b+1)/2-.006;V=np.array([c-u-v,c+u-v,c+u+v,c-u+v]);CEN.append(np.tile(c,(4,1)));return V,np.tile(n,(4,1)),np.array([[x0,y1],[x1,y1],[x1,y0],[x0,y0]]),np.array([[0,1,2],[0,2,3],[0,2,1],[0,3,2]])
+    a,b=cell;x0,x1,y0,y1=a/4+.002,(a+1)/4-.002,b/2+.004,(b+1)/2-.004;V=np.array([c-u-v,c+u-v,c+u+v,c-u+v]);CEN.append(np.tile(c,(4,1)));return V,np.tile(n,(4,1)),np.array([[x0,y1],[x1,y1],[x1,y0],[x0,y0]]),np.array([[0,1,2],[0,2,3],[0,2,1],[0,3,2]])
 def cat(L):
     o=0;a=[[],[],[],[]]
     for V,N,U,F in L: a[0].append(V);a[1].append(N);a[2].append(U);a[3].append(F+o);o+=len(V)
@@ -62,14 +62,15 @@ def tube(p0,p1,r0,r1,k=6):
     F=np.array(F);f=np.cross(V[F[0][1]]-V[F[0][0]],V[F[0][2]]-V[F[0][0]])
     if f@D[0]<0: F=F[:,::-1]
     return V,np.vstack([D,D]),np.column_stack([np.tile(np.linspace(0,1,k+1),2),np.r_[np.zeros(k+1),np.full(k+1,np.linalg.norm(p1-p0)*8)]]),F
-def decid(seed,kind,low=.22,cards=26):
+def decid(seed,kind,low=.22,cards=38):
     """trunk with limbs (h units) and leaf cards spread over an egg-shaped crown"""
     r=np.random.default_rng(seed);W=[];L=[];cy=(1+low)/2;ry=(1-low)/2;asp=.34
-    top_=np.array([r.normal()*.02,.62,r.normal()*.02]);W.append(tube(np.array([0,-.03,0.]),np.array([top_[0]*.5,.34,top_[2]*.5]),.019,.014));W.append(tube(np.array([top_[0]*.5,.34,top_[2]*.5]),top_,.014,.006,5))
-    for i in range(5): a=i*2.4+r.uniform(0,.6);y=.26+.07*i;W.append(tube(np.array([0,y,0.]),np.array([np.cos(a)*.17,y+.20+.05*r.random(),np.sin(a)*.17]),.009,.003,4))
+    top_=np.array([r.normal()*.02,.62,r.normal()*.02]);k1=np.array([r.normal()*.006,.14,r.normal()*.006]);k2=np.array([top_[0]*.5,.34,top_[2]*.5]);W.append(tube(np.array([0,-.03,0.]),np.array([0,.012,0.]),.034,.0225,8));W.append(tube(np.array([0,.012,0.]),k1,.0225,.0175,7));W.append(tube(k1,k2,.0175,.0135,6));W.append(tube(k2,top_,.0135,.005,5))
+    for i in range(7):
+        a=i*2.4+r.uniform(0,.6);y=.22+.055*i;f=np.interp(y,[0,.14,.34,.62],[0,0,.5,1.]);b0=np.array([top_[0]*f,y,top_[2]*f]);ln=r.uniform(.13,.19)*(1-.04*i);b1=b0+[np.cos(a)*ln*.5,.06+.03*r.random(),np.sin(a)*ln*.5];a2=a+r.normal()*.35;b2=b1+[np.cos(a2)*ln*.62,.10+.05*r.random(),np.sin(a2)*ln*.62];W.append(tube(b0,b1,.0085,.0055,4));W.append(tube(b1,b2,.0055,.0016,3));a3=a+r.choice([-1,1])*.8;W.append(tube(b1,b1+[np.cos(a3)*ln*.5,.07,np.sin(a3)*ln*.5],.004,.0012,3))
     for i in range(cards):
         z=1-2*(i+.5)/cards;a=i*2.39996+r.uniform(-.25,.25);q=np.array([np.cos(a)*np.sqrt(1-z*z),z,np.sin(a)*np.sqrt(1-z*z)]);f=r.uniform(.52,.80);c=np.array([q[0]*f*asp,cy+q[1]*f*ry,q[2]*f*asp]);nrm=(q if i%5<2 else np.cross(q,[0,1,0])/(np.linalg.norm(np.cross(q,[0,1,0]))+1e-6)*(1 if i%2 else -1))+r.normal(size=3)*.38;nrm/=np.linalg.norm(nrm)   # over half the cards stand side-on, so the crown's outline shows leaves and not card edges
-        u=np.cross(nrm,[0,1,0]);u=u/np.linalg.norm(u) if np.linalg.norm(u)>.1 else np.array([1.,0,0]);v=np.cross(u,nrm);v=v if v[1]>0 else -v;s=.155*r.uniform(.85,1.2);L.append(quad(c,u*s,v*s*1.0,(q*.6+[0,.8,0])/np.linalg.norm(q*.6+[0,.8,0]),(kind,0 if z+r.normal()*.28>-.12 else 1)))
+        u=np.cross(nrm,[0,1,0]);u=u/np.linalg.norm(u) if np.linalg.norm(u)>.1 else np.array([1.,0,0]);v=np.cross(u,nrm);v=v if v[1]>0 else -v;s=(.155 if cards<50 else .135)*r.uniform(.85,1.2);L.append(quad(c,u*s,v*s*1.0,(q*.6+[0,.8,0])/np.linalg.norm(q*.6+[0,.8,0]),(kind,0 if z+r.normal()*.28>-.12 else 1)))
     q=np.vstack(CEN[-cards:]);return cat(W),cat(L)+[q],asp
 def conif(seed):
     r=np.random.default_rng(seed);W=[tube(np.array([0,-.03,0.]),np.array([0,.93,0.]),.014,.002,5)];L=[];asp=.2
@@ -79,15 +80,15 @@ def conif(seed):
             a=2*np.pi*i/m+k*.9+r.normal()*.12;d=np.array([np.cos(a),-.42+.5*y,np.sin(a)]);d/=np.linalg.norm(d);s=np.cross(d,[0,1,0]);s/=np.linalg.norm(s);c=np.array([0,y,0])+d*R_*.52;nn=np.cross(s,d);nn=nn if nn[1]>0 else -nn;L.append(quad(c,d*R_*.56,s*R_*.62,nn*.5+[0,.6,0],(3,0 if k%2==0 else 1)))
     a=0.
     L.append(quad(np.array([0,.94,0]),np.array([0,.075,0]),np.array([.03,0,0]),np.array([0,1.,0]),(3,0)));return cat(W),cat(L)+[None],asp
-VAR=[decid(1,0),decid(2,1,.2),decid(3,2,.16),decid(4,0,.2,44),decid(5,1,.24,44),conif(6),conif(7)]
-K=KN5();lv=TT.leaves();K.texture('leaves.dds',dds(lv));K.texture('bark.dds',dds(TT.bark()));ML=K.material('leaves','leaves.dds',shader='ksTree',at=1,ksAmbient=.40,ksDiffuse=.22,ksAlphaRef=.45);MB=K.material('bark','bark.dds',ksAmbient=.36,ksDiffuse=.34)
+VAR=[decid(1,0),decid(2,1,.2),decid(3,2,.16),decid(4,0,.2,64),decid(5,1,.24,64),conif(6),conif(7)]
+K=KN5();lv=TT.real_leaves();bk=dds(TT.real_bark());K.texture('leaves.dds',dds(lv));K.texture('bark.dds',bk);ML=K.material('leaves','leaves.dds',shader='ksTree',at=1,ksAmbient=.40,ksDiffuse=.22,ksAlphaRef=.45);MB=K.material('bark','bark.dds',ksAmbient=.36,ksDiffuse=.34)
 # far-away versions: a picture of each model on two crossed cards
 IM=Image=None
 from PIL import Image
-sheet=Image.new('RGBA',(1024,1024),(60,80,40,0));os.makedirs('build/tmp',exist_ok=True);dims=[]
+sheet=Image.new('RGBA',(2048,2048),(60,80,40,0));os.makedirs('build/tmp',exist_ok=True);dims=[]
 for i,(w,l,asp) in enumerate(VAR):
-    q=KN5();q.texture('leaves.dds',dds(lv));q.texture('bark.dds',dds(TT.bark()));a=q.material('leaves','leaves.dds',shader='ksTree',at=1,ksAlphaRef=.45);b=q.material('bark','bark.dds');H_=10.
-    q.mesh('w',w[0]*H_,w[1],w[2],w[3],b);q.mesh('l',l[0]*H_,l[1],l[2],l[3],a);q.save('build/tmp/t.kn5');W_=max(np.abs(l[0][:,0]).max(),np.abs(l[0][:,2]).max())*2.04*H_;yt=l[0][:,1].max()*H_*1.01;sheet.paste(impostor('build/tmp/t.kn5',W_,yt),(i%4*256,i//4*512));dims.append((W_/H_/2,yt/H_))
+    q=KN5();q.texture('leaves.dds',dds(lv));q.texture('bark.dds',bk);a=q.material('leaves','leaves.dds',shader='ksTree',at=1,ksAlphaRef=.45);b=q.material('bark','bark.dds');H_=10.
+    q.mesh('w',w[0]*H_,w[1],w[2],w[3],b);q.mesh('l',l[0]*H_,l[1],l[2],l[3],a);q.save('build/tmp/t.kn5');W_=max(np.abs(l[0][:,0]).max(),np.abs(l[0][:,2]).max())*2.04*H_;yt=l[0][:,1].max()*H_*1.01;sheet.paste(impostor('build/tmp/t.kn5',W_,yt,512,1024),(i%4*512,i//4*1024));dims.append((W_/H_/2,yt/H_))
 K.texture('far.dds',dds(sheet));MF=K.material('far_trees','far.dds',shader='ksTree',at=1,ksAmbient=.40,ksDiffuse=.22,ksAlphaRef=.4);sheet.save('data/far.png')
 near,wood,far=Batch(100.),Batch(100.),Batch(100.);col=[]
 import clearway as CW
@@ -112,5 +113,5 @@ for k in range(60000):
     for q in(0,np.pi/2):
         d=np.array([np.cos(a+q),0,np.sin(a+q)]);V=np.array([o-d*hw,o+d*hw,o+d*hw+[0,yt,0],o-d*hw+[0,yt,0]]);bank.add(MF,V,np.tile([0,1.,0],(4,1)),[[u0+.002,v0+.498],[u0+.248,v0+.498],[u0+.248,v0+.002],[u0+.002,v0+.002]],[[0,1,2],[0,2,3],[0,2,1],[0,3,2]],at=o)
 bank.write(K,'bank',shadow=False);print('trees on the far bank',nb)
-a=near.write(K,'tree',near=0.,far=230.);b=wood.write(K,'trunk',near=0.,far=230.);c_=far.write(K,'treefar',near=230.,far=0.,shadow=False);K.save(f'{OUT}/trees.kn5','trees');print('trees.kn5',os.path.getsize(f'{OUT}/trees.kn5')>>20,'MB | triangles: near leaves',a,'trunks',b,'far',c_,'| meshes',len(K.nodes));pickle.dump(np.array(col),open('data/trunks.pkl','wb'))
-CW.keep('trees',[(hnear,'tree',dict(near=0.,far=230.)),(hwood,'trunk',dict(near=0.,far=230.)),(hfar,'treefar',dict(near=230.,far=0.,shadow=False))],{i:(m[0],m[1][0],dict(shader=m[2],at=m[4],**m[6])) for i,m in enumerate(K.mat)},hcol)
+LOD=170.;a=near.write(K,'tree',near=0.,far=LOD);b=wood.write(K,'trunk',near=0.,far=LOD);c_=far.write(K,'treefar',near=LOD,far=0.,shadow=False);K.save(f'{OUT}/trees.kn5','trees');print('trees.kn5',os.path.getsize(f'{OUT}/trees.kn5')>>20,'MB | triangles: near leaves',a,'trunks',b,'far',c_,'| meshes',len(K.nodes));pickle.dump(np.array(col),open('data/trunks.pkl','wb'))
+CW.keep('trees',[(hnear,'tree',dict(near=0.,far=LOD)),(hwood,'trunk',dict(near=0.,far=LOD)),(hfar,'treefar',dict(near=LOD,far=0.,shadow=False))],{i:(m[0],m[1][0],dict(shader=m[2],at=m[4],**m[6])) for i,m in enumerate(K.mat)},hcol)

@@ -26,7 +26,7 @@ Read this first after any interruption, then carry on with "Next". No home addre
   - Tested: flood test from the racing line (no opening wider than 0.5 m anywhere), shortcut search over all paved ground (shortest way through the three timing lines = the lap itself, 100 % in the right direction), solid faces all the right way round, racing line clear of walls by 2.1 m and curbs by 1.27 m, both menu entries have their files.
   - Not tested: driven in the game.
 
-- **Batch 1 installed (14 Dec, 01:55): gravel, asphalt, Wiggins ramp, road wear.** New texture stage `scripts/skin.py` (meshes untouched, textures only) and new see-through road layer `scripts/08b_decals.py`.
+- **Batch 1 installed (14 Dec, 01:25): gravel, asphalt, Wiggins ramp, road wear.** New texture stage `scripts/skin.py` (meshes untouched, textures only) and new see-through road layer `scripts/08b_decals.py`.
   - Streets are dark asphalt with wheel tracks, oil strip, lane seams, patches, trench cuts and a concrete gutter; lots and alleys are older, greyer asphalt; gravel pads (826, 7 ha) are light crushed limestone with a stone texture; sidewalks and paths are concrete.
   - Wiggins ramp: grey cast-concrete walls with form joints, dark asphalt road between them.
   - 2200 cracks and tar seals, 325 manholes, 809 drains, 946 parking stall lines, tyre marks, oil spots. Positions are invented (typical spacing), not surveyed.
@@ -51,4 +51,4 @@ Read this first after any interruption, then carry on with "Next". No home addre
 |---|---|---|---|
 | 13 Dec | divider between the two directions | 298 MB | backup/track_before_divider |
 | 14 Dec 00:58 | walled lap | 304 MB | backup/track_before_walls |
-| 14 Dec 01:55 | batch 1: ground, streets, ramp, road wear | 621 MB | backup/track_before_skin1 |
+| 14 Dec 01:25 | batch 1: ground, streets, ramp, road wear | 621 MB | backup/track_before_skin1 |

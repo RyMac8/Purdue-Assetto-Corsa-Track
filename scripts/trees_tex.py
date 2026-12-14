@@ -44,3 +44,16 @@ def bark(n=256,seed=2):
     r=np.random.default_rng(seed);a=G(r.normal(size=(n,n)),(14,1.3),mode='wrap');a/=a.std();b=G(r.normal(size=(n,n)),(3,.7),mode='wrap');b/=b.std();return Image.fromarray(np.clip(np.array([104,92,78.])*(1+.2*a+.12*b)[...,None],0,255).astype('uint8'))
 if __name__=='__main__':
     L=leaves();B=Image.new('RGBA',L.size,(150,180,215,255));B.alpha_composite(L);B.convert('RGB').resize((1400,700)).save('data/leaves.jpg')
+
+# ---- photo versions: bough pictures rendered in Blender from CC0 leaf photos (blender_leaves.py) and CC0 bark (ambientCG Bark014)
+def real_leaves(n=1024):
+    """4 x 2 boughs; every cell gets the average colour of summer foliage in this town, darker boughs below"""
+    S=Image.new('RGBA',(4*n,2*n),(60,80,40,0));aim={(0,0):(92,113,52),(1,0):(98,122,50),(2,0):(112,126,62),(3,0):(52,78,50),(0,1):(54,70,34),(1,1):(57,76,32),(2,1):(66,80,38),(3,1):(34,54,36)}
+    for (c,r),t in aim.items():
+        a=np.asarray(Image.open(f'data/leafcells/{c}_{r}.png').convert('RGBA').resize((n,n),Image.LANCZOS)).astype('f4');w=a[...,3:]/255.;m=(a[...,:3]*w).sum((0,1))/w.sum();v=a[...,:3]*(np.array(t)/m)
+        from scipy.ndimage import distance_transform_edt as E
+        j=E(a[...,3]<60,return_distances=False,return_indices=True);v=v[j[0],j[1]];S.paste(Image.fromarray(np.dstack([v,a[...,3]]).clip(0,255).astype('u1'),'RGBA'),(c*n,r*n))
+    return S
+def real_bark(n=1024):
+    a=np.asarray(Image.open('data/cc0/Bark014/Bark014_2K-JPG_Color.jpg').convert('RGB').resize((n,n),Image.LANCZOS)).astype('f4');L=a.mean(2);from scipy.ndimage import gaussian_filter as G
+    f=a/np.dstack([G(L,n*.12,mode='wrap')]*3);f/=f.mean((0,1));return Image.fromarray((np.array([104,92,78],'f4')*(1+(f-1)*1.1)).clip(0,255).astype('u1'))

@@ -103,7 +103,8 @@ def ground(x,y):
     conc=WALK*(1+.04*m+.04*e2)[...,None]
     o=lot*(1-gr[...,None])+gravel*gr[...,None];o=o*(1-w_[...,None])+conc*w_[...,None];o=o*(1-g[...,None])+lawn*g[...,None]
     b=raster(near(c['bt'],c['bld'],x,y),x,y,1024);ao=1-.42*np.exp(-EDT(~b)/k/.9)-.10*np.exp(-EDT(~b)/k/3.5);ao*=1-.17*GF(np.asarray(sh)/255.,5);o*=up(ao.astype('f4'))[...,None]
-    q=lambda a:np.asarray(img(a*255).resize((1024,1024),Image.BOX));M=np.dstack([q(g),q((1-g)*(1-gr)),q((1-g)*gr)]);return img(o),Image.fromarray(M)
+    q=lambda a:np.asarray(img(a*255).resize((1024,1024),Image.BOX));M=np.dstack([q(g),q((1-g)*(1-gr)),q((1-g)*gr)]);return img(o*GB+DITH(x,y)),Image.fromarray(M)
+GB=1.3
 RB=1.6                                                                      # street pictures are stored brighter (and shown darker): small files round dark greys to pink and green
 DITH=lambda x,y:(np.random.default_rng(int(x*7+y*13)%2**32).random((TX,TX,1))-.5).astype('f4')*3
 def street(x,y):
@@ -170,7 +171,7 @@ def do_ground():
     k.tex['d_grass.dds']=detail('Grass004',.95,.07,.5);k.tex['d_pave.dds']=detail('Asphalt031',1.25,.06,.5);k.tex['d_gravel.dds']=detail('Gravel041',1.35,.08,.3);k.tex['d_crack.dds']=detail('Asphalt026A',1.15,.06,.3);k.tex['d_none.dds']=dds(Image.new('RGB',(16,16)))
     for kind,i,j in J:
         n=f'{kind}_{i}_{j}'
-        if kind=='ground': k.set(n,[n+'.dds','m_'+n+'.dds','d_grass.dds','d_pave.dds','d_gravel.dds','d_none.dds'],multR=.62,multG=.42,multB=.8,**ML)
+        if kind=='ground': k.set(n,[n+'.dds','m_'+n+'.dds','d_grass.dds','d_pave.dds','d_gravel.dds','d_none.dds'],multR=.62,multG=.42,multB=.8,**{**ML,'magicMult':2.4/GB})
         else: k.set(n,[n+'.dds','m_'+n+'.dds','d_crack.dds','d_pave.dds','d_none.dds','d_none.dds'],multR=.21,multG=.45,multB=0.,ksSpecular=.06,ksSpecularEXP=18.,**{**ML,'magicMult':2.4/RB})
     k.tex['concrete.dds']=wallconcrete();k.set('concrete','concrete.dds',ksAmbient=.42,ksDiffuse=.40)
     k.tex['asphalt.dds']=dds(img(np.array([88,88,90],'f4')*neutral(cc('Asphalt031'),1.2,.08,.5)));k.set('asphalt','asphalt.dds',ksAmbient=.42,ksDiffuse=.40,ksSpecular=.06)
@@ -180,6 +181,48 @@ def do_streets():
     k.set('sidewalk',['walk.dds','m_one.dds','d_conc.dds','d_none.dds','d_none.dds','d_none.dds'],multR=.13,multG=0.,multB=0.,**{**ML,'magicMult':2.0})
     k.tex['curb.dds']=slab((166,162,151),512,False);k.tex['curb_y.dds']=dds(img(np.array([203,158,40],'f4')*neutral(cc('Concrete034',n=512),.9,.2,.2)*(1-.10*np.clip(noise((512,512),3.,3)-1.2,0,1))[...,None]));k.tex['wall.dds']=wallconcrete()
     k.tex['white.dds']=paintmark((222,222,214),seed=1);k.tex['yellow.dds']=paintmark((214,163,38),seed=7);k.prune();k.save(f'{OUT}/streets.kn5')
+
+# ---- buildings
+def shade(h,k=1.): """light from above on a height field in 0-1""";d=np.roll(h,1,0)-np.roll(h,-1,0);return 1-np.clip(d*k,-.35,.5)
+def siding2(c,n=1024,laps=16):
+    """clapboards, 12.5 cm showing, 2 m square: each board catches light on its face and drops a thin shadow"""
+    y=(np.arange(n)/n*laps);f=y%1;i=y.astype(int);r=np.random.default_rng(int(sum(c)));b=1+.030*r.normal(size=laps)[i];p=.955+.075*f;p=np.where(f<.10,.60+.30*(f/.10),p);p=np.where(f>.955,1.06,p);g=neutral(cc('WoodSiding009',n=n),.30,.05,.12).mean(2);v=np.outer(b*p,np.ones(n))*g
+    for j in range(laps):
+        for q in r.uniform(0,n,1 if r.random()<.6 else 0): a=int(j*n/laps);z=int((j+1)*n/laps);v[a:z,int(q):int(q)+3]*=.80                                        # butt joints
+    s=GF(r.normal(size=(n,n)).astype('f4'),(70,5),mode='wrap');s/=s.std();v*=1-.022*np.clip(s,0,3)+.018*noise((n,n),90.,3);return dds(img(np.array(c,'f4')*v[...,None]))
+def brick2(c,mortar,n=1024,rows=24,cols=8,spread=.13,hue=.05,seed=1):
+    """running bond, 24 courses in 1.63 m; every brick its own tone, rough face from a real brick photo"""
+    r=np.random.default_rng(seed);y=np.arange(n)/n*rows;i=y.astype(int);fy=y%1;x=np.arange(n)/n*cols;o=np.zeros((n,n,3),'f4');t=r.normal(size=(rows,cols));h=r.normal(size=(rows,cols));d=r.random((rows,cols));grain=neutral(cc('Concrete034',n=n),1.6,.03,.0).mean(2);edge=noise((n,n),2.,seed+3)*.012
+    for k in range(rows):
+        m=i==k;xx=x+(.5 if k%2 else 0);j=xx.astype(int)%cols;fx=xx%1;T=1+spread*np.clip(t[k][j],-2,2);T=np.where(d[k][j]<.07,T*.68,T);col=np.array(c,'f4')[None]*T[:,None]*np.stack([1+hue*h[k][j],np.ones(n),1-hue*h[k][j]],1);F=fy[m][:,None];E=edge[m];mw=.085;ins=(np.minimum(fx,1-fx)[None]*2.55+E>mw*.62)&(np.minimum(F,1-F)+E>mw);lit=np.where(F>1-mw-.10,.84,np.where(F<mw+.10,1.07,1.));mo=np.array(mortar,'f4')*(np.where(F<mw,.74,1.))[...,None];o[m]=np.where(ins[...,None],col[None]*lit[...,None],mo*np.ones((1,n,1)))
+    s=noise((n,n),80.,seed+9);return dds(img(o*grain[...,None]*(1+.035*s)[...,None]*(1+.03*noise((n,n),1.,seed+5))[...,None]))
+def shingle2(c,n=1024,rows=28,seed=2):
+    """laminated asphalt shingles, 14 cm showing, 4 m square"""
+    r=np.random.default_rng(seed+int(sum(c)));v=np.ones((n,n),'f4');y=np.arange(n)/n*rows;i=y.astype(int);fy=y%1
+    for k in range(rows):
+        m=i==k;e=np.sort(r.choice(np.arange(0,n,6),34,replace=False));a=np.searchsorted(e,np.arange(n))%34;T=(1+.115*r.normal(size=34))[a];up_=(r.random(34)<.5)[a];F=fy[m][:,None];L=np.where(F<.14,.66,1.)*np.where(F>.90,1.05,1.);thick=np.where(up_[None]&(F<.22),.72,1.);j=np.r_[0,np.abs(np.diff(a))>0];v[m]=T[None]*L*thick*(1-.22*j[None]*(up_[None]))
+    g=1+.085*noise((n,n),.8,seed+2)+.03*noise((n,n),55.,seed+3);s=GF(r.normal(size=(n,n)).astype('f4'),(120,9),mode='wrap');s/=s.std();return dds(img(np.array(c,'f4')*(v*g*(1-.045*np.clip(s,0,3)))[...,None]))
+def plain(c,k=.6,n=512,src='Concrete034',hp=.15): return dds(img(np.array(c,'f4')*neutral(cc(src,n=n),k,hp,.2)*(1+.02*noise((n,n),60.,4))[...,None]))
+def windows_atlas():
+    S=Image.new('RGB',(2048,2048))
+    for r in range(4):
+        for k in range(4):
+            a=np.asarray(Image.open(f'data/wincells/{r}_{k}.png').convert('RGB')).astype('f4');w={0:232,1:226,2:92,3:60}[k] if r<2 else 230 if r==2 or k==2 else 214 if k==1 else 66;ref=a[4:40,200:300] if r<3 else a[2:14,200:300];a*=min(w/max(ref.mean(),1),1.15);S.paste(img(a),(k*512,r*512))
+    return dds(S)
+def do_houses():
+    src=open('scripts/09_houses.py',encoding='utf8').read();ns={};exec('\n'.join(l for l in src.splitlines() if l.startswith(('SID=','BRK=','ROOF='))),ns);k=kn5edit.Kn5(f'{SRC}/houses.kn5');T=k.tex
+    for n,c in ns['SID'].items(): T[f'sid_{n}.dds']=siding2(c)
+    for q,(n,c) in enumerate(ns['BRK'].items()): T[f'brk_{n}.dds']=brick2(c,(176,168,154) if n!='dark' else (128,120,110),spread=.12 if n=='red' else .075,hue=.04 if n=='red' else .02,seed=q+1)
+    T['brk_light.dds']=brick2((186,178,164),(160,156,148),spread=.06,hue=.02,seed=9)
+    for n,c in ns['ROOF'].items(): T[f'roof_{n}.dds']=shingle2(c) if n!='white' else plain(c,1.2)
+    T['atlas.dds']=windows_atlas();T['stone.dds']=dds(img(np.array((190,182,164),'f4')*neutral(cc('Bricks008'),1.,.35,.5)));T['found.dds']=dds(img(np.array((150,146,138),'f4')*neutral(cc('Bricks066'),.9,.3,.2)));T['gravel.dds']=dds(img(np.array((150,145,134),'f4')*neutral(cc('Gravel041'),1.2,.1,.3)));T['wood.dds']=dds(img(np.array((134,118,98),'f4')*neutral(cc('WoodSiding011',n=512),1.2,.3,.4)))
+    for m in k.mat:
+        n=m['name']
+        if n.startswith('st_') or n in('panel','trim','trimdark'):
+            a=np.asarray(Image.open(io.BytesIO(T[n+'.dds'])).convert('RGB')).reshape(-1,3).mean(0);T[n+'.dds']=plain(a,.5 if n.startswith('st_') or n=='panel' else .2)
+    k.prune();k.save(f'{OUT}/houses.kn5');print('houses',os.path.getsize(f'{OUT}/houses.kn5')>>20,'MB')
+def do_trees():
+    import shutil;shutil.copy(f'{SRC}/trees.kn5',OUT)
 if __name__=='__main__':
     os.makedirs(OUT,exist_ok=True);A=sys.argv[1:] or ['ground','streets'];import shutil
     for f in('houses','trees','props'):

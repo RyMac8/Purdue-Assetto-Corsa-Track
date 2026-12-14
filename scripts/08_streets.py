@@ -111,7 +111,7 @@ for x in E:
         if g.geom_type!='LineString' or g.length<1.5: continue
         u,a,n=along(g,1.);hs=np.stack([S(a+n*q) for q in(-w,-w/2,0,w/2,w)]);
         if not np.isfinite(hs).all(): continue
-        h=GF(hs.max(0),2.5,mode='nearest');h=np.maximum(h,hs.max(0)-.03)+.025;h=np.where(h-hs.min(0)>.35,hs.mean(0)+.06,h);strip(WK,[g3(a+n*(w+.02),h-.10),g3(a+n*w,h),g3(a-n*w,h),g3(a-n*(w+.02),h-.10)],u/1.5*1.,[0,.02,1.,1.02]);L+=g.length
+        h=GF(hs.max(0),2.5,mode='nearest');h=np.maximum(h,hs.max(0)-.03)+.025;h=np.where(h-hs.min(0)>.35,hs.mean(0)+.06,h);strip(WK,[g3(a+n*(w+.02),h-.10),g3(a+n*w,h),g3(a-n*w,h),g3(a-n*(w+.02),h-.10)],u/1.5*1.,[-.07,0.,1.,1.07]);L+=g.length
 print('sidewalks and paths %.1f km'%(L/1000))
 # ---- paint
 wd={int(k):v for k,v in json.load(open('data/widths.json')).items()} if os.path.exists('data/widths.json') else {}
