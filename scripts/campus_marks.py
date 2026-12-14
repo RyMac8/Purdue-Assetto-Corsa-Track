@@ -96,3 +96,29 @@ def marks(face,FR,gz,col,E,top,photo):
     for p in getattr(H,'geoms',[H]):
         if p.area>60: e=np.array(p.exterior.coords);z=gz(e);col.append((e,float(z.min())-.3,float(z.max())+3.5))
     return dict(stadium_cells=n)
+WATER=(-1801.4,689.5)                                                      # Purdue water tower, Tower Drive
+def west(face,FR,gz,col,top):
+    """campus west: the white water tower on its ring of legs, measured from the laser scan, looks from 2021 street photos"""
+    c=np.array(WATER);i=lambda x,y:(int((y-Y0)/.5),int((x-X0)/.5));a,b=i(c[0]-18,c[1]-18);q=top[a:a+72,b:b+72];y=float(np.nanmin(gz([c+16*np.array([np.cos(t),np.sin(t)]) for t in np.linspace(0,6.28,16)])));hi=q-(y if np.nanmedian(q)<150 else y+Z0);m=hi>12
+    if m.sum()<200: print('water tower not found in the scan');return 0
+    r,cc=np.nonzero(m);c=np.array([X0+(b+cc.mean()+.5)*.5,Y0+(a+r.mean()+.5)*.5]);R=float(np.sqrt(m.sum()*.25/np.pi));H=float(np.nanpercentile(hi[m],98));n=40;A=np.linspace(0,2*np.pi,n+1);d=R*.92;bot=H-R*1.02
+    P=lambda r_,t,h:[c[0]+r_*np.cos(t),y+h,-(c[1]+r_*np.sin(t))]
+    pr=[(R*.22,bot-R*.10),(R*.62,bot),(R*.88,bot+R*.16),(R,bot+R*.40),(R,bot+R*.56),(R*.93,bot+R*.74),(R*.74,bot+R*.90),(R*.42,bot+R*1.0),(.01,H)]
+    for j in range(n):
+        u,v=A[j],A[j+1];mm=(u+v)/2
+        for (r0,h0),(r1,h1) in zip(pr[:-1],pr[1:]):
+            k=np.array([h1-h0,-(r1-r0)]);k=k/np.linalg.norm(k);nn=[np.cos(mm)*k[0],k[1],-np.sin(mm)*k[0]];face('st_white',[P(r0,u,h0),P(r0,v,h0),P(r1,v,h1),P(r1,u,h1)] if r1>.1 else [P(r0,u,h0),P(r0,v,h0),P(0,u,h1)],nn)
+        face('st_black',[P(R*1.004,u,bot+R*.40),P(R*1.004,v,bot+R*.40),P(R*1.004,v,bot+R*.435),P(R*1.004,u,bot+R*.435)],[np.cos(mm),0,-np.sin(mm)])                 # black line round the tank
+    for j in range(16):
+        u,v=2*np.pi*j/16,2*np.pi*(j+1)/16;mm=(u+v)/2;face('st_cream',[P(R*.22,u,-.4),P(R*.22,v,-.4),P(R*.22,v,bot),P(R*.22,u,bot)],[np.cos(mm),0,-np.sin(mm)])          # middle column
+    for j in range(8):
+        t=2*np.pi*(j+.5)/8;o=c+d*np.array([np.cos(t),np.sin(t)])
+        for k in range(8):
+            u,v=2*np.pi*k/8,2*np.pi*(k+1)/8;mm=(u+v)/2;f=lambda w,h:[o[0]+.55*np.cos(w),y+h,-(o[1]+.55*np.sin(w))];face('st_white',[f(u,-.5),f(v,-.5),f(v,bot+R*.30),f(u,bot+R*.30)],[np.cos(mm),0,-np.sin(mm)])
+        col.append((np.array([[o[0]+.6*np.cos(w),o[1]+.6*np.sin(w)] for w in np.linspace(0,2*np.pi,9)]),y-.4,y+4.))
+    for s_ in(0,np.pi):                                                          # a black block P on two sides
+        e=np.array([np.cos(s_-1.2),np.sin(s_-1.2)]);t=np.array([-e[1],e[0]]);w=R*.028
+        for x0_,x1_,y0_,y1_ in((-4,-1.5,-6,6),(-4,4,3.5,6),(1.5,4,-1,6),(-4,4,-1,1.2)):
+            for k in range(4):
+                g=lambda s,h:(lambda a_:P(R*1.01,np.arctan2(e[1],e[0])+a_,bot+R*.48+h*w))(s*w/R);xa,xb=x0_+(x1_-x0_)*k/4,x0_+(x1_-x0_)*(k+1)/4;face('st_black',[g(xa,y0_),g(xb,y0_),g(xb,y1_),g(xa,y1_)],[e[0],0,-e[1]])
+    col.append((np.array([[c[0]+R*.23*np.cos(w),c[1]+R*.23*np.sin(w)] for w in np.linspace(0,2*np.pi,13)]),y-.4,y+4.));return dict(center=c.round(1).tolist(),radius=round(R,1),height=round(H,1))

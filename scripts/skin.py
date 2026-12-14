@@ -89,7 +89,7 @@ def even(L,w,s):
 LAWN,LOT,GRAVEL,WALK,SOIL=[np.array(c,'f4') for c in((76,95,50),(99,99,98),(158,150,133),(176,171,160),(96,80,60))]
 def ground(x,y):
     """lawn, old asphalt lots and alleys, gravel pads, concrete walks, soil; light taken away under trees and beside buildings. Returns picture and layer mask"""
-    c=ctx();GR,PV=c['GR'],c['PV'];p,e,n=GR.photo(x,y,1024);L=p.mean(2);pv=grid(c['pv'],x,y);walk=np.maximum(GR.mask(x,y,'path',1024).astype('f4'),np.clip(GF(grid(np.asarray(c['cls'])==3,x,y),1.2)*2.4-.7,0,1).astype('f4'));sc=lambda a,s:up(GF(a,s))
+    c=ctx();GR,PV=c['GR'],c['PV'];p,e,n=GR.photo(x,y,1024);L=p.mean(2);pv=grid(c['pv'],x,y);walk=np.maximum(GR.mask(x,y,'path',1024).astype('f4'),np.clip(GF(grid(np.asarray(c['cls'])==3,x,y),1.2)*4.-1.5,0,1).astype('f4'));real=up(GF(GR.mask(x,y,'path',1024).astype('f4'),.5));sc=lambda a,s:up(GF(a,s))
     pave=np.maximum(np.clip((GF(pv,.8)-.40)/.2,0,1),GF(walk,.6)*.95)
     rd=raster([b for q in near(c['rt'],c['road'],x,y) for b in polys(q.buffer(2.2))],x,y,1024);gr=np.clip(GF(grid(np.asarray(c['cls'])==1,x,y),2.)*2.2-.6,0,1);fill=np.clip(GF(grid(np.asarray(c['cls'])==2,x,y),1.2)*3.-.3,0,1);pave=np.maximum(pave,fill)
     g,gr,w_=1-up(pave),up(gr),sc(walk,.5);e1,e2=world(x,y,.35,1),world(x,y,1.1,2);g=np.clip((g-.5+.13*e1+.1*e2)*3.2+.5,0,1);gr=np.clip((gr-.5+.16*e1)*3+.5,0,1)*(1-g);w_=w_*(1-g)
@@ -103,12 +103,17 @@ def ground(x,y):
     ok=(pave>.5)&~rd;t=even(L,ok,11.)/130.;det=np.clip(up(L-GF(L,4)),-14,10)*.5                                               # real stains and repairs from the photo, cars cut off
     lot=LOT*(t**.7*(1+.05*m2+.035*e2))[...,None]+det[...,None];stain=np.clip(world(x,y,.7,6)-1.5,0,1.2);lot*=(1-.22*stain)[...,None]
     gravel=GRAVEL*(1+.05*m+.07*m2+.05*e2)[...,None];gravel=gravel*(1-.35*np.clip(world(x,y,2.2,7)-.9,0,1)[...,None])+LAWN*.35*np.clip(world(x,y,2.2,7)-.9,0,1)[...,None]
-    conc=WALK*(1+.04*m+.04*e2)[...,None]
+    tt=(np.arange(TX)+.5)/PX;ex_,ny_=np.meshgrid(x+tt,y+CH-tt);u_=(ex_+.02*m)/3.;v_=(ny_+.02*m)/3.;jn=np.minimum(np.abs(u_-np.round(u_)),np.abs(v_-np.round(v_)))*3.;tone=1+.045*np.sin(np.floor(u_+.5)*12.9+np.floor(v_+.5)*78.2)
+    old=np.array((138,134,125),'f4')*((1+.05*m+.05*m2+.04*e2)*tone*(1-.35*np.clip(1.3-jn/.025,0,1))*(1-.2*stain)*t**.4)[...,None];real=real[...,None]      # plazas the map does not know: grey weathered slabs, no bright patches
+    conc=WALK*(1+.04*m+.04*e2)[...,None]*real+old*(1-real)
     from lotshapes import SHAPES
     from shapely.geometry import Polygon as PG
     if 'stad' not in c: w=next((z for z in GR.osm() if z['type']=='way' and z['id']==614516704),None);c['stad']=[('photo',ll([(a['lat'],a['lon']) for a in w['geometry']]))] if w else []
     pic_=None
-    for kind,pts in SHAPES+c['stad']:                                                                                                # places seen on the aerial photo and from the street: what they are paved or planted with
+    if 'med' not in c:                                                                                                     # medians of Northwestern Ave and Mitch Daniels Blvd: planting beds
+        import pickle;from shapely.ops import unary_union as UU;from shapely.geometry import LineString as LS
+        R_=pickle.load(open('data/shapes.pkl','rb'))['road'];M_=UU([LS(w['g']) for w in ways() if w.get('name') in('Northwestern Avenue','Mitch Daniels Boulevard') and len(w['g'])>1]);c['med']=[('mulch',list(PG(r).buffer(-.35).exterior.coords)) for z in getattr(R_,'geoms',[R_]) for r in z.interiors if PG(r).centroid.x<-430 and 50<PG(r).area<1000 and PG(r).length>35 and PG(r).area/PG(r).length<2.6 and PG(r).distance(M_)<9 and PG(r).buffer(-.35).geom_type=='Polygon']
+    for kind,pts in SHAPES+c['stad']+c['med']:                                                                                                # places seen on the aerial photo and from the street: what they are paved or planted with
         q=PG(pts)
         if q.bounds[2]<x or q.bounds[0]>x+CH or q.bounds[3]<y or q.bounds[1]>y+CH: continue
         b=GF(raster(polys(q),x,y).astype('f4'),1.2);g=g*(1-b)+(b if kind in('grass','mulch') else 0);gr=gr*(1-b);w_=w_*(1-b)
@@ -117,7 +122,7 @@ def ground(x,y):
             cl=np.array((133,129,120),'f4')*((1+.035*m+.05*e2)*tone*(1-.55*np.clip(1.3-jn/.03,0,1))*(1-.25*stain)*(t**.3))[...,None];lot=lot*(1-b[...,None])+cl*b[...,None]
         if kind=='photo': pic_=b[...,None]                                                                                 # Ross-Ade Stadium: the field and seats straight from the photo
         if kind=='pavers': cl=np.array((134,124,112),'f4')*(1+.05*m+.07*e1)[...,None];lot=lot*(1-b[...,None])+cl*b[...,None]
-        if kind=='mulch': lawn=lawn*(1-b[...,None])+np.array((84,62,46),'f4')*(1+.12*e1+.08*e2)[...,None]*b[...,None]
+        if kind=='mulch': lawn=lawn*(1-b[...,None])+np.array((66,56,46),'f4')*(1+.12*e1+.08*e2)[...,None]*b[...,None]
     o=lot*(1-gr[...,None])+gravel*gr[...,None];o=o*(1-w_[...,None])+conc*w_[...,None];o=o*(1-g[...,None])+lawn*g[...,None]
     if pic_ is not None: o=o*(1-pic_)+np.dstack([up(p[...,i].astype('f4')) for i in range(3)])*pic_
     bd=Image.new('L',(1024,1024));db=ImageDraw.Draw(bd)

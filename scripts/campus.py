@@ -39,10 +39,10 @@ LOOK={
 # names, aerial photo and memory of common views
 117396623:dict(mat='st_beige',bmat='st_taupe',bh=4.4,band='st_beige',cornice='st_beige',cyc=[('pier','st_beige',1.5),('bay','st_dark',1.5,1)],name='KRANNERT BUILDING'),            # concrete fins, narrow dark windows
 117396581:dict(mat='st_grey',bmat='st_dark',bh=4.2,band='st_grey',cornice='st_grey',cyc=[('bay','st_grey',6.,4),('pier','st_lightgrey',.35)],name='YOUNG HALL'),                       # glass curtain wall
-117396585:mid('brk_tan',name='HAWKINS HALL'),117396593:modern('st_lime',name='RAWLS HALL'),
+117396585:mid('brk_tan',name='HAWKINS HALL'),117396593:dict(mat='st_lime',bmat='st_lime',bh=5.2,band='st_lime',cornice='st_lime',fl=3,cyc=[('win','st_lime',4.,1.5,(3,1),'st_lime'),('win','st_lime',2.6,1.5,(3,1),'st_lime')],name='RAWLS HALL'),
 117146490:classic('brk_red',name='PURDUE MEMORIAL UNION'),117146483:classic('brk_red',name='UNION CLUB HOTEL'),117146484:classic('brk_red',name='STEWART CENTER'),117147178:classic('brk_red',3.1,1.8),75498146:classic('brk_red',3.6,1.9,(3,1),name='HOVDE HALL'),
 74151922:dict(mat='brk_dark',bmat=B4,bh=4.,base='wall',band=B4,cornice=B4,cyc=[('pier',B4,.7),('win','brk_dark',5.5,1.6,(0,1),B4),('win','brk_dark',5.5,1.6,(0,1),B4)],name='ELLIOTT HALL OF MUSIC'),
-117146481:modern('brk_brown',name='NEIL ARMSTRONG HALL'),301932787:modern('brk_brown',name='WANG HALL'),508846031:modern('brk_red',name='WILMETH ACTIVE LEARNING CENTER'),117146492:modern('brk_red'),
+117146481:modern('brk_brown',name='NEIL ARMSTRONG HALL'),301932787:dict(mat='brk_tan',bmat=B4,bh=4.6,band=B4,cornice=B4,fl=3,cyc=[('pier','brk_tan',1.1),('win','brk_tan',3.8,2.6,(3,1),B4),('win','brk_tan',3.8,2.6,(3,1),B4),('pier','brk_tan',1.1),('bay','st_grey',6.,4)],name='WANG HALL'),508846031:modern('brk_red',name='WILMETH ACTIVE LEARNING CENTER'),117146492:modern('brk_red'),
 117146480:mid('brk_red'),117146489:classic('brk_red'),158307862:classic('brk_red'),158307860:classic('brk_red'),74340895:classic('brk_red'),158307858:classic('brk_dark'),117146497:modern('brk_red'),117146495:modern('brk_brown'),
 117147176:mid('brk_tan',name='BEERING HALL'),117147177:dict(mat=B4,bmat='st_taupe',bh=5.,band=B4,cornice=B4,cyc=[('pier',B4,1.),('bay','st_dark',2.,1)]),117147170:mid('brk_dark'),117146487:mid('brk_dark'),
 158307997:garage(),111471105:garage('st_beige','st_beige'),283275025:garage('st_beige','brk_tan'),75498205:garage('st_beige','brk_red'),

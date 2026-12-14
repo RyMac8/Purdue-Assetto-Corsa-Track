@@ -55,11 +55,16 @@ Read this first after any interruption, then carry on with "Next". No home addre
   - Checks: bumps 0 on 46.9 km, walls in driving lines 0, things on the road 0, lap road holes 0, unread bytes 0, installed files identical to the build. Not tested in the game.
   - Guesses: campus building fronts not yet compared one by one with photos; top of the Bell Tower; campus sign positions; unmapped campus paving taken as concrete.
 
+- **Batch 6 installed (14 Dec, 10:05): campus building fronts.** 45 fronts written from street photos one by one, steep roofs with gables, book store awnings, iron fence on Northwestern and State.
+- **Batch 7 installed (14 Dec, 10:31): campus fixes.** Wang and Rawls Halls corrected, fenced and mulched medians on Northwestern, grey weathered paving instead of white patches.
+  - Drop check: it reported two long open edges by Ross-Ade Stadium (near -1386,856 and -1372,896). False alarm: the red and white barrier at the edge of the map stands along them, in `freeroam.kn5`, which the check did not read. It reads both files now, and `data/batch.sh` refuses to install while a high edge is open. `08c_ramp.py` builds a wall and railing on edges listed in `data/open_edges.json`; needed there once the map grows west and the barrier goes.
+  - Found: buildings stored in OpenStreetMap as a ring with courtyards were never read. Stanley Coulter Hall and Hansen Hall are missing on campus. Fixed in `ground.py` with the next area.
+
 ## In progress
-- Batch 6 (campus close-up), being built by `data/night8.sh` (log `data/night8.log`): 45 campus building fronts written from street photos one by one (`LOOK` in `scripts/campus.py`), steep roofs with gables (Cary Quad, fraternity houses), book store awnings, iron fence along Northwestern and State beside Physics, Wang, Rawls and Krannert (`08c_ramp.py`). When it says finished: look at `data/same2.jpg` and `data/v_camp_*.jpg`, then `bash data/batch.sh track_before_campus2`, commit.
+- Batch 8: campus west, the loop State St - McCormick Rd - Stadium Ave. Scan tiles 29901885 and 29901880, aerial strips `data/ortho/strips_ww`, switch script `data/to_west.py` (run 14 Dec, 10:50; earlier measurements kept in `backup/pre_west`), then 02, 02b, 03a, 07, 03, 03b, 03c, 03d, pave, 04 to 13.
 
 ## Next
-- Next connected area: Stadium Ave west to Martin Jischke / McCormick and Grant St north (new `X0`/border in `common.py`, then the steps used for campus: downloads, 02, 02b, 03x, 07, pave, 04 to 13). Keep full texture size.
+- After that: Grant St and Northwestern north to Cherry Lane.
 - Campus leftovers: planted median on Mitch Daniels Blvd, buildings no street photo shows (about 80) are still a local-style guess.
 - More houses along the main roads where photos exist.
 

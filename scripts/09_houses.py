@@ -438,7 +438,7 @@ for id,t_,g in BL:
     except Exception as x: err.append((id,type(x).__name__,str(x)[:80]))
 import campus_marks as CMK
 _p=GR.photo(-1400,660,2048,260.)[0];K.texture('stadium.dds',dds(Image.fromarray(np.clip(_p,0,255).astype('u1'))));MT['stadium']=K.material('stadium','stadium.dds',ksAmbient=.42,ksDiffuse=.40)
-print('landmarks',CMK.marks(face,FR,gz,col,E,top,photo_));print('campus buildings',len(CPLOG));pickle.dump(CPLOG,open('data/campus_log.pkl','wb'))
+print('landmarks',CMK.marks(face,FR,gz,col,E,top,photo_));X0<-2000 and print('water tower',CMK.west(face,FR,gz,col,top));print('campus buildings',len(CPLOG));pickle.dump(CPLOG,open('data/campus_log.pkl','wb'))
 # ---- key buildings: the parts that make them recognisable
 def slab(m,x0,x1,n0,n1,y0,y1,skip=''):
     for q,o,c in (([(x0,n1),(x1,n1)],(0,1),'n'),([(x0,n0),(x1,n0)],(0,-1),'s'),([(x1,n0),(x1,n1)],(1,0),'e'),([(x0,n0),(x0,n1)],(-1,0),'w')):
