@@ -282,6 +282,10 @@ Owner's prompt 2 (15 Dec): CSP and the free Sol weather pack, as extras only; th
     - TESTED (owner): car colour comes from strong reflections on the paint, "growing on me", left as it is. Average frame rate about 10 higher than the first drive, but the 1% lows are lower: "a little less smoothness than before".
     - Windows: only some are off. The photo-traced shop windows (brick building with balconies) look right. The boathouse ground-floor windows look wrong: the white bars and cross bar are almost gone, only bits of the opening light's frame show. The model itself is right (preview render shows every bar, glass sits behind them), so in the game the thin frame pieces (5 cm, about 2 pixels in the building's picture) fade into the dark glass: either the picture's smaller mip levels or CSP's TAA. Not yet known which; a drive past it with CSP off would tell.
     - CSP log: one cache file fails to save at every start ("[KN5MMF_BS] Failed to move updated cache file"); the game runs without a frame cap and without vsync. Possible causes of the uneven frame times; nothing changed yet.
+- **Third drive, 15 Dec about 16:55, CSP switched off** (`dwrite.dll` renamed to `dwrite.dll.off` in the game folder, game closed at the time; the owner asked for it):
+    - TESTED (owner): plain AC works; boathouse windows "already look better"; "running much smoother too, average 130 frames" (against about 60-70 with CSP). Owner: "I think this is the way to go."
+    - So CSP smeared the thin window bars (most likely its TAA) and costs about half the frame rate on this laptop. TAA set off in the preset (`extra_fx.ini`), untested, in case CSP is switched on again.
+    - CSP and Sol stay installed but inactive; the track's `extension/ext_config.ini` is ignored without CSP. To switch CSP on again: rename `dwrite.dll.off` back to `dwrite.dll` with the game closed.
 - **Not tested in the game:** all of it, including whether CSP loads the track config, the frame rate with CSP and Sol at 3440x1440, plain AC with CSP switched off, and the raised paint and decals.
 
 ## Next

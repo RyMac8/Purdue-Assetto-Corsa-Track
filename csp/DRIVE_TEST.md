@@ -58,3 +58,7 @@ If it is under 60: in `Documents/Assetto Corsa/cfg/extension/`, first `extra_fx.
 - The frame rate with CSP at 3440x1440.
 - Sol 2.2.9 as the weather style, with the `__Sol` filter, and how it looks on this track.
 - Traffic signal lights: not done (needs a timed light script).
+
+## Third drive, 15 Dec (owner, CSP off)
+- Plain AC: boathouse windows look better, much smoother, average about 130 fps. Owner prefers this for now.
+- CSP is off (`dwrite.dll.off`); TAA is set off in the preset for any later try with CSP.
