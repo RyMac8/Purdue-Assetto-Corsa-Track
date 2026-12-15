@@ -1,6 +1,8 @@
 """Step 5n: checks the file with the modelled buildings (buildings.kn5) against the track beside it.   05n_buildings.py <track folder>"""
 from common import *
 import sys,pickle;sys.path.insert(0,'scripts');import kn5
+def OSMG(i):
+    sys.path.insert(0,'.claude/skills/real-buildings/scripts');from rb import osm;return osm()[i][1]
 from shapely.geometry import Polygon,Point
 from shapely import contains_xy,prepare
 F=sys.argv[1];f=f'{F}/buildings.kn5';bad=0
@@ -32,7 +34,8 @@ inn=[]
 for n in sol:
     v,t=D[n['name']];q=v[t][:,:,:3];g=np.cross(q[:,1]-q[:,0],q[:,2]-q[:,0]);inn.append(bool(((g*v[t[:,0],3:6]).sum(1)<=0).any()))
 say(not any(inn),'solid parts face outwards')
-miss=[i for i in ids if not any(Polygon(c).buffer(0).intersection(H['feet'][i]).area>.5*H['feet'][i].area for c,_,_ in H['walls'] if len(c)>3)];say(not miss,f'outline of every modelled building is solid in the track file, missing: {miss}')
+FT={i:(H['feet'][i] if i in H['feet'] else OSMG(i)) for i in ids}   # landmarks drawn by campus_marks (Mackey dome) have no house footprint: use the map outline
+miss=[i for i in ids if not any(Polygon(c).buffer(0).intersection(FT[i]).area>.5*FT[i].area for c,_,_ in H['walls'] if len(c)>3)];say(not miss,f'outline of every modelled building is solid in the track file, missing: {miss}')
 L={}
 for n in vis: L.setdefault(n['name'].split('_')[1],[]).append(n)
 g=[i for i,q in L.items() if sorted({(n['lin'],n['lout']) for n in q})[0][0]!=0 or any(a[1]!=b[0] for a,b in zip(sorted({(n['lin'],n['lout']) for n in q})[:-1],sorted({(n['lin'],n['lout']) for n in q})[1:])) or sorted({(n['lin'],n['lout']) for n in q})[-1][1]!=0]
