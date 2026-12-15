@@ -9,6 +9,10 @@ For anything that looks off, press F8 in the game for a screenshot (saved in `Do
 - Drives like normal, about 60 fps at 3440x1440, roads look very good. Morning, Mid Clear.
 - Open: some discoloration on the car; some windows and doors look a little off. Screenshots wanted.
 - Changed since (16:33): window reflection much weaker and night glow dimmer; screen-space reflections off. Next drive: are the windows, doors and car colour right now, and is the frame rate the same or better?
+
+## Second drive, 15 Dec (owner)
+- Car: strong reflections on the paint, owner is fine with it. Frame rate: average about 10 higher, 1% lows lower, a bit less smooth.
+- Windows: shop windows of the brick building with balconies look right; the boathouse ground-floor windows lose their white bars (the model has them). Next: the same spot with CSP off, to see whether CSP's TAA or the building's picture is the cause.
 - Rain FX is switched off by CSP 0.2.11 itself, so section 5's puddles and wet roads will not show.
 
 ## 1. Plain AC still works (CSP off)

@@ -278,6 +278,10 @@ Owner's prompt 2 (15 Dec): CSP and the free Sol weather pack, as extras only; th
     - Windows and doors: the modelled buildings' "glass" material holds whole window pictures from the photos, with frames and some doors (shop fronts, glazed doors), which already look like glass. The strong CSP mirror on top made them look off. Reflection lowered (at most 0.3 instead of 0.75, shine back to the plain-AC value); night glow of those pictures dimmed to about half. In `scripts/14_csp.py`. Backup `backup/before_glass_20261215_1633`.
     - Car colour: screen-space reflections switched off in the preset (`extra_fx.ini`), the likely cause of patchy colour on the car and some frames back; with Rain FX off there is no wet road for them. Backup of the old preset `backup/preset_20261215_1633`.
     - Both UNTESTED until the next drive.
+- **Second drive by the owner, 15 Dec about 16:40** (same car and weather), with two screenshots:
+    - TESTED (owner): car colour comes from strong reflections on the paint, "growing on me", left as it is. Average frame rate about 10 higher than the first drive, but the 1% lows are lower: "a little less smoothness than before".
+    - Windows: only some are off. The photo-traced shop windows (brick building with balconies) look right. The boathouse ground-floor windows look wrong: the white bars and cross bar are almost gone, only bits of the opening light's frame show. The model itself is right (preview render shows every bar, glass sits behind them), so in the game the thin frame pieces (5 cm, about 2 pixels in the building's picture) fade into the dark glass: either the picture's smaller mip levels or CSP's TAA. Not yet known which; a drive past it with CSP off would tell.
+    - CSP log: one cache file fails to save at every start ("[KN5MMF_BS] Failed to move updated cache file"); the game runs without a frame cap and without vsync. Possible causes of the uneven frame times; nothing changed yet.
 - **Not tested in the game:** all of it, including whether CSP loads the track config, the frame rate with CSP and Sol at 3440x1440, plain AC with CSP switched off, and the raised paint and decals.
 
 ## Next
