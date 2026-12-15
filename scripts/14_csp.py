@@ -40,22 +40,24 @@ VALUE_0 = 0.03
 KEY_1 = ksSpecularEXP
 VALUE_1 = 6
 ''')
-add(f'''; --- Window glass on the modelled buildings reflects the sky and the street (opaque glass, so no back faces needed). UNTESTED
+add(f'''; --- Window pictures on the modelled buildings get a light real reflection, mostly at shallow angles (opaque, so no back faces needed).
+; The pictures already show glass (and some include doors and frames), so the reflection stays weak: owner's first drive, 15 Dec,
+; found windows and doors "a little off" with a strong mirror (0.75); lowered to 0.3. UNTESTED at this level.
 [SHADER_REPLACEMENT_0_GLASS]
 MATERIALS = {GLASS}
 SHADER = ksPerPixelReflection
-PROP_0 = fresnelC, 0.06
+PROP_0 = fresnelC, 0.02
 PROP_1 = fresnelEXP, 5
-PROP_2 = fresnelMaxLevel, 0.75
-PROP_3 = ksSpecular, 0.6
-PROP_4 = ksSpecularEXP, 120
+PROP_2 = fresnelMaxLevel, 0.3
+PROP_3 = ksSpecular, 0.28
+PROP_4 = ksSpecularEXP, 70
 PROP_5 = isAdditive, 0
 ''')
-add(f'''; --- Lit windows at night on the modelled buildings (warm interior light; every window lights the same). UNTESTED
+add(f'''; --- Lit windows at night on the modelled buildings (warm interior light; every window picture lights the same, frames and glazed doors too, so kept dim). UNTESTED
 [MATERIAL_ADJUSTMENT_2]
 MATERIALS = {GLASS}
 KEY_0 = ksEmissive
-VALUE_0 = 0.55, 0.42, 0.26
+VALUE_0 = 0.3, 0.23, 0.14
 VALUE_0_OFF = 0, 0, 0
 CONDITION = NIGHT_SMOOTH
 ''')

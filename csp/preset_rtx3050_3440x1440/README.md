@@ -11,4 +11,5 @@ Installed 15 Dec from the archive the owner downloaded from Sol's official page 
 Left out: Sol's four in-game apps (Sol Config, Sol Planner, Sol Weather, Sol Custom Weather) and their icons. Sol's weather works without them; they are only needed for changing weather plans and for tuning Sol by hand.
 Not used: Sol's tip of two reflection faces per frame (one is kept, for the frame rate).
 
+Screen-space reflections are off since the first drive (15 Dec): patchy colour on the car, and no wet roads without Rain FX (CSP 0.2.11 has it switched off).
 If the frame rate is too low, turn off in this order: Extra FX (`extra_fx.ini` ENABLED=0), Grass FX quality 0, shadow distance 100.

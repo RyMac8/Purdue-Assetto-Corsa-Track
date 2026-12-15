@@ -250,13 +250,13 @@ Owner's prompt 2 (15 Dec): CSP and the free Sol weather pack, as extras only; th
 - **Sol 2.2.9**, installed 15:44 from the archive the owner downloaded from Sol's official page (it needs an account). Copied by hand as Sol's guide says: weathers, Sol's weather style and controllers, filters (323 files, all checked identical, none of the game's files overwritten). Left out: Sol's four in-game apps. Backup and the list of every Sol file: `backup/sol_before_20261215_1544`.
 - **Preset for the RTX 3050 6 GB at 3440x1440** (aim 60 fps), in `csp/preset_rtx3050_3440x1440/`, copied to the game's settings folder (`Documents/Assetto Corsa/cfg/extension`). Each untested:
     - Weather FX: on, Sol style, CSP's base controller (the session shows the weather picked in Content Manager), extra cloud fidelity off.
-    - Extra FX: on; screen-space reflections at half size, ambient occlusion off, motion blur off, TAA on.
+    - Extra FX: on; screen-space reflections off (since the first drive), ambient occlusion off, motion blur off, TAA on.
     - Grass FX: quality 1, grass shadows off. Reflections: cubemap 512, no dynamic local cubemaps. Lights: at most 4 cars with lights, none in mirrors or reflections. Shadows: split distance 150.
     - Game `video.ini`: cubemap one face per frame, filter `__Sol` (originals in both backups). Sol's tip of two faces per frame not used, for the frame rate.
     - If under 60 fps: Extra FX off first, then grass quality 0, then shadow distance 100.
 - **Track config** `extension/ext_config.ini`, written by the new last build step `scripts/14_csp.py` from the material names in the built files (so it follows every rebuild). Each untested:
     - Masonry (brick, stone, concrete, block, foundations) and the walls of the modelled buildings: low shine.
-    - Window glass of the 67 modelled buildings: reflective shader (sky and street).
+    - Window pictures of the 67 modelled buildings: light reflective shader (lowered after the first drive).
     - Night (from sunset): window glass of the modelled buildings glows warm (every window the same); every lamp head glows and casts a downward warm light (719 lamps).
     - Grass FX on the lawn materials only; road, kerbs, sidewalks, paint, gravel, paving, water and walls block it. The colour mask that keeps grass off driveways painted into the lawn picture is a guess on CSP's meaning.
     - Rain FX: puddles on the asphalt, soaking lawns and gravel, rough sidewalks and kerbs, wet painted lines.
@@ -268,6 +268,16 @@ Owner's prompt 2 (15 Dec): CSP and the free Sol weather pack, as extras only; th
     - Back faces: none needed (decals, paint and water are seen from above; window glass is solid).
     - Glow: no emissive maps; whole glass surfaces glow, which is what lit windows and lamp glass should do.
 - **Rebuild and install** 16:19, game closed: `08_streets`, `skin.py streets`, `08b_decals`, `12_merge`, `13_layouts`, `14_csp`, then every check: buildings file OK, nothing solid on the road, every tree on the ground, no open high edge; load the same as the installed version (most triangles 2.21 M, campus 1.84 M, west 2.13 M; most meshes 1425). Changed files: `west_lafayette.kn5` and the new `extension/ext_config.ini`. Backup `backup/before_csp_20261215_1619`.
+- **First drive by the owner, 15 Dec about 16:25** (free roam, Tatuus FA1, Mid Clear, morning sun, the preset as installed):
+    - TESTED (owner): drives like normal; frame rate "right around 60, very playable" at 3440x1440; roads "look very good"; "overall pretty solid".
+    - TESTED (CSP log): CSP 0.2.11 found and loaded the track's `ext_config.ini`; Sol's weather style and the `__Sol` filter were active; track lights set; no errors from the track config.
+    - Open: "some discoloration on the car" and "some of the windows and doors look a little off". Not yet seen by me (the replay only plays in the game); screenshots asked for.
+    - Rain FX: CSP 0.2.11 switches it off itself ("not available yet" in its log), so the puddle and wet-road lines do nothing in this version.
+    - Still not tested: night (lamps, lit windows), rain, grass up close, plain AC with CSP off.
+- **Changes after the first drive (16:33, installed, game closed):**
+    - Windows and doors: the modelled buildings' "glass" material holds whole window pictures from the photos, with frames and some doors (shop fronts, glazed doors), which already look like glass. The strong CSP mirror on top made them look off. Reflection lowered (at most 0.3 instead of 0.75, shine back to the plain-AC value); night glow of those pictures dimmed to about half. In `scripts/14_csp.py`. Backup `backup/before_glass_20261215_1633`.
+    - Car colour: screen-space reflections switched off in the preset (`extra_fx.ini`), the likely cause of patchy colour on the car and some frames back; with Rain FX off there is no wet road for them. Backup of the old preset `backup/preset_20261215_1633`.
+    - Both UNTESTED until the next drive.
 - **Not tested in the game:** all of it, including whether CSP loads the track config, the frame rate with CSP and Sol at 3440x1440, plain AC with CSP switched off, and the raised paint and decals.
 
 ## Next
