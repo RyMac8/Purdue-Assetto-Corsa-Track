@@ -288,6 +288,20 @@ Owner's prompt 2 (15 Dec): CSP and the free Sol weather pack, as extras only; th
     - CSP and Sol stay installed but inactive; the track's `extension/ext_config.ini` is ignored without CSP. To switch CSP on again: rename `dwrite.dll.off` back to `dwrite.dll` with the game closed.
 - **Not tested in the game:** all of it, including whether CSP loads the track config, the frame rate with CSP and Sol at 3440x1440, plain AC with CSP switched off, and the raised paint and decals.
 
+## Colour-blind options (15 Dec 2026)
+For a red-green colour-blind driver; which kind (protan or deutan, full or weak) is not known. Details, settings and switching: [colourblind/README.md](colourblind/README.md).
+- Research (sources listed in colourblind/README.md):
+    - Correction filters ("daltonization") change the picture so colours that look the same to a colour-blind person get a difference they can see: red-green moves into blue-yellow and brightness. Simulation filters only show normal eyes what she sees and do not help her. Studies of how much daltonization helps are few and mixed (Simon-Liedtke and Farup 2016, a visual-search test), so her own drive decides.
+    - Kinds: deutan (weak or no green) is the most common, about 5-6% of men, and much rarer in women. Protan (weak or no red) is about 2%; protans also see reds as darker. The weak forms (protanomaly, deuteranomaly) are more common than the full ones and are helped most by stronger colour; the full forms need the colour turn.
+    - Where a filter can run: the game's own post-processing filter (`[COLOR]` block: hue, saturation, brightness, contrast; no lookup table without CSP), the cheapest and the only one switchable by file. Windows 11 colour filters (red-green, green weak or red weak, with intensity and colour-boost sliders on newer builds) run in the GPU's colour hardware with no frame-rate cost according to Microsoft, but are a system setting. CSP has more (colour lookup tables), but costs half the frame rate on this laptop, so it is out. ReShade and other programs: not without the owner's OK.
+- Made: four filters `cb1_red_weak` (Red-weak), `cb2_green_weak` (Green-weak), `cb3_both` (Both), `cb4_bold` (Bold). Each is a copy of `__Sol.ini` with only `[COLOR]` changed, made by `scripts/cb_switch.py install` from `colourblind/options.ini`. The Sol filter itself is not copied into git.
+- Settings chosen with a model (`scripts/cb_model.py`): the game's colour maths as usual shader maths (a GUESS), colour blindness simulated with Machado, Oliveira and Fernandes (2009), CIELAB differences for 12 colour pairs taken from the build scripts and track renders. A grid search gave a colour turn of about -30 for protan and -45 to -50 for deutan; turning the other way helps protan eyes far less.
+- Model results (colour difference, under about 10 is hard to tell apart): grass / red kerb blocks, protan full 3 -> 47 to 75; grass / brick, deutan full 3 -> 25 to 36; red / green signal, deutan full 39 -> 61 to 100. Yellow / white paint stays above 45 for all options. Full table: `cb_model.py table`.
+- Picture sheets (`scripts/cb_sheet.py`, in `colourblind/sheets/`, not in git): signals and kerbs, brick and grass, and one game screenshot; each option for normal eyes, protan and deutan, full and weak, plus colour swatches.
+- Switching (`scripts/cb_switch.py on N | next | off | status`) refuses while `acs.exe` runs and backs up video.ini first. TESTED here: install; on 1, next through to off; on 3, next, next; video.ini afterwards byte-identical to the backup; option files identical to `__Sol.ini` except the changed lines; a wrong number changes nothing.
+- NOT TESTED in the game: whether the game reads HUE in degrees and with this sign (first check: brick pinker, grass yellower; else flip the signs), how each option looks and helps her, the frame rate with an option on. Windows colour filters: not set up, not tested.
+- Left as it is: the filter is `__Sol` (off), as before.
+
 ## Next
 Nothing after batch 8 until the owner says so. Ideas that wait for a yes:
 - South campus, still outside the map: Discovery Park south of State Street (Birck, Bindley, Mann, Jischke Hall), food and animal science (Nelson, Creighton, Lyles-Porter), the vet school. About 40 university buildings within 450 m of the border.
@@ -312,6 +326,7 @@ Nothing after batch 8 until the owner says so. Ideas that wait for a yes:
 | When | What | Size | Backup of the version before |
 |---|---|---|---|
 | 15 Dec 16:19 | CSP extras: track config, decals and paint raised (CSP 0.2.11 and Sol 2.2.9 installed in the game) | 1874 MB | backup/before_csp_20261215_1619 |
+| 15 Dec 17:22 | Colour-blind filters cb1 to cb4 added to the game's ppfilters folder (new files); video.ini left at __Sol | - | backup/colourblind_before_20261215 |
 | 15 Dec 14:49 | Phi Delta Theta fixed (buildings.kn5 only) | 1874 MB | backup/before_pdt_fix_20261215_1449 |
 | 15 Dec 14:31 | batch 16: three Greek houses, torn-down house taken out | 1874 MB | backup/before_batch16_20261215_1431 |
 | 15 Dec 12:04 | batch 15: three Greek houses and three academic halls | 1865 MB | backup/before_batch15_20261215_1204 |
