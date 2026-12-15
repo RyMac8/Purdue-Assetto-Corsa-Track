@@ -69,7 +69,7 @@ LOOK={
 117396614:mid('brk_red',name='LILLY HALL'),117147171:classic('brk_red',4.2,2.2,(3,1),name='ARMORY'),
 }
 SKIP={117396615}                                                        # field house, service sheds: left plain
-DROP={301837711,74144839,1122575972,1122575971}                                              # Mackey Arena is modelled in campus_marks.py; the south stand was a building site in 2023
+DROP={301837711,74144839,1122575972,1122575971,860903228}                                              # Mackey Arena is modelled in campus_marks.py; the south stand was a building site in 2023; 860903228: house torn down, cleared lot on Street View in Mar 2026
 LEVEL={860822250:19.,866802210:16.5,886353320:22.,960201468:17.,
 2014669620:16.5,2012037689:17.,2012037636:17.,803755067:22.,859157050:18.,1101856208:11.5,1101856209:11.5,1101856210:11.5,1101856211:11.5,1261877815:11.5,1167600633:9.,1558638275:4.,   # campus west: Continuum, Aspire, Convergence, Meredith South, Provenance, band building
 1324500897:20.,1558636642:22.}                   # built after the 2018 scan: floors x 4.2 m from OpenStreetMap or counted on photos

@@ -24,7 +24,10 @@ def topz(P):
         if len(k): w=np.linalg.solve(M,(P[k]-a[:2]).T).T;i=(w>=-1e-6).all(1)&(w.sum(1)<=1+1e-6);z[k[i]]=np.maximum(z[k[i]],a[2]+w[i]@np.array([b[2]-a[2],c[2]-a[2]]))
     return z
 if ck.get('scan_year')==2018:
-    x,y,h=scan(canopy(),g,.8);z=topz(np.c_[x,y])+SP['reference'];k=z>-50;e=h[k]-z[k];say('height',abs(np.median(e))<=.5 and np.median(np.abs(e))<=.5,f'roof is {-np.median(e):+.2f} m from the 2018 scan (middle), half of it within {np.median(np.abs(e)):.2f} m, 90% within {np.quantile(np.abs(e),.9):.2f} m; {len(e)} scan points, {100*(~k).mean():.0f}% not covered by the model')
+    x,y,h=scan(canopy(),g,.8);MU=np.load('data/canopy.npz')['multi'];iu=((x-X0)*2).astype(int);ju=((y-Y0)*2).astype(int);tr=MU[ju,iu]>0;nt=int(tr.sum())
+    if (~tr).sum()>=30: x,y,h=x[~tr],y[~tr],h[~tr]   # tree crown over the cell (several returns): not the roof
+    else: nt=0
+    z=topz(np.c_[x,y])+SP['reference'];k=z>-50;e=h[k]-z[k];say('height',abs(np.median(e))<=.5 and np.median(np.abs(e))<=.5,f'roof is {-np.median(e):+.2f} m from the 2018 scan (middle), half of it within {np.median(np.abs(e)):.2f} m, 90% within {np.quantile(np.abs(e),.9):.2f} m; {len(e)} scan points, {100*(~k).mean():.0f}% not covered by the model, {nt} tree-crown points left out')
 else: say('height',True,'newer than the scan, traced')
 # 3 openings against the trace
 if ck.get('traced'):
