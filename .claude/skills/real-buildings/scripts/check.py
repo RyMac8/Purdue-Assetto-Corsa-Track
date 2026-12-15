@@ -7,10 +7,11 @@ import gl
 from geo import Geo
 id=int(sys.argv[1]);D=f'{DB}/{id}';SP=jload(f'{DB}/{id}.json');m=np.load(f'{D}/out/model.npz');J=jload(f'{D}/out/model.json');F=jload(f'{D}/facts.json');C=[];G=Geo(SP);ck=SP.get('checks',{})
 def say(n,ok,t): C.append(dict(check=n,ok=bool(ok),text=t));print('PASS' if ok else 'FAIL',n+':',t)
+# a skybridge (OSM min_height) starts up in the air: its walls count from that height
 # 1 outline
-g=osm()[id][1];W=[w for w in SP['walls'] if w.get('far',True) and not w.get('part')];L=[LineString([w['a'],w['b']]) for w in SP['walls'] if w.get('y0',0)<=1.5]+[Polygon(e['ring']).exterior for e in SP.get('extras',[]) if e['k']=='prism' and e['y'][0]<.5 and e['y'][1]>.9];from shapely.ops import unary_union
+g=osm()[id][1];W=[w for w in SP['walls'] if w.get('far',True) and not w.get('part')];LO=1.5+float(F.get('tags',{}).get('min_height',0) or 0);L=[LineString([w['a'],w['b']]) for w in SP['walls'] if w.get('y0',0)<=LO]+[Polygon(e['ring']).exterior for e in SP.get('extras',[]) if e['k']=='prism' and e['y'][0]<.5 and e['y'][1]>.9];from shapely.ops import unary_union
 E_=g.exterior;U=unary_union(L);d=[U.distance(E_.interpolate(t)) for t in np.arange(0,E_.length,.5)]          # every half metre of the map outline has a model wall near it ...
-o=[0 if g.contains(p) else E_.distance(p) for w in W if w.get('y0',0)<=1.5 for t in np.linspace(.02,.98,9) for p in [Point(*(np.array(w['a'])*(1-t)+np.array(w['b'])*t))]]       # ... and no wall stands outside it
+o=[0 if g.contains(p) else E_.distance(p) for w in W if w.get('y0',0)<=LO for t in np.linspace(.02,.98,9) for p in [Point(*(np.array(w['a'])*(1-t)+np.array(w['b'])*t))]]       # ... and no wall stands outside it
 lim=ck.get('outline_limit',.5);say('outline',np.quantile(d,.95)<=lim and max(o)<=max(lim,.5),f'model walls are {np.median(d):.2f} m (middle) and {np.quantile(d,.95):.2f} m (95%) from the map outline, limit {lim}; at most {max(o):.2f} m outside it'+(' ('+ck['outline_why']+')' if 'outline_why' in ck else ''))
 # 2 height against the scan
 V,T=m['V'],m['T'][m['lod']<=0]

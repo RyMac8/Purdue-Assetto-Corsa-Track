@@ -7,6 +7,7 @@ import gl
 def camera(id,v):
     T=jload(f'{DB}/{id}/trace.json')['views'][v];c=np.array(jload(f'{DB}/{id}/trace_out.json')['views'][v]);return T,c
 def files(id,old=False,full=False):
+    if old and os.environ.get('OLDFILE'): return [os.environ['OLDFILE']]   # a whole merged track file, e.g. the installed one, for before pictures after the houses were rebuilt
     s=lambda f:f'build/skin/{f}' if os.path.exists(f'build/skin/{f}') else f'build/west_lafayette/{f}';L=[s('west_lafayette.kn5'),s('streets.kn5')]+([s('houses.kn5')] if old else [f'{DB}/{id}/out/one.kn5']);return L+([s('trees.kn5'),s('props.kn5')] if full else [])
 def render(S,T,c,sun=(.35,.75,.55)):
     y,p,r=c[3:6];f=np.array([np.sin(y)*np.cos(p),np.sin(p),-np.cos(y)*np.cos(p)]);e=np.array([c[0],c[2],-c[1]]);im=S.shot(e,e+f*20,T['w'],T['h'],fov=float(np.degrees(2*np.arctan(T['w']/2/np.exp(c[6])))),sun=sun,size=60);return im.rotate(-np.degrees(r),resample=Image.BICUBIC)
