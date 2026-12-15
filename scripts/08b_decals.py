@@ -51,6 +51,7 @@ AL=dict(shader='ksPerPixelAlpha',blend=1,depth=1,ksAmbient=.40,ksDiffuse=.40,ksS
 for nm,t,kw in(('crack1',linepic(1,0),{}),('crack2',linepic(2,0),{}),('tar1',linepic(3,1),dict(ksSpecular=.12,ksSpecularEXP=25.)),('tar2',linepic(4,1),dict(ksSpecular=.12,ksSpecularEXP=25.)),('alligator',alligator(),{}),('pothole',pothole(),{}),('manhole',disc(),dict(ksSpecular=.12)),('drain',grate(),{}),('skid',skid(),{}),('oilspot',oil(),{})): K.texture(f'dc_{nm}.dds',t);M[nm]=K.material('dc_'+nm,f'dc_{nm}.dds',**{**AL,**kw})
 K.texture('stall.dds',SK.paintmark((206,206,198),seed=21));M['stall']=K.material('stall','stall.dds',shader='ksPerPixelAT',at=1,ksAlphaRef=.5,ksAmbient=.40,ksDiffuse=.40);cnt={}
 def ok(p,reg=safe): return contains_xy(reg,p[:,0],p[:,1]).all()
+BASE=.006  # added to every lift below: keeps the stacking order, lifts every decal at least 1.1 cm (depth flicker), still under the road paint (08_streets lifts paint .020)
 def line(m,p,wid,u0=0.,tile=4.,lift=.007,reg=safe,vs=(0,1)):
     """picture strip along a path, wid metres wide"""
     d=np.r_[0,np.cumsum(np.hypot(*np.diff(p,axis=0).T))]
@@ -59,7 +60,7 @@ def line(m,p,wid,u0=0.,tile=4.,lift=.007,reg=safe,vs=(0,1)):
     if not ok(p,reg): return
     z,za,zb=S(p),S(a),S(b)
     if not(np.isfinite(z).all() and np.isfinite(za).all() and np.isfinite(zb).all()) or np.abs(za-zb).max()>.25: return
-    za,zb=np.maximum(za,z-.01)+lift,np.maximum(zb,z-.01)+lift;n_=len(q);V=np.vstack([g3(a,za),g3(b,zb)]);i=np.arange(n_-1);T=np.vstack([np.column_stack([i,i+n_,i+n_+1]),np.column_stack([i,i+n_+1,i+1])]);B.add(M[m],V,np.tile(up,(2*n_,1)),np.vstack([np.column_stack([u0+q/tile,np.full(n_,v)]) for v in vs]),T);cnt[m]=cnt.get(m,0)+1
+    lift+=BASE;za,zb=np.maximum(za,z-.01)+lift,np.maximum(zb,z-.01)+lift;n_=len(q);V=np.vstack([g3(a,za),g3(b,zb)]);i=np.arange(n_-1);T=np.vstack([np.column_stack([i,i+n_,i+n_+1]),np.column_stack([i,i+n_+1,i+1])]);B.add(M[m],V,np.tile(up,(2*n_,1)),np.vstack([np.column_stack([u0+q/tile,np.full(n_,v)]) for v in vs]),T);cnt[m]=cnt.get(m,0)+1
 def quad(m,c,f,hx,hy,lift=.006,reg=safe,nx=1):
     """flat picture: f = direction its length points in"""
     f=np.array(f,float)/np.linalg.norm(f);r=np.array([f[1],-f[0]]);line(m,np.array([c-f*hx,c+f*hx]),2*hy,0.,2*hx,lift,reg)

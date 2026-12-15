@@ -138,7 +138,7 @@ def lrs(w,p):
     l=LineString(w['g']);q=np.arange(0,l.length+1,1.)
     if w['id'] not in _sm: _sm[w['id']]=[GS_(MF_(v,31,mode='nearest'),11,mode='nearest') for v in ED.lr(w['id'],q)]
     s=np.array([l.project(Point(*v)) for v in np.atleast_2d(p)]);return tuple(np.interp(s,q,v) for v in _sm[w['id']])
-def paint(m,l,wid,dash=None,off=0.,lift=.014,bid=None):
+def paint(m,l,wid,dash=None,off=0.,lift=.020,bid=None):
     u,a,n=along(l,.75 if dash is None else .5);a=a+n*(np.asarray(off(a))[:,None] if callable(off) else off)
     if bid in decks:
         _,d,c,nl,tot,pr,ti,H=decks[bid];dl=LineString(c);s=np.array([dl.project(Point(*q)) for q in a]);z=np.interp(s,d,pr)

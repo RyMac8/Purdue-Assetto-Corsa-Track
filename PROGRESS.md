@@ -7,7 +7,7 @@ Read this first after any interruption, then carry on with "Next". No home addre
 - Work alone overnight, no questions: choose, write it down, move on. Blocked items are logged and skipped.
 - Goal: make the track look REAL, mostly for free roam. Campus is approved now.
 - Small batches: build, test, look at driver's-eye pictures, back up the installed version, install. Never install while `acs.exe` runs. A failed batch leaves the last good version in place.
-- To scale, real AC physics, no Custom Shaders Patch. 60 fps minimum on an RTX 3050 6 GB laptop (250-300 before this work). The 1.5 GB limit was lifted by the owner on 14 Dec (see Decisions).
+- To scale, real AC physics. Custom Shaders Patch: allowed since 15 Dec (owner), as extras only; the track must still work in plain AC. 60 fps minimum on an RTX 3050 6 GB laptop (250-300 before this work). The 1.5 GB limit was lifted by the owner on 14 Dec (see Decisions).
 - Blender if installed, else the Python tools. Only CC0 textures/models from Poly Haven and ambientCG, source and license recorded. No accounts, purchases or program downloads.
 - Google: this track is for private use, so tracing from Google Maps, Street View and the 3D view is allowed, on screen and one building at a time (since 2026-12-14). No bulk downloads, no Google pictures saved in the project or used as textures. Everything traced stays in data/buildings/, which git ignores; never in scripts/ or a commit. Mapillary and open map data as before.
 - Local commits after good batches. Do NOT push.
@@ -242,6 +242,34 @@ Building work is paused here; the next focus is lighting and graphics with Custo
 - **Next in the ranking** (what a driver sees most, level A): FUSE apartments, Campus Edge, Hi Vine, Hub, Rambler, the Northwestern parking garage, Continuum, Verve, the Grant Street and University Street parking garages.
 - Rules that stay: one building at a time from Street View on screen, specs and traced numbers only in `data/buildings/` (not tracked), backups in `backup/buildings/`.
 
+## Graphics with Custom Shaders Patch and Sol (15 Dec 2026)
+
+Owner's prompt 2 (15 Dec): CSP and the free Sol weather pack, as extras only; the track must still work in plain AC. Nothing below has been driven yet: every setting is **UNTESTED in the game**. Driving list: `csp/DRIVE_TEST.md`.
+
+- **CSP v0.2.11** (build 3465, the "recommended" version from acstuff.club), installed 14:57 with the game closed: `extension/` and `dwrite.dll` copied to the game folder, checked identical (694 files). Backup first: `backup/csp_before_20261215_1457` (the game folder had no CSP before).
+- **Sol 2.2.9**, installed 15:44 from the archive the owner downloaded from Sol's official page (it needs an account). Copied by hand as Sol's guide says: weathers, Sol's weather style and controllers, filters (323 files, all checked identical, none of the game's files overwritten). Left out: Sol's four in-game apps. Backup and the list of every Sol file: `backup/sol_before_20261215_1544`.
+- **Preset for the RTX 3050 6 GB at 3440x1440** (aim 60 fps), in `csp/preset_rtx3050_3440x1440/`, copied to the game's settings folder (`Documents/Assetto Corsa/cfg/extension`). Each untested:
+    - Weather FX: on, Sol style, CSP's base controller (the session shows the weather picked in Content Manager), extra cloud fidelity off.
+    - Extra FX: on; screen-space reflections at half size, ambient occlusion off, motion blur off, TAA on.
+    - Grass FX: quality 1, grass shadows off. Reflections: cubemap 512, no dynamic local cubemaps. Lights: at most 4 cars with lights, none in mirrors or reflections. Shadows: split distance 150.
+    - Game `video.ini`: cubemap one face per frame, filter `__Sol` (originals in both backups). Sol's tip of two faces per frame not used, for the frame rate.
+    - If under 60 fps: Extra FX off first, then grass quality 0, then shadow distance 100.
+- **Track config** `extension/ext_config.ini`, written by the new last build step `scripts/14_csp.py` from the material names in the built files (so it follows every rebuild). Each untested:
+    - Masonry (brick, stone, concrete, block, foundations) and the walls of the modelled buildings: low shine.
+    - Window glass of the 67 modelled buildings: reflective shader (sky and street).
+    - Night (from sunset): window glass of the modelled buildings glows warm (every window the same); every lamp head glows and casts a downward warm light (719 lamps).
+    - Grass FX on the lawn materials only; road, kerbs, sidewalks, paint, gravel, paving, water and walls block it. The colour mask that keeps grass off driveways painted into the lawn picture is a guess on CSP's meaning.
+    - Rain FX: puddles on the asphalt, soaking lawns and gravel, rough sidewalks and kerbs, wet painted lines.
+    - Tree shading: CSP's own for the tree shader; nothing added.
+    - Not done: traffic and walk signals do not light (a plain glow would show red and green at once; a timed sequence needs a script).
+- **CSP look check** `scripts/05o_csp.py` (new): flipped normals, flicker of paint and decals on the road, see-through faces without a back face, glow without an emissive map.
+    - Flipped normals: 183 of 12.5 M faces (0.00%), ok. Leaves and wires are two-sided cards that keep an "up" normal on purpose.
+    - Flicker: the wear decals (cracks, tar seals, potholes, skid marks, manholes, drains) were only 6-7 mm over the road. Fixed in the build scripts in three rounds: every decal 6 mm higher (`08b_decals.py`, order kept), road paint from 1.4 to 2.0 cm so it stays on top (`08_streets.py`, then `skin.py streets`). Spots under 1 cm went from about 169,000 of 175,000 decal samples to 484. **Still off after three rounds:** 484 decal samples (mostly the alligator cracks, 1.1 cm by design) and 105 paint samples, where the road mesh between its corners lies up to about 1 cm off the height grid the decals and paint are placed on; a few paint spots lie under the road. Logged, limit not widened. Fixing it means placing decals on the road mesh itself.
+    - Back faces: none needed (decals, paint and water are seen from above; window glass is solid).
+    - Glow: no emissive maps; whole glass surfaces glow, which is what lit windows and lamp glass should do.
+- **Rebuild and install** 16:19, game closed: `08_streets`, `skin.py streets`, `08b_decals`, `12_merge`, `13_layouts`, `14_csp`, then every check: buildings file OK, nothing solid on the road, every tree on the ground, no open high edge; load the same as the installed version (most triangles 2.21 M, campus 1.84 M, west 2.13 M; most meshes 1425). Changed files: `west_lafayette.kn5` and the new `extension/ext_config.ini`. Backup `backup/before_csp_20261215_1619`.
+- **Not tested in the game:** all of it, including whether CSP loads the track config, the frame rate with CSP and Sol at 3440x1440, plain AC with CSP switched off, and the raised paint and decals.
+
 ## Next
 Nothing after batch 8 until the owner says so. Ideas that wait for a yes:
 - South campus, still outside the map: Discovery Park south of State Street (Birck, Bindley, Mann, Jischke Hall), food and animal science (Nelson, Creighton, Lyles-Porter), the vet school. About 40 university buildings within 450 m of the border.
@@ -264,6 +292,7 @@ Nothing after batch 8 until the owner says so. Ideas that wait for a yes:
 ## Installed versions
 | When | What | Size | Backup of the version before |
 |---|---|---|---|
+| 15 Dec 16:19 | CSP extras: track config, decals and paint raised (CSP 0.2.11 and Sol 2.2.9 installed in the game) | 1874 MB | backup/before_csp_20261215_1619 |
 | 15 Dec 14:49 | Phi Delta Theta fixed (buildings.kn5 only) | 1874 MB | backup/before_pdt_fix_20261215_1449 |
 | 15 Dec 14:31 | batch 16: three Greek houses, torn-down house taken out | 1874 MB | backup/before_batch16_20261215_1431 |
 | 15 Dec 12:04 | batch 15: three Greek houses and three academic halls | 1865 MB | backup/before_batch15_20261215_1204 |
