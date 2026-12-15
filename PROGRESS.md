@@ -222,13 +222,17 @@ Night 2 log (15 Dec):
     - Load installed vs new: most triangles in view 2.21 M / 2.21 M, campus 1.86 M / 1.84 M, west 2.13 M / 2.13 M; most meshes 1422 / 1425. `buildings.kn5` 226 MB.
     - Backups: installed track `backup/before_batch16_20261215_1431`, building data `backup/buildings/batch16_20261215_1431`.
     - **Not tested in the game.**
+- 14:49 **Phi Delta Theta fixed and reinstalled (`buildings.kn5` only).** The owner saw that it did not line up with the photo: the portico was one dark slab and the pediment was missing. Now four white columns, a white beam over three dark bays, and the pediment drawn as the front of the cross gable the scan shows over the main wall. Picture: `data/batch16_pics/117396592_fix.jpg`.
+    - Passed: `check.py` (all), all of `check_all.sh` (0 failures, "BUILDINGS FILE OK"); load unchanged (most triangles 2.21 M, campus 1.84 M, west 2.13 M).
+    - Backups: installed file `backup/before_pdt_fix_20261215_1449`, building data `backup/buildings/batch16b_20261215_1449`.
+    - Still off: columns are flat white posts (no round shafts, capitals or fluting); balcony, balustrade, Greek letters, steps and terrace wall left out. **Not tested in the game.**
  Waiting for the owner to drive past the three modelled buildings; no more buildings before the OK. Batch 8 was the last area for now (owner, 14 Dec 12:05). The owner drove it in the game on 14 Dec: "it looks amazing and works great". Average frame rate 150-180 at 3440x1440 (owner's reading, batch 8, RTX 3050 6 GB laptop). The earlier 250-300 was at 1080p or 720p, so the two are not comparable; the lowest frame rate is not known. The stuck car after a crash was not mentioned. Next area only when the owner says so.
 
 ## Buildings: where we stopped (15 Dec 2026)
 
 Building work is paused here; the next focus is lighting and graphics with Custom Shaders Patch.
 
-- **Built and installed:** 67 buildings with their own models (22 level A, 45 level B), all in `buildings.kn5`. Campus landmarks (Memorial Union, Rawls, Krannert, Armstrong, MSEE, Physics, Wang, Lawson, Nelson, Matthews and others), all of Dehart Street, and the Greek houses Pi Kappa Phi, Chi Omega, Alpha Chi Sigma, Zeta Tau Alpha, Delta Tau Delta and Phi Delta Theta. Every other building is still the generated version.
+- **Built and installed:** 67 buildings with their own models (22 level A, 45 level B), all in `buildings.kn5`. Campus landmarks (Memorial Union, Rawls, Krannert, Armstrong, MSEE, Physics, Wang, Lawson, Nelson, Matthews and others), all of Dehart Street, and the Greek houses Pi Kappa Phi, Chi Omega, Alpha Chi Sigma, Zeta Tau Alpha, Delta Tau Delta and Phi Delta Theta (portico fixed after the owner's check). Every other building is still the generated version.
 - **Logged as still off (not built):**
     - FarmHouse fraternity: map outline wider than the real walls on three sides, roof steeper than the level-B fit; needs level A with a traced outline.
     - Kappa Sigma: crossing gables and a tall entrance block; after six rounds the roof stays just outside the height limit; needs a traced roof plan (3D view).
@@ -260,6 +264,7 @@ Nothing after batch 8 until the owner says so. Ideas that wait for a yes:
 ## Installed versions
 | When | What | Size | Backup of the version before |
 |---|---|---|---|
+| 15 Dec 14:49 | Phi Delta Theta fixed (buildings.kn5 only) | 1874 MB | backup/before_pdt_fix_20261215_1449 |
 | 15 Dec 14:31 | batch 16: three Greek houses, torn-down house taken out | 1874 MB | backup/before_batch16_20261215_1431 |
 | 15 Dec 12:04 | batch 15: three Greek houses and three academic halls | 1865 MB | backup/before_batch15_20261215_1204 |
 | 15 Dec 10:24 | batch 14: last Dehart Street buildings and Wang Hall | 1851 MB | backup/before_batch14_20261215_1024 |
