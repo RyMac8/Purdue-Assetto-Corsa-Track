@@ -22,7 +22,9 @@ if a:
         elif c=='pause' and s.get('since'): s['seconds']+=now-s.pop('since')
         elif c=='go': s['since']=now
         elif c=='built':
-            k=jload(f'{DB}/{i}/check.json',{});assert k.get('all_ok') is True,'check.py has not passed for this building'
+            k=jload(f'{DB}/{i}/check.json',{});ok=sys.argv[-1]=='--owner-accepted'
+            assert k.get('all_ok') is True or (ok and s.get('off')),'check.py has not passed for this building (the owner may accept a logged fault: built <id> --owner-accepted)'
+            if k.get('all_ok') is not True: s['accepted']='check failed, accepted by the owner: '+s['off'][-1] if isinstance(s['off'],list) else s['off']
             if s.get('since'): s['seconds']+=now-s.pop('since')
             s.update(state='built',steps=list(range(1,9)),newest=facts(i)[1].get('newest'))
         elif c not in('off',): sys.exit(__doc__)

@@ -1,5 +1,5 @@
 """From points read off the screen to metres. Works on data/buildings/<id>/trace.json:
- views : name -> {src, year, w, h, and either (lat, lon, heading, tilt, fov) as in a Street View address (tilt 90 = level, fov = vertical) or (photo id from photos.json); pin: true keeps the camera where it is; loose: 4 lets it move 4 x further, for visitors' panoramas whose place and compass are rough}
+ views : name -> {src, year, w, h, and either (lat, lon, heading, tilt, fov) as in a Street View address (tilt 90 = level, fov = vertical) or (photo id from photos.json); pin: true keeps the camera where it is; focal_free: .5 lets the zoom be solved too (Street View's fov number does not always match the screen picture: check with points of known position); loose: 4 lets it move 4 x further, for visitors' panoramas whose place and compass are rough}
  points: name -> {xyz:[east, north, height above the reference ground or null], s:[sigma_xy, sigma_h] or [sigma_x, sigma_y, sigma_h] (how far it may move, m), obs:{view:[px, py]}}        px from the left, py from the top; py or px may be null when only one is clear
  lines : [[p, q], ...] points that stand exactly above each other (same east/north)      level: [[p, q], ...] points at the same height
  azimuth + square: {along:[[p,q],...], across:[[p,q],...]}: a house with right angles. azimuth = compass direction of its long axis; the points of an 'along' pair lie on one line in that direction, 'across' at right angles to it
@@ -11,7 +11,7 @@ from rb import *
 from scipy.optimize import least_squares
 def cam_prior(v,D,gz):
     if 'lat' in v:
-        p=ll([(v['lat'],v['lon'])])[0];f=v['h']/2/np.tan(np.radians(v['fov']/2));return np.r_[p,float(gz([p])[0])+v.get('up',2.5),np.radians(v['heading']),np.radians(v['tilt']-90),0.,np.log(f)],[2.0,2.0,.5,np.radians(1.5),np.radians(1.2),np.radians(1.5),.004]
+        p=ll([(v['lat'],v['lon'])])[0];f=v['h']/2/np.tan(np.radians(v['fov']/2));return np.r_[p,float(gz([p])[0])+v.get('up',2.5),np.radians(v['heading']),np.radians(v['tilt']-90),0.,np.log(f)],[2.0,2.0,.5,np.radians(1.5),np.radians(1.2),np.radians(1.5),v.get('focal_free',.004)]
     P=jload(f'{D}/photos.json')[v['photo']];p=np.array(P['pos']);c=P['camera'];f=(c['camera_parameters'] or [.75])[0]*max(v['w'],v['h']);return np.r_[p,float(gz([p])[0])+1.5,np.radians(P['heading']),np.radians(v.get('pitch',0)),0.,np.log(f)],[4.,4.,.6,np.radians(6),np.radians(6),np.radians(3),.10]
 def axes(c):
     """camera axes in the world: right, up, forward (x east, y north, z up)"""

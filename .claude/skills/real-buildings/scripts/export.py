@@ -31,7 +31,8 @@ def add(K,id):
     D=f'{DB}/{id}/out';sp=jload(f'{DB}/{id}.json');m=np.load(f'{D}/model.npz');p=f"rb{id}";K.texture(f'{p}.dds',dds(Image.open(f'{D}/atlas.png').convert('RGB')));a=K.material(p,f'{p}.dds',ksAmbient=sp.get('ambient',.40),ksDiffuse=sp.get('diffuse',.40));g=K.material(p+'_glass',f'{p}.dds',ksAmbient=.38,ksDiffuse=.34,ksSpecular=.28,ksSpecularEXP=70.)
     V=game(m['V'],sp['reference']);N=game(m['N']);c=(V.min(0)+V.max(0))/2;r=float(np.linalg.norm(V-c,axis=1).max());d1,d2=r+NEAR,r+MID;cell=f'{int(c[0]//200)}_{int(c[2]//200)}_0';n=[]
     for tag,k,lo,hi in(('near',m['lod']<=2,0.,d1),('mid',m['lod']<=1,d1,d2)):
-        for mt,q,s in((a,~m['gloss'],'w'),(g,m['gloss'],'g')):
+        G_=np.asarray(m['gloss'])>0
+        for mt,q,s in((a,~G_,'w'),(g,G_,'g')):
             if (k&q).any(): v,nn,uv,t=flat(V,m['T'][k&q],m['UV'],N[k&q]);K.mesh3(f'rb_{id}_{tag}{s}_{cell}',v,nn,uv,t,mt,c,r,lo,hi)
         n.append(int(k.sum()))
     v,nn,uv,t=flat(V,m['T'][m['roof']],m['UV'],N[m['roof']]);fv=game(m['FV'],sp['reference']);K.mesh3(f'rb_{id}_far_{cell}',np.vstack([v,fv]),np.vstack([nn,game(m['FN'])]),np.vstack([uv,m['FU']]),np.vstack([t,m['FT']+len(v)]),a,c,r,d2,0.);n.append(len(t)+len(m['FT']));return n

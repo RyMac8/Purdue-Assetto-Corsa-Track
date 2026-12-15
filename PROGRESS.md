@@ -122,7 +122,15 @@ Read this first after any interruption, then carry on with "Next". No home addre
     - Still off: 3rd and West's map outline differs from Street View by up to about 10 m (north wing, south-east tower). Sides nobody could see are guesses (per building in `status.py`). Not tested in the game.
 
 ## In progress
-Overnight work from `data/NIGHT_PROMPT.md` (owner approved in chat 15 Dec 00:05: email from Rohan with attachments, push of the combined rebuild, handover buildings with accepted failed checks, a one-time continuation at 3:05 am). Handover copied to `data/handover_batch2/`. Earlier: nothing. Waiting for the owner to drive past the three modelled buildings; no more buildings before the OK. Batch 8 was the last area for now (owner, 14 Dec 12:05). The owner drove it in the game on 14 Dec: "it looks amazing and works great". Average frame rate 150-180 at 3440x1440 (owner's reading, batch 8, RTX 3050 6 GB laptop). The earlier 250-300 was at 1080p or 720p, so the two are not comparable; the lowest frame rate is not known. The stuck car after a crash was not mentioned. Next area only when the owner says so.
+Overnight work from `data/NIGHT_PROMPT.md` (owner approved in chat 15 Dec 00:05: a friend's email with building attachments, push of the combined rebuild, handover buildings with accepted failed checks, a one-time continuation at 3:05 am). Handover copied to `data/handover_batch2/`. Earlier: nothing.
+
+Night 2 log (15 Dec):
+- 00:05 Owner approved in chat everything in `data/NIGHT_PROMPT.md` that needed a yes. 00:20 owner: for the last step, after Dehart Street, alternate one Greek house and one academic building, at most 10 buildings per batch.
+- 00:15 One-time continuation scheduled for 3:05 am (`west-lafayette-night-continue`); it stops at once if this folder is busy.
+- 00:25 Handover batch 2 (seven buildings) copied to `data/handover_batch2/`, merged into `data/buildings/` one by one, status entries merged (13 + 7 = 20). No id was already here. Their spec scripts only read their own files. Check results as the handover says: Mackey wing and Windsor pass; bungalow, Ross-Ade press box, Mackey dome fail only the outline faults the owner accepted; both Aspire blocks fail only the height check (built after the 2018 scan). The owner said to include Aspire although it stands south of the map border.
+- 00:25 Skill fixes from the user-level copy brought into the project copy: `make.sh` hands Python a Windows path; `export.py` reads gloss flags given as numbers; `status.py built <id> --owner-accepted`; `trace.py` view option `focal_free`. Track scripts in the other session's copy are identical to these.
+- 00:25 No email from the friend yet. Check again after the rebuild and later in the night.
+ Waiting for the owner to drive past the three modelled buildings; no more buildings before the OK. Batch 8 was the last area for now (owner, 14 Dec 12:05). The owner drove it in the game on 14 Dec: "it looks amazing and works great". Average frame rate 150-180 at 3440x1440 (owner's reading, batch 8, RTX 3050 6 GB laptop). The earlier 250-300 was at 1080p or 720p, so the two are not comparable; the lowest frame rate is not known. The stuck car after a crash was not mentioned. Next area only when the owner says so.
 
 ## Next
 Nothing after batch 8 until the owner says so. Ideas that wait for a yes:

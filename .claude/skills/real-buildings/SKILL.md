@@ -65,7 +65,7 @@ Run `status.py start <id> <level>` first and `status.py step <id> <n>` after eac
 5. **Distance versions** come out of the same run: near, middle, far.
 6. **Export** to `out/one.kn5`, a preview without rebuilding the track.
 7. **Compare.** `compare.py <id> <out.jpg> <view>=<photo> ...` puts photo, model and both on top of each other, from the same spot. Look at the picture yourself. Fix and repeat, at most 3 times, then log what is still off with `status.py off <id> "..."` and go on.
-8. **Check.** `check.py <id>` must say `ALL PASS`. Then `status.py built <id>`.
+8. **Check.** `check.py <id>` must say `ALL PASS`. Then `status.py built <id>`. Only if the owner accepts a logged fault in chat: `status.py built <id> --owner-accepted`, and say so in the report.
 
 ## Checks
 
