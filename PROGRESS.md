@@ -250,6 +250,16 @@ Building work is paused here; the next focus is lighting and graphics with Custo
 - Load, before → after (worst view): first part 2.21 M → 2.20 M triangles, 1425 → 1445 meshes; campus 1.84 M both; west 2.13 M both. File 12.53 M → 12.60 M triangles.
 - Installed 15 Dec 18:39; the game folder matches the build. **Not tested in the game:** only previews and number checks.
 
+## Batch 17: Lilly Hall and the Mathematical Sciences Building (15 Dec 2026)
+
+- **Lilly Hall** (level A, budget doubled for its size and many wings): front on Mitch Daniels Blvd **seen** on Street View (May 2026, positions from an unsolved view, about 0.5 m): three storeys of red brick, twelve groups of four white-framed windows per storey. Wall and roof heights of every part **measured** from the 2018 scan. Other sides **guessed** (painted window rows with the front rhythm). Left out: small vents between storeys, the hedge.
+- **Mathematical Sciences Building** (level A, budget doubled): west face **seen** on two Mapillary photos (2021, CC BY-SA 4.0, logged): brick tower with narrow window strips, a light stone band round the top, light ground floor. Heights **measured** from the scan. **Still off:** the real strips come in pairs and run nearly floor to floor; here they are evenly spaced, one window per storey (taller painted strips made the faces check fail). North, east and south faces **guessed** like the west face.
+- **Smith Hall: not built.** Front on University Street seen (March 2026); the Mitch Daniels Blvd front is hidden by trees in every street view. After several rounds the faces check stays just over its limit (thin wall ends round the hipped middle block show their backs). Left as the generator box, logged as off, limit not widened.
+- Fault found on the way: in the hall spec kit a single traced side has to be written as a run to the next corner; written to its own corner it takes in every side, and all walls got the front's height. Fixed in both specs; the kit itself is unchanged.
+- Rebuild with `data/batch17.sh` (export, houses, paint houses and streets, merge, layouts, CSP config, all track checks, CSP check). Every track check passes; no open high edge (list the same as installed). The CSP check fails on the same 484 decal and 105 paint spots as the installed version (logged on 15 Dec at the CSP install); this batch does not change it.
+- Load, before → after (worst view): first part 2.20 M → 2.21 M triangles, 1445 → 1447 meshes; campus 1.84 M both, 1105 → 1107 meshes; west 2.13 M both. File 12.60 M → 12.62 M triangles.
+- Installed 15 Dec 19:56, game closed; the game folder matches the build. **Not tested in the game:** only previews and number checks.
+
 ## Graphics with Custom Shaders Patch and Sol (15 Dec 2026)
 
 Owner's prompt 2 (15 Dec): CSP and the free Sol weather pack, as extras only; the track must still work in plain AC. Nothing below has been driven yet: every setting is **UNTESTED in the game**. Driving list: `csp/DRIVE_TEST.md`.
@@ -333,6 +343,7 @@ Nothing after batch 8 until the owner says so. Ideas that wait for a yes:
 ## Installed versions
 | When | What | Size | Backup of the version before |
 |---|---|---|---|
+| 15 Dec 19:56 | batch 17: Lilly Hall and the Mathematical Sciences Building | 1957 MB | backup/before_batch17_20261215 |
 | 15 Dec 18:39 | Robinson Street: 20 house models from the second computer | 1933 MB | backup/track_before_robinson_20261215 |
 | 15 Dec 16:19 | CSP extras: track config, decals and paint raised (CSP 0.2.11 and Sol 2.2.9 installed in the game) | 1874 MB | backup/before_csp_20261215_1619 |
 | 15 Dec 17:22 | Colour-blind filters cb1 to cb4 added to the game's ppfilters folder (new files); video.ini left at __Sol | - | backup/colourblind_before_20261215 |
