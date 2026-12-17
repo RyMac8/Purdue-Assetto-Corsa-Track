@@ -20,9 +20,9 @@ class Lap:
         for d in np.arange(0,30,.1):
             if not contains_xy(road,*(p+r*side*d)): return d
         return 30.
-def gate(K,lap,s,i,left=None):
+def gate(K,lap,s,i,left=None,far=None):
     """timing line i across the street, curb to curb (or only `left` metres to the left of the route)"""
-    p,f,r=lap.at(s);a,b=lap.edge(s,1)+.8,(lap.edge(s,-1)+.8 if left is None else left);put(K,f'AC_TIME_{i}_L',p-r*b,f,.5) if np.isfinite(y(p-r*b)) else K.dummy(f'AC_TIME_{i}_L',(*(p-r*b)[:1],y(p)+.5,-(p-r*b)[1]),(f[0],-f[1]))
+    p,f,r=lap.at(s);a,b=lap.edge(s,1)+.8,(lap.edge(s,-1)+.8 if left is None else left);L_=p-r*(b if far is None else far);put(K,f'AC_TIME_{i}_L',L_,f,.5) if np.isfinite(y(L_)) else K.dummy(f'AC_TIME_{i}_L',(*L_[:1],y(p)+.5,-L_[1]),(f[0],-f[1]))
     q=p+r*a;h=y(q) if np.isfinite(y(q)) else y(p);K.dummy(f'AC_TIME_{i}_R',(q[0],h+.5,-q[1]),(f[0],-f[1]));return p-r*b,q,f
 def checker():
     im=Image.new('RGB',(128,128),(238,238,234));d=ImageDraw.Draw(im);[d.rectangle((x*32,z*32,x*32+31,z*32+31),fill=(26,26,28)) for x in range(4) for z in range(4) if (x+z)%2];return im
@@ -157,7 +157,7 @@ def boards(K,lap,S0,CO,CB,free,ALL,at={}):
     B.write(K,'board');return placed
 import shutil
 mp=dict(l.split('=') for l in open(f'{SRC}/data/map.ini').read().split('\n') if '=' in l);ox,oz,sc=float(mp['X_OFFSET']),float(mp['Z_OFFSET']),float(mp['SCALE_FACTOR'])
-def menu(lay,name,desc,length,run,pts,tags):
+def menu(lay,name,desc,length,run,pts,tags,pitboxes=4):
     """folder, map and menu texts for one layout"""
     for d in(f'{OUT}/{lay}/data',f'{OUT}/{lay}/ai',f'{OUT}/ui/{lay}'): os.makedirs(d,exist_ok=True)
     for f in('surfaces.ini','lighting.ini','map.ini'): shutil.copy(f'{SRC}/data/{f}',f'{OUT}/{lay}/data/{f}')
@@ -171,7 +171,7 @@ def menu(lay,name,desc,length,run,pts,tags):
         q=pic(col,.30 if pts is not None else .9,bg,13)
         if pts is not None: a=np.array(f(2));q=q.crop((int(a[:,0].min()-60),int(a[:,1].min()-60),int(a[:,0].max()+60),int(a[:,1].max()+60)))
         q.thumbnail((355,200),Image.LANCZOS);c=Image.new('RGBA',(355,200),bg);c.alpha_composite(q,((355-q.width)//2,(200-q.height)//2));(c.convert('RGB') if fn[0]=='p' else c).save(f'{OUT}/ui/{lay}/{fn}')
-    json.dump(dict(name=name,description=desc+' Map data (c) OpenStreetMap contributors (ODbL). Heights: USGS 3DEP, 2018. Aerial photo: State of Indiana, 2023 (CC0). Sign positions: Mapillary (CC BY-SA 4.0).',tags=tags,geotags=['40.4275','-86.9035'],country='USA',city='West Lafayette',length=str(round(length)),width='8',pitboxes='4',run=run),open(f'{OUT}/ui/{lay}/ui_track.json','w'),indent=1)
+    json.dump(dict(name=name,description=desc+' Map data (c) OpenStreetMap contributors (ODbL). Heights: USGS 3DEP, 2018. Aerial photo: State of Indiana, 2023 (CC0). Sign positions: Mapillary (CC BY-SA 4.0).',tags=tags,geotags=['40.4275','-86.9035'],country='USA',city='West Lafayette',length=str(round(length)),width='8',pitboxes=str(pitboxes),run=run),open(f'{OUT}/ui/{lay}/ui_track.json','w'),indent=1)
     open(f'{OUT}/models_{lay}.ini','w').write(''.join(f'[MODEL_{i}]\nFILE={n}\nPOSITION=0,0,0\nROTATION=0,0,0\n\n' for i,n in enumerate([f'{NAME}.kn5']+['buildings.kn5']*os.path.exists(f'{OUT}/buildings.kn5')+[f'{lay}.kn5'])))
 # ---- free roam: spawns at the boathouse, as before
 import kn5
@@ -184,7 +184,9 @@ menu('freeroam','West Lafayette - Free roam','The whole map, open. Starts at the
 # ---- the lap the driver drew
 D=json.load(open('data/lap.json'));pts=np.array(D['points']);lp=Lap(np.vstack([pts,pts[:1]]));mark=lambda q:lp.l.project(Point(*q))
 S0=mark((175,-84));s1=(S0+1498)%lp.L;s2=(S0+3400)%lp.L;rot=lambda s:(s-S0)%lp.L          # lines 1 and 2 stand where turning round gains nothing, see shortcuts.py
-K=KN5();a,b,f=gate(K,lp,S0,0);posts=startline(K,a+(b-a)/np.linalg.norm(b-a)*.8,b-(b-a)/np.linalg.norm(b-a)*.8,f,'START / FINISH');solid(K,posts);g=[(a,b,f)]
+import pitlane as PLN
+_p,_f,_r=lp.at(S0);_x=LineString([_p,_p-_r*40]).intersection(PLN.outer(road,(102.5,-192.9)));FAR=Point(*_p).distance(_x)-.6 if not _x.is_empty else None;print('start line reaches over the pit lane: %.1f m to the left'%FAR)
+K=KN5();a,b,f=gate(K,lp,S0,0,far=FAR);posts=startline(K,a+(b-a)/np.linalg.norm(b-a)*.8,b-(b-a)/np.linalg.norm(b-a)*.8,f,'START / FINISH');solid(K,posts);g=[(a,b,f)]
 for i,s in((1,s1),(2,s2)): g.append(gate(K,lp,s,i))
 import corners as CN
 from shapely.ops import unary_union
@@ -215,25 +217,29 @@ def run(k,b,red,i0,i1,end=None,cut=0.):
     l=WL.polyline(W_,k,b,i0,i1);l=substring(l,cut,l.length);l=l if end is None else LineString([*l.coords,tuple(end)]);raw=np.array([W_.pt(i,k,b[i%n_]) for i in range(i0,i1+1)]);from scipy.spatial import cKDTree
     j=cKDTree(raw).query(np.array([l.interpolate(v).coords[0] for v in np.arange(0,l.length+1)]))[1];return l,red[(i0+j)%n_]
 SIDE=[run(1,BR,RR,tr[1][1]-2,tr[1][0]+3+n_),run(-1,BL,RL_,j7,tr[-1][0]+3+n_,cut=.7),run(-1,BL,RL_,j13,e13,dv.coords[-1])]
-for nm,(l,_) in zip(('right side','left side, north loop','left side, south loop'),SIDE): print(f'   wall, {nm}: {l.length:.0f} m, crosses itself: {not l.is_simple}')
+SIDE0=list(SIDE);SIDE,PITW,LEFT0=PLN.walls(SIDE,road,t7[0]);POCKET=PLN.pocket(LEFT0,PITW);print('pit lane: wall opened at the entry and the exit, outer wall %.0f m, pit lane area %.0f m2'%(PITW.length,POCKET.area))
+json.dump(dict(pocket=[list(c) for c in POCKET.exterior.coords],outer=[list(c) for c in PITW.coords],boxes=[[list(map(float,p)),list(map(float,f_))] for p,f_ in PLN.boxes(road)]),open('data/pitlane.json','w'))
+for nm,(l,_) in zip(('right side','left side, north loop','left side, south loop'),SIDE0): print(f'   wall, {nm}: {l.length:.0f} m, crosses itself: {not l.is_simple}')
 print('   things the walls are fitted round:',sum(len(f[2]) for f in fit))
 CL=[l for l,_ in SIDE]+CB[6]+[dv];tot=barrier(K,SIDE+[(l,True) for l in CB[6]+[dv]]);print('walls %.0f m in all: %.0f m concrete, %.0f m red and white'%(sum(tot),*tot));BD=boards(K,lp,S0,CO,CB,free,CL,ARROW)
 json.dump([[list(c) for c in l.coords] for l in CL],open('data/closures.json','w'));json.dump(dict(corners=[dict(n=i+1,**q,at=[float(v) for v in prof[1][q['apex']]],barrier=round(sum(l.length for l in g))) for i,(q,g) in enumerate(zip(CO,CB))],boards=[[a,m,[float(v) for v in c],k] for a,m,c,k,_ in BD]),open('data/lap_furniture.json','w'))
 def middle(s):
     '''middle of the lap's own lanes at s: between the curb or barrier on either side'''
-    p,f,r=lp.at(s);w=unary_union(CL);o=[]
+    p,f,r=lp.at(s);w=unary_union([l for l,_ in SIDE0]+CB[6]+[dv]);o=[]
     for k in(-1,1): x=LineString([p,p+r*k*30]).intersection(w);o.append(min(lp.edge(s,k),99. if x.is_empty else Point(*p).distance(x)-.3))
     return p+r*(o[1]-o[0])/2,f,r
-for i in range(4):
-    p,f,r=middle(S0-12-i*8)
-    for o in('AC_PIT_','AC_START_'): put(K,f'{o}{i}',p+r*(1.9 if i%2 else -1.9),f)
+NGRID=12                                                                           # owner: at least 10 cars
+for i in range(NGRID):
+    p,f,r=middle(S0-12-i*8);put(K,f'AC_START_{i}',p+r*(1.9 if i%2 else -1.9),f)
+BOXES=PLN.boxes(road)
+for i,(p,f) in enumerate(BOXES): put(K,f'AC_PIT_{i}',p,f)
 put(K,'AC_HOTLAP_START_0',*middle(S0-190)[:2]);K.save(f'{OUT}/lap.kn5','lap')
 import racing_line as RL
 from shapely import prepare as _pr
-room=road.intersection(free.buffer(5).buffer(-5));_cl=unary_union([l for l,_ in SIDE]).buffer(.85).union(unary_union(CB[6]+[dv]).buffer(1.2));room=max(room.difference(_cl).buffer(-.05).buffer(.05).geoms,key=lambda g:g.area) if room.geom_type=='MultiPolygon' else room.difference(_cl);_pr(room)
+room=road.intersection(free.buffer(5).buffer(-5));_cl=unary_union([l for l,_ in SIDE]).buffer(.85).union(unary_union(CB[6]+[dv]).buffer(1.2));room=room.difference(POCKET.buffer(.5));room=max(room.difference(_cl).buffer(-.05).buffer(.05).geoms,key=lambda g:g.area) if room.geom_type=='MultiPolygon' else room.difference(_cl);_pr(room)
 r0=road.intersection(free.buffer(5).buffer(-5)).difference(unary_union([l for l in CL if l is not dv]).buffer(.85));r0=max(getattr(r0,'geoms',[r0]),key=lambda g:g.area);_pr(r0);lin=RL.solve(RL.solve(prof[1],r0),room,split=True)          # first a line that keeps right of the middle, then the same with the divider in place
 ln=RL.finish(lin,room,y);pickle.dump(ln,open('data/racing_line.pkl','wb'));np.save('data/room.npy',np.array(0))
-menu('lap','West Lafayette - Boathouse district lap' if 0 else 'West Lafayette - Lap','Counter-clockwise street lap: River Road, Robinson, Dehart, Salisbury, Stadium, Vine, Wiggins, River Road, State, Tapawingo, Brown, Roebuck and back.',lp.L,'counter-clockwise',pts,['street','circuit','USA'])
+menu('lap','West Lafayette - Boathouse district lap' if 0 else 'West Lafayette - Lap','Counter-clockwise street lap: River Road, Robinson, Dehart, Salisbury, Stadium, Vine, Wiggins, River Road, State, Tapawingo, Brown, Roebuck and back.',lp.L,'counter-clockwise',pts,['street','circuit','USA'],pitboxes=len(BOXES))
 # ---- checks
 fine=np.array([lp.l.interpolate(v).coords[0] for v in np.arange(0,lp.L,.5)]);path=LineString(np.vstack([fine,fine[:1]]));print('lap %.0f m = %.2f miles'%(lp.L,lp.L/1609.344))
 for i,(a,b,f) in enumerate(g):
@@ -241,7 +247,7 @@ for i,(a,b,f) in enumerate(g):
 for n in kn5.read(f'{OUT}/lap.kn5')['nodes']:
     if n['name'].startswith(('AC_PIT','AC_START','AC_HOT')):
         q=(n['m'][12],-n['m'][14]);_,f,_r=lp.at(mark(q));print('  ',n['name'],np.round(q,1),'on road',bool(contains_xy(road,*q)),'| curb %.1f m away'%road.boundary.distance(Point(*q)),'| height above road %.2f'%(n['m'][13]-y(q)),'| faces along the lap',bool(f@np.array([n['m'][8],-n['m'][10]])>.98),'| barrier %.1f m away'%unary_union(CL).distance(Point(*q)))
-        assert unary_union(CL).distance(Point(*q))>2.5,n['name']+' is too close to a barrier'
+        assert unary_union(CL).distance(Point(*q))>(2.3 if 'PIT' in n['name'] else 2.5),n['name']+' is too close to a barrier'
 for i,(q,g) in enumerate(zip(CO,CB)): print(f"   turn {i+1}: {'left' if q['turn']>0 else 'right'} {abs(q['turn']):.0f} deg, {q['fast']:.0f} to {q['slow']:.0f} km/h, barrier {sum(l.length for l in g):.0f} m, {min([l.distance(path) for l in g],default=float('nan')):.1f} m from the lap line")
 print('brake boards:',[(a,m,k,round(d,1)) for a,m,_,k,d in BD])
 for d in('ai/fast_lane.ai','data/ideal_line.ai'): z=RL.write(f'{OUT}/lap/{d}',ln)
