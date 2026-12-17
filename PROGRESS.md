@@ -273,6 +273,25 @@ Building work is paused here; the next focus is lighting and graphics with Custo
 - Load: 12.62 → 12.64 M triangles in the file. Busiest view in the first part 2.21 → 2.22 M.
 - Installed 16 Dec 21:20 with the game closed; the game folder matches the build. Backup: `backup/track_before_kerbs_20261216`. **Not tested in the game:** only preview renders and number checks. Not yet felt: how the kerbs drive, the rumble on the wheel, and the sound.
 
+## Smoother lap road (16–17 Dec 2026)
+- Owner's request: the lap road should drive like a street circuit: smooth, flat, predictable grip. Felt in the game: a couple of bumps, air on Vine Street before the braking zone, brakes that lock far too easily. Free-roam roads off the lap stay as they are.
+- **Measured first** with the new `scripts/lapride.py`: the road height along the lap in three lanes (left, centre, right, 1.8 m apart), how hard the car is pushed up or down at the lap speed (capped at 100 km/h), and the crests where a car at 100 km/h would go light.
+  - Assumption, logged: the lanes follow the rounded driving line, not the street centre. On the street centre the car would have to turn 6–7 g sideways in two corners, which showed false bumps on the cross-slope there.
+  - Before (installed track): 55 / 36 / 62 m of the lap over 0.4 g (left / centre / right), peak 1.18 g (right lane on the Wiggins ramp), one take-off spot (Vine Street crest, the air the owner felt).
+- **Grip:** the lap road is surface ROAD, grip 1.00, no damping, no bumps added: the same as the game's default ROAD. Kunos tracks use 0.91 to 1.00 (Magione 0.97–1.00, Vallelunga 0.91–0.95, Highlands 0.95). Nothing to change; left as it is.
+- **Brakes, measured not changed:** the car in the race file is the Tatuus FA01 (assumption, logged: "Taurus" in the request means this car). It has no ABS and no traction control, 530 kg, brake torque 1800 Nm, 53% front, very stiff front springs (about 3 cm travel), slicks that are cold at the start. The pedal setting has a steep curve (gamma 2.4) and reaches full brake at 94% of travel. So the lock-ups come mostly from the car and the pedal curve; bumps made them worse, and those are now gone. Nothing in the car or the controls was changed. Tips for the driver: brake bias back a step or two in the cockpit, or a lower brake gamma in the controls.
+- **New `scripts/lapsmooth.py`**, run after `04_build.py` in `build_all.sh`. It moves only heights of the road surface on the lap and up to 17 m beside it, fading out, and leaves every other vertex alone:
+  - Bumps along the road smoothed over a few metres, the crown across the road kept but made even, then a fit of the road vertices that removes the kinks between faces.
+  - Crests and dips limited so that at the lap speed the car is never pushed more than 0.4 g up or down. Real hills stay: the change is 99% within 3.5 cm, 7.9 cm at most.
+  - Side streets keep their own slope where they meet the lap; walls, kerbs, runoff and the route did not move.
+  - Shared change, unavoidable: free roam uses the same road, so the lap's streets are smoother in free roam too. Nothing off the lap changed.
+- Tried and dropped: rebuilding the lap road as a finer mesh in `04_build.py`. A rebuild of the ground now differs from the installed one by up to 12 cm away from the lap (two ground scripts were changed after that build), so the installed ground is edited in place instead.
+- Held back, after 3 tries: the dip at the bottom of the Robinson Street hill (right lane) stays at 0.54 g, just over the 0.5 g aim. It sits where a side street meets the lap; flattening it harder made it worse.
+- After: 3 / 4 / 6 m over 0.4 g, peak 0.54 g (Robinson, right lane), every other spot of the lap under 0.5 g, take-off spots 0. Worst crest at 100 km/h from -0.40 to -0.28 g. Race-car check on the lap: peak 1.0 → 0.8 g, rms 0.13 → 0.07 g.
+- Rebuilt on the new road: paint, curbs, kerbs, ramp walls, props, decals; then merge, layouts, CSP config. Props, decals and paint changed only near the lap.
+- Checks: every track check passes, the same as before (road missing 0 of 4612, walls in a driving line 0, bumps 0 findings, solids on the road 0, trees on the ground, no open high edge, buildings file OK). The road still matches the height scan on the lap: 95% within 6.9 cm. CSP check: the same known item as before. Load unchanged: 12.64 M triangles, busiest views 2.22 / 1.86 / 2.15 M. Preview of Vine Street: no steps or holes.
+- Installed 17 Dec 00:26 with the game closed; the game folder matches the build. Backup: `backup/track_before_lapsmooth_20261217`. **Not tested in the game:** only number checks and preview pictures. Not yet felt: whether the bumps and the Vine Street air are gone at speed, how the brakes feel now, and the force feedback over the smoothed stretches.
+
 ## Graphics with Custom Shaders Patch and Sol (15 Dec 2026)
 
 Owner's prompt 2 (15 Dec): CSP and the free Sol weather pack, as extras only; the track must still work in plain AC. Nothing below has been driven yet: every setting is **UNTESTED in the game**. Driving list: `csp/DRIVE_TEST.md`.
@@ -356,6 +375,7 @@ Nothing after batch 8 until the owner says so. Ideas that wait for a yes:
 ## Installed versions
 | When | What | Size | Backup of the version before |
 |---|---|---|---|
+| 17 Dec 00:26 | smoother lap road (road heights on the lap only) | 1958 MB | backup/track_before_lapsmooth_20261217 |
 | 16 Dec 21:20 | racing kerbs at the lap's corners | 1958 MB | backup/track_before_kerbs_20261216 |
 | 15 Dec 19:56 | batch 17: Lilly Hall and the Mathematical Sciences Building | 1957 MB | backup/before_batch17_20261215 |
 | 15 Dec 18:39 | Robinson Street: 20 house models from the second computer | 1933 MB | backup/track_before_robinson_20261215 |
