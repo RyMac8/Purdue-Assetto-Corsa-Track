@@ -348,6 +348,16 @@ Building work is paused here; the next focus is lighting and graphics with Custo
 - Installed 17 Dec with the game closed; the installed line passes the file check read from the game folder. Backup: `backup/track_before_linefix_20261217`.
 - **Not tested in the game:** that the ideal line now looks continuous, that the AI follows it without touching walls (the AI's own steering and braking differ from this estimate), and that the grid fix is what caused the jumping. The game's lookup was simulated from the file format, not observed.
 
+## Lap only: wider pit entry (17 Dec 2026)
+- Owner's request (passed on from a side chat while the owner was at an exam): make the pit entry bigger, remove the grass and curb island at the entry and some of the barrier.
+- The grass island at the south end of the median gap (24 m2, curb, grass and two trees) is paved as ROAD on the lap (`13b_lapcut.py`, the same way as the River Road medians). Its curb, ground and both trees (744 triangles: leaves, trunks, far versions, solid trunks, with their own draw distances) move to `freeroam.kn5`; free roam is checked unchanged: the same surface at 18,141 points (at most 1.2 cm higher), the same tree triangles.
+- The lap's left wall now opens from t=12 m to t=30 m along the pit lane (was 22.5–30: 18 m instead of 7.5 m). The south end stops before the bridge columns. The wall after the opening starts with an 8 m nose angled 0.8 m towards the pit lane, so cars on the lap pass its side, not a square end (`pitlane.py`, `ENTRY`, `TAPER`).
+- The AI pit path is a long diagonal through the opening: all on ROAD; a 2.0 × 4.6 m car on it at least 1.01 m from every solid (closest at the pit exit; at the entry it was 0.33 m before); it leaves and joins the racing line 0.01 / 0.03 m off it, heading within 1.3 deg. The file check now also checks the pit lane this way.
+- Assumptions: "some of the barrier" = 10.5 m more opening, stopping short of the bridge columns; the island's trees go with it (a paved island with trees on it would put trunks in the pit entry); the nose angle 0.8 m over 8 m.
+- Checks: every track check passes as before (walls in a driving line 0; bumps 0; road missing 0 of 4612; solids on the road 0; trees on the ground; no open high edge; flood test walled in; shortcut search: the lap itself; AI check OK on the installed folder). CSP check: the same known item. Load 12.65 M triangles.
+- Installed 17 Dec with the game closed. Backup: `backup/track_before_pitentry_20261217`. Picture: `data/pitentry_before_after.png`.
+- **Not tested in the game:** how the entry looks and drives, whether AI cars take the new path into the pits, and the angled nose (only top-down pictures and number checks).
+
 ## Graphics with Custom Shaders Patch and Sol (15 Dec 2026)
 
 Owner's prompt 2 (15 Dec): CSP and the free Sol weather pack, as extras only; the track must still work in plain AC. Nothing below has been driven yet: every setting is **UNTESTED in the game**. Driving list: `csp/DRIVE_TEST.md`.
@@ -435,6 +445,7 @@ Nothing after batch 8 until the owner says so. Ideas that wait for a yes:
 | 17 Dec 12:30 | lap only: turn 6 exit kerb gone, paved to the wall | 1982 MB | backup/track_before_turn6_20261217 |
 | 17 Dec | lap only: racing line, pit lane, 12 grid spots and pit boxes, AI files | 1982 MB | backup/track_before_ai_20261217 |
 | 17 Dec | lap only: racing line rebuilt (clear of railings, lookup grid per pass) | 1982 MB | backup/track_before_linefix_20261217 |
+| 17 Dec | lap only: wider pit entry (island paved, wall opened 18 m) | 1982 MB | backup/track_before_pitentry_20261217 |
 | 17 Dec 00:26 | smoother lap road (road heights on the lap only) | 1958 MB | backup/track_before_lapsmooth_20261217 |
 | 16 Dec 21:20 | racing kerbs at the lap's corners | 1958 MB | backup/track_before_kerbs_20261216 |
 | 15 Dec 19:56 | batch 17: Lilly Hall and the Mathematical Sciences Building | 1957 MB | backup/before_batch17_20261215 |

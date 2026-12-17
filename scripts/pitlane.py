@@ -1,7 +1,10 @@
 """Pit lane of the lap layout (owner's request, 17 Dec 2026: grid and pit boxes for at least 10 cars, AI racing).
 The pit lane is the empty southbound half of River Road beside the start straight. It is a dead end that the lap's left wall
 already keeps apart from the straight. The start line does not move.
- - entry: the paved gap in the grass median about 95 m before the start line; the lap's left wall opens there
+ - entry: the paved gap in the grass median about 95 m before the start line; the lap's left wall opens there. Owner's request
+   (17 Dec, later): wider. The grass island with its curb and two trees at the south end of the gap is paved (lap only, in
+   13b_lapcut.py) and the wall opens from t=12 (clear of the bridge columns) to t=30; the wall after the opening starts with an
+   8 m taper (0.8 m), so its end does not face the cars square on
  - exit: north of the median tip the lap's left wall runs diagonally across the road; that diagonal opens, and pit cars
    merge onto the lap 30 to 55 m after the start line
  - a new concrete wall along the outer (west) edge of the pit lane, from the closure of the median crossing at turn 7
@@ -13,7 +16,9 @@ from shapely.geometry import LineString,Point,Polygon
 from shapely.ops import substring
 A=np.array([112.,-188.]);B=np.array([168.,-55.])                  # axis of the pit lane, south to north
 U=(B-A)/np.linalg.norm(B-A);N=np.array([-U[1],U[0]])
-ENTRY=(22.5,30.)          # t: the gap in the median, clear of the two trees at its south end
+ENTRY=(12.,30.)           # t: the opening in the lap's left wall (was 22.5-30, the gap in the median)
+ISLAND=(21.3,-3.8)        # t,o: a point on the grass island at the entry, paved for the lap
+TAPER=(8.,.8)             # the wall after the opening: first 8 m angled 0.8 m towards the pit lane
 EXIT=(150.,175.)          # t: the diagonal of the lap's left wall north of the median tip
 BOX0,BOXSTEP,NBOX=46.,8.,12
 LANE=0.                   # o of the pit lane's driving lane
@@ -43,6 +48,12 @@ def walls(SIDE,road,v_end):
     """SIDE: the lap's side walls [(line, red)]; the left wall of the start straight is the one that passes the pit lane"""
     k=min(range(len(SIDE)),key=lambda i:SIDE[i][0].distance(Point(at(90,-5.8))));l,red=SIDE[k]
     pieces=open_wall(l,red,[zone(*ENTRY),zone(*EXIT)]);ow=outer(road,v_end)
+    k2=min(range(len(pieces)),key=lambda i:min(Point(pieces[i][0].coords[e]).distance(Point(at(ENTRY[1],-5.8))) for e in(0,-1)))
+    q,rq=pieces[k2];c=list(q.coords)
+    if tof(c[0])[0]>tof(c[-1])[0]: c=c[::-1]
+    t0=tof(c[0])[0];keep=[x for x in c if tof(x)[0]>=t0+TAPER[0]];nose=at(t0,tof(c[0])[1]+TAPER[1])          # angled start
+    nq=LineString([tuple(nose)]+keep);nr=rq if isinstance(rq,bool) else np.r_[rq,np.full(max(0,int(np.ceil(nq.length))+1-len(rq)),rq[-1] if len(rq) else 0)][:int(np.ceil(nq.length))+1]
+    pieces[k2]=(nq,nr)
     end=l.interpolate(l.project(Point(ow.coords[-1])));ow=LineString(list(ow.coords)+[end.coords[0]])
     return SIDE[:k]+pieces+SIDE[k+1:]+[(ow,False)],ow,l
 def pocket(left,ow):
@@ -56,11 +67,11 @@ def path(line,ss,road):
     """pit lane spline: from the racing line about 200 m before the entry, through the gap, past the boxes, out over the
     opened diagonal, back onto the racing line. line: (n,2) racing line from the start line on; ss: its metres"""
     n=len(line);L=ss[-1]+np.hypot(*(line[0]-line[-1]))
-    tA=[tof(p)[0] for p in line];i_in=int(np.argmin(np.abs(np.array(tA)-(ENTRY[0]-150))+np.where(ss>L/2,0,1e6)))      # on the straight, before the entry
+    tA=[tof(p)[0] for p in line];i_in=int(np.argmin(np.abs(np.array(tA)-(-127.5))+np.where(ss>L/2,0,1e6)))      # on the straight, before the entry
     i_out=int(np.argmin(np.abs(ss-100.)))                                                                               # 100 m after the start line
     ctrl=[line[(i_in-6+j)%n] for j in range(0,7,3)]
-    ctrl+=[at(ENTRY[0]-26,-9.),at(ENTRY[0]-14,-8.6),at(ENTRY[0]-6,-8.2),at(ENTRY[0],-6.9),at((ENTRY[0]+ENTRY[1])/2-.2,-4.3),at(ENTRY[1]-.5,-1.5),at(ENTRY[1]+5,-.2),at(ENTRY[1]+12,LANE)]   # an S through the gap in the median, about 40 km/h
-    ctrl+=[at(t,LANE) for t in np.arange(ENTRY[1]+20,EXIT[0]-4,10.)]+[at(EXIT[0]+2,LANE-1.),at(EXIT[0]+12,LANE-4.)]
+    ctrl+=[at(-3.5,-9.),at(4.,-8.9),at(10.,-8.7),at(14.,-8.),at(18.,-6.2),at(22.,-4.),at(26.,-2.),at(30.,-.7),at(35.,-.1),at(40.,LANE)]   # a long diagonal through the wide opening
+    ctrl+=[at(t,LANE) for t in np.arange(50.,EXIT[0]-4,10.)]+[at(EXIT[0]+2,LANE-1.),at(EXIT[0]+12,LANE-4.)]
     ctrl+=[line[(i_out+j)%n] for j in range(0,9,4)]
     from scipy.interpolate import splprep,splev
     c=np.array(ctrl);d=np.r_[0,np.cumsum(np.hypot(*np.diff(c,axis=0).T))];tck,_=splprep([c[:,0],c[:,1]],u=d/d[-1],s=len(c)*.004,k=3)

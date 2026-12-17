@@ -144,4 +144,14 @@ if not LINE:
     for nm_,a_,b_ in (('leaves',0,1),('joins',-1,-2)):
         d_,k_=tq.query(pq[a_]);hp=pq[a_]-pq[b_] if a_==-1 else pq[b_]-pq[a_];ang=np.degrees(np.arccos(np.clip((hp/np.linalg.norm(hp))@fw[k_],-1,1)))
         ok(d_<.5 and ang<15,'pit lane %s the racing line cleanly: %.2f m off it, heading %.1f deg off (limits 0.5 m, 15 deg)'%(nm_,d_,ang))
+if not LINE:                                                                # the pit lane as written: on the road, clear of every solid
+    py=read(f'{L}/ai/pit_lane.ai')['a']['p'].astype(float);pq2=np.column_stack([py[:,0],-py[:,2]]);pf=np.gradient(pq2,axis=0);pf/=np.linalg.norm(pf,axis=1)[:,None];pr=np.column_stack([pf[:,1],-pf[:,0]])
+    pc=[];poff=0;worst=None
+    for i in range(len(pq2)):
+        c0=pq2[i];bx=Polygon([c0+pf[i]*half_l+pr[i]*half_w,c0+pf[i]*half_l-pr[i]*half_w,c0-pf[i]*half_l-pr[i]*half_w,c0-pf[i]*half_l+pr[i]*half_w]);pc.append(near_solid(bx,py[i,1]))
+        if pc[-1]==min(pc): worst=(i,near_solid.last if hasattr(near_solid,'last') else '',np.round(c0,1))
+        for o_,f_ in ((0,0),(-.8,1.3),(.8,1.3),(-.8,-1.3),(.8,-1.3)):
+            if surf(c0+pr[i]*o_+pf[i]*f_,py[i,1]) not in('1ROAD','1KERB'): poff+=1;print('     pit lane wheel on %s at %s'%(surf(c0+pr[i]*o_+pf[i]*f_,py[i,1]),np.round(c0+pr[i]*o_+pf[i]*f_,1)));break
+    ok(min(pc)>=1.,'pit lane: a car on it stays at least 1 m from every wall and solid: closest %.2f m (%s at %s)'%(min(pc),worst[1],worst[2]))
+    ok(poff==0,'pit lane: the line and all four wheels on ROAD or KERB: %d of %d points are not'%(poff,len(pq2)))
 if BADS: json.dump(dict(file=FL,spots=spots,points=Q.tolist()),open(BADS,'w'))

@@ -2,6 +2,8 @@
  - River Road: the grass medians between the two directions go (curb and grass); the divider barrier stays.
  - State Street by JL Records: no city curbs or sidewalks between the road and the lap walls, the road reaches the walls,
    and the racing kerb at the exit of the corner sits against the wall instead of out in the road.
+Owner's request, 17 Dec 2026 (later): a wider pit entry: the grass island at the entry (curb, grass, two trees) is paved; the trees
+   move to freeroam.kn5 like the curbs.
 Owner's request, 17 Dec 2026: no racing kerb on the outside of the exit of the left turn at the end of Vine Street (turn 6),
    and no grass there either: the road reaches the wall.
 Both layouts share the track file. So this script makes the shared file the lap's version and puts the free-roam version back
@@ -15,7 +17,7 @@ into freeroam.kn5:
 Usage: 13b_lapcut.py [--dry]   (--dry: work out the areas, draw data/lapcut.png, change nothing)"""
 from common import *
 import sys,struct,json,pickle,math
-import corners as CN,kerbs as KB
+import corners as CN,kerbs as KB,pitlane as PL
 from gl import Surf
 from shapely.geometry import Polygon,LineString,Point,MultiPolygon
 from shapely.ops import unary_union,substring
@@ -82,7 +84,12 @@ def copy_mat(src,dst,mi,pre):
 # ---------------------------------------------------------------- the areas
 SH=pickle.load(open('data/shapes.pkl','rb'));road=SH['road'];prepare(road)
 dv=LineString(json.load(open('data/divider.json')));WL=[LineString(l) for l in json.load(open('data/closures.json'))];walls=unary_union(WL)
-isl=[Polygon(r) for g in getattr(road,'geoms',[road]) for r in g.interiors];isl=[h for h in isl if h.area<400 and h.distance(dv)<.5]
+isl=[Polygon(r) for g in getattr(road,'geoms',[road]) for r in g.interiors];pit_isl=[h for h in isl if h.area<400 and h.contains(Point(PL.at(*PL.ISLAND)))]
+assert len(pit_isl)==1,'the grass island at the pit entry was not found';isl=[h for h in isl if h.area<400 and h.distance(dv)<.5]+pit_isl
+print('pit entry island: %.0f m2'%pit_isl[0].area)
+from scipy.spatial import cKDTree as _KD
+TRK=np.array([(x,y) for x,y,_,_ in pickle.load(open('data/trunks.pkl','rb'))]);TTREE=_KD(TRK);GONE_T=[i for i,q in enumerate(TRK) if pit_isl[0].buffer(.3).contains(Point(q))]
+print('trees on it (to free roam):',[tuple(np.round(TRK[i],1)) for i in GONE_T]);CROWN=6.;freetree=[]
 ISL=unary_union(isl);print('River Road medians under the divider: %d, %.0f m2'%(len(isl),ISL.area))
 s,P,hd,_,_=CN.lap();n=len(s);q=[]
 for i in range(*STATE):
@@ -104,7 +111,7 @@ GZ=unary_union([ISL,COR]);prepare(GZ)                                       # gr
 VZ=unary_union([ISL.buffer(.6),COR.difference(road.buffer(-.6))]);prepare(VZ)  # curbs and sidewalks that move to free roam
 if DRY:
     from PIL import Image,ImageDraw
-    for nm,(cx,cy,R) in dict(state_e=(320,-607,45),state_w=(190,-607,45),river=(96,-236,25),turn6=(-365,-94,28)).items():
+    for nm,(cx,cy,R) in dict(state_e=(320,-607,45),state_w=(190,-607,45),river=(96,-236,25),turn6=(-365,-94,28),pitentry=(*PL.at(18,-4),30)).items():
         im=Image.new('RGB',(1000,1000),(70,140,70));d=ImageDraw.Draw(im);k=1000/(2*R);T=lambda c:[((x-cx+R)*k,(cy+R-y)*k) for x,y in c]
         for g in getattr(road,'geoms',[road]):
             d.polygon(T(g.exterior.coords),fill=(150,150,150))
@@ -188,6 +195,12 @@ for d in W['root']['kids']:
             V,I_=rebuild(d,T,add);assert I_ is not None,nm
             if len(I_): kids.append({**{k_:v_ for k_,v_ in d.items() if k_!='sph'},'V':V,'I':I_})
             freevis.append((nm,matof(d),np.array(mov,'<f4'),0.));nmov[mat]+=len(mov);continue
+    if d['cls']==2 and GONE_T and nm.startswith(('tree_','trunk_','treefar_','treeblock_','1WALL_solid')):     # the island's trees: every triangle nearer to them than to any other tree
+        V=d['V'];T=d['I'].reshape(-1,3);dd_,kk=TTREE.query(np.column_stack([V[:,0],-V[:,2]])[T].mean(1));m=np.isin(kk,GONE_T)&(dd_<CROWN)
+        if m.any():
+            V2,I2=rebuild(d,T[~m],[]);assert I2 is not None,nm
+            if len(I2): kids.append({**{k_:v_ for k_,v_ in d.items() if k_!='sph'},'V':V2,'I':I2})
+            freetree.append((d,V[T[m]]));nmov['tree triangles']+=int(m.sum());continue
     if d['cls']==2 and nm.startswith('1KERB'):
         V=d['V'];c=np.column_stack([V[:,0],-V[:,2]]);share=contains_xy(ISL.buffer(1.5),c[:,0],c[:,1]).mean();jl=Point(KERB_AT).distance(LineString(c) if len(c)>1 else Point(c[0]))<1.5
         gone=any(Point(q).distance(LineString(c) if len(c)>1 else Point(c[0]))<1.5 for q in GONE_AT)
@@ -225,6 +238,10 @@ for kind,mi,R in freeground:
 for nm,mi,R,lift in freevis:
     R=np.array(R,'<f4').copy();R[...,1]+=lift;V,inv=tris_to_mesh(R) if lift==0 else (R.reshape(-1,11),np.arange(R.size//11));m=copy_mat(W,F,mi,'fr_')
     for v,i_ in chunks(V,inv): F['root']['kids'].append(mesh(('1KERB_frcut_' if nm.startswith('1KERB') else 'frcut_')+str(nf),v,i_,m,shadow=0 if nm.startswith('1KERB') else 1));nf+=1
+for d,R in freetree:                                                       # the island's trees, as they were, with their own draw distances
+    V,inv=tris_to_mesh(R);m=copy_mat(W,F,matof(d),'fr_')
+    for v,i_ in chunks(V,inv):
+        F['root']['kids'].append(dict(cls=2,name=('1WALL_frtree_' if d['name'].startswith('1') else 'frtree_')+str(nf),act=d['act'],flags=d['flags'],V=np.asarray(v,'<f4'),I=np.asarray(i_,'<u2'),tail=struct.pack('<i',m)+d['tail'][4:],rend=d['rend'],kids=[]));nf+=1
 # ---------------------------------------------------------------- lap: the kerb by JL Records against the wall
 def Sf(p):
     """height of the lap's road (old road and the new fill) under points p"""
