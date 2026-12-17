@@ -2,6 +2,12 @@
  - River Road: the grass medians between the two directions go (curb and grass); the divider barrier stays.
  - State Street by JL Records: no city curbs or sidewalks between the road and the lap walls, the road reaches the walls,
    and the racing kerb at the exit of the corner sits against the wall instead of out in the road.
+Owner's request, 17 Dec 2026 (later): a longer exit kerb at turn 2 (Robinson onto Dehart): the kerb is laid again along the road
+   edge to its new end (lap.kn5); the old one and the city curb along the new part move to freeroam.kn5. The grass between the
+   kerb and the barrier there is paved.
+Owner's request, 17 Dec 2026 (later): the yellow city curb on the right at the exit of turn 8 (River Road onto State Street) is in
+   the way: the curb and the grass behind it go, the road reaches the wall to the Speedway, and a red and white racing kerb lies
+   where the curb was along the exit.
 Owner's request, 17 Dec 2026 (later): a wider pit entry: the grass island at the entry (curb, grass, two trees) is paved; the trees
    move to freeroam.kn5 like the curbs.
 Owner's request, 17 Dec 2026: no racing kerb on the outside of the exit of the left turn at the end of Vine Street (turn 6),
@@ -25,62 +31,18 @@ from shapely import constrained_delaunay_triangles,prepare,contains_xy
 D='build/final/west_lafayette';DRY='--dry' in sys.argv
 STATE=(3520,3748)        # lap metres along State Street, from the corner by JL Records to the corner at the west end
 KERB_AT=(338.,-603.5)    # a point on the racing kerb that moves back against the wall
-ONESIDE=[(1781,1826,1)]  # lap metres and side (+1 right of travel) where the ground between road and wall becomes road: turn 6 exit
-GONE_AT=[(-370.,-96.6)]  # a point on each racing kerb that leaves the lap (free roam keeps it): turn 6 exit, outside
+ONESIDE=[(1781,1826,1,0.),(2764,2952,1,2.),(726,810,1,0.)]  # lap metres, side (+1 right of travel) and start offset where the ground between road and wall becomes road:
+                         # turn 6 exit; State Street eastbound from the turn 8 exit to the Speedway, the yellow curb and grass on the right (the lap's centreline
+                         # runs on the divider there, so start 2 m to the right of it); turn 2 exit, the grass between the road and the barrier on Dehart
+LONGER=[((-32.,579.5),(-100.,578.9))]   # (a point on a racing kerb, a point where it should end now): the kerb follows the road edge further:
+                         # turn 2 exit, north side of Dehart, from the barrier at the corner to past where the racing line runs out to the edge (owner, 17 Dec)
+EDGEKERB=[(2770,2850,1)] # lap metres and side of a racing kerb on the old road edge, where the city curb was: turn 8 exit (owner, 17 Dec)
+GONE_AT=[(-370.,-96.6),(120.2,-711.9)]  # a point on each racing kerb that leaves the lap (free roam keeps it): turn 6 exit, outside;
+                         # the turn 13 kerb on the south edge of State Street, which sits in the eastbound half behind the divider and would
+                         # stand on the new paving there
 LIFT=.012                # how much higher the free-roam copy of the old ground lies than the new road under it
 # ---------------------------------------------------------------- KN5 in and out, every byte kept
-S_=lambda s:struct.pack('<i',len(s.encode()))+s.encode()
-def load(p):
-    b=open(p,'rb').read();assert b[:6]==b'sc6969';o=6;I=lambda:struct.unpack_from('<i',b,o)[0]
-    v=I();o+=4;assert v==5,v
-    def st():
-        nonlocal o;z=struct.unpack_from('<i',b,o)[0];s=b[o+4:o+4+z].decode();o+=4+z;return s
-    n=I();o+=4;tex=[]
-    for _ in range(n): o+=4;nm=st();z=I();tex.append([nm,b[o+4:o+4+z]]);o+=4+z
-    n=I();o+=4;mats=[]
-    for _ in range(n):
-        nm=st();sh=st();bl,at=b[o],b[o+1];dp=struct.unpack_from('<i',b,o+2)[0];o+=6;k=I();o+=4;P=[]
-        for _ in range(k): a=st();P.append([a,b[o:o+40]]);o+=40
-        k=I();o+=4;T=[]
-        for _ in range(k): a=st();i=I();o+=4;T.append([a,i,st()])
-        mats.append(dict(name=nm,shader=sh,bl=bl,at=at,dp=dp,props=P,tex=T))
-    def node():
-        nonlocal o;c=I();o+=4;nm=st();k=I();act=b[o+4];o+=5;d=dict(cls=c,name=nm,act=act)
-        if c==1: d['m']=b[o:o+64];o+=64
-        else:
-            d['flags']=b[o:o+3];o+=3;nv=I();o+=4;d['V']=np.frombuffer(b,'<f4',nv*11,o).reshape(-1,11);o+=44*nv;ni=I();o+=4;d['I']=np.frombuffer(b,'<u2',ni,o);o+=2*ni
-            d['tail']=b[o:o+16];d['sph']=b[o+16:o+32];o+=32;d['rend']=b[o];o+=1
-        d['kids']=[node() for _ in range(k)];return d
-    r=node();assert o==len(b) and all(not q['kids'] for q in r['kids']),'unexpected node tree'
-    return dict(tex=tex,mats=mats,root=r)
-def save(K,p):
-    with open(p+'.tmp','wb') as f:
-        f.write(b'sc6969'+struct.pack('<ii',5,len(K['tex'])))
-        for n,d in K['tex']: f.write(struct.pack('<i',1)+S_(n)+struct.pack('<i',len(d))+d)
-        f.write(struct.pack('<i',len(K['mats'])))
-        for m in K['mats']:
-            f.write(S_(m['name'])+S_(m['shader'])+struct.pack('<BBi',m['bl'],m['at'],m['dp'])+struct.pack('<i',len(m['props'])))
-            for a,raw in m['props']: f.write(S_(a)+raw)
-            f.write(struct.pack('<i',len(m['tex'])))
-            for a,i,t in m['tex']: f.write(S_(a)+struct.pack('<i',i)+S_(t))
-        r=K['root'];f.write(struct.pack('<i',1)+S_(r['name'])+struct.pack('<iB',len(r['kids']),r['act'])+r['m'])
-        for d in r['kids']:
-            if d['cls']==1: f.write(struct.pack('<i',1)+S_(d['name'])+struct.pack('<iB',0,d['act'])+d['m']);continue
-            V=np.ascontiguousarray(d['V'],'<f4');I_=np.ascontiguousarray(d['I'],'<u2');assert len(V)<65536 and len(I_)%3==0 and len(I_),d['name']
-            c=(V[:,:3].min(0)+V[:,:3].max(0))/2;rad=float(np.linalg.norm(V[:,:3]-c,axis=1).max());sph=d['sph'] if 'sph' in d else struct.pack('<4f',*c,rad)          # untouched meshes keep their own bytes
-            f.write(struct.pack('<i',2)+S_(d['name'])+struct.pack('<iB',0,d['act'])+d['flags']+struct.pack('<i',len(V))+V.tobytes()+struct.pack('<i',I_.size)+I_.tobytes()+d['tail']+sph+bytes([d['rend']]))
-    os.replace(p+'.tmp',p)
-def mesh(name,V,I_,mat,shadow=1,visible=1):
-    return dict(cls=2,name=name,act=1,flags=bytes([shadow,visible,0]),V=np.asarray(V,'<f4'),I=np.asarray(I_,'<u2'),tail=struct.pack('<iiff',mat,0,0.,0.),rend=1,kids=[])
-matof=lambda d:struct.unpack_from('<i',d['tail'])[0]
-def copy_mat(src,dst,mi,pre):
-    """material mi of src (and its pictures) into dst, names with a prefix; returns its index in dst"""
-    m=src['mats'][mi];nm=pre+m['name'];have={q['name']:i for i,q in enumerate(dst['mats'])}
-    if nm in have: return have[nm]
-    tx=dict(src['tex']);names={n for n,_ in dst['tex']}
-    for _,_,t in m['tex']:
-        if pre+t not in names: dst['tex'].append([pre+t,tx[t]]);names.add(pre+t)
-    dst['mats'].append(dict(m,name=nm,tex=[[a,i,pre+t] for a,i,t in m['tex']]));return len(dst['mats'])-1
+from kn5io import S_,load,save,mesh,matof,copy_mat
 # ---------------------------------------------------------------- the areas
 SH=pickle.load(open('data/shapes.pkl','rb'));road=SH['road'];prepare(road)
 dv=LineString(json.load(open('data/divider.json')));WL=[LineString(l) for l in json.load(open('data/closures.json'))];walls=unary_union(WL)
@@ -99,19 +61,29 @@ for i in range(*STATE):
         e.append(None if x.is_empty else min((np.array(c) for g in getattr(x,'geoms',[x]) for c in g.coords),key=lambda c:np.hypot(*(c-p))))
     q.append(e)
 quads=[Polygon([a[0],b[0],b[1],a[1]]) for a,b in zip(q[:-1],q[1:]) if all(v is not None for v in a+b)]
-for a_,b_,k in ONESIDE:                                                     # one side only: from the driving line out to the wall
+for a_,b_,k,o_ in ONESIDE:                                                     # one side only: from the driving line out to the wall
     e=[]
     for i in range(a_,b_):
-        p=P[i%n];f=np.array([math.cos(hd[i%n]),math.sin(hd[i%n])]);r=np.array([f[1],-f[0]]);x=LineString([p,p+r*k*30]).intersection(walls)
+        f=np.array([math.cos(hd[i%n]),math.sin(hd[i%n])]);r=np.array([f[1],-f[0]]);p=P[i%n]+r*k*o_;x=LineString([p,p+r*k*30]).intersection(walls)
         e.append((p,None if x.is_empty else min((np.array(c) for g in getattr(x,'geoms',[x]) for c in g.coords),key=lambda c:np.hypot(*(c-p)))))
     quads+=[Polygon([a[0],b[0],b[1],a[1]]) for a,b in zip(e[:-1],e[1:]) if a[1] is not None and b[1] is not None]
 COR=unary_union([g.buffer(0) for g in quads if g.is_valid or g.buffer(0).area>0]).buffer(.05).buffer(-.05)
 STRIP=COR.difference(road);print('State Street between the lap walls: %.0f m2 of it off the road'%STRIP.area)
+KLN=KB.lines(road)[0];LONG=[]                                                   # the kerbs that get longer: their line along the road edge, extended
+for k0,k1 in LONGER:
+    l0=min(KLN,key=lambda g:g.distance(Point(k0)));assert l0.distance(Point(k0))<2,'kerb to extend not found'
+    rg=min([g.exterior for g in getattr(road,'geoms',[road])]+[r for g in getattr(road,'geoms',[road]) for r in g.interiors],key=lambda r:r.distance(Point(k0)))
+    e0,e1=Point(l0.coords[0]),Point(l0.coords[-1]);s1=rg.project(Point(k1));st=max((e0,e1),key=lambda e:abs(rg.project(e)-s1))      # start: the end of the old kerb away from the new end
+    s0=rg.project(st);a_,b_=sorted((s0,s1));seg=substring(rg,a_,b_)
+    assert seg.length<3*abs(b_-a_)+1 and seg.length<l0.length+150,'kerb extension goes round the block'
+    if s0>s1: seg=LineString(seg.coords[::-1])
+    LONG.append((l0,seg));print('kerb at %s: %.0f m long, now %.0f m'%(k0,l0.length,seg.length))
+CURBX=unary_union([s.difference(l.buffer(.5)).buffer(.3) for l,s in LONG]) if LONG else Point(0,0).buffer(0)   # the city curb along the new part
 GZ=unary_union([ISL,COR]);prepare(GZ)                                       # ground that becomes road (road inside it stays as it is)
 VZ=unary_union([ISL.buffer(.6),COR.difference(road.buffer(-.6))]);prepare(VZ)  # curbs and sidewalks that move to free roam
 if DRY:
     from PIL import Image,ImageDraw
-    for nm,(cx,cy,R) in dict(state_e=(320,-607,45),state_w=(190,-607,45),river=(96,-236,25),turn6=(-365,-94,28),pitentry=(*PL.at(18,-4),30)).items():
+    for nm,(cx,cy,R) in dict(state_e=(320,-607,45),state_w=(190,-607,45),river=(96,-236,25),turn6=(-365,-94,28),t13kerb=(97,-697,30),t2=(-60,578,45),t8=(10,-655,55),pitentry=(*PL.at(18,-4),30)).items():
         im=Image.new('RGB',(1000,1000),(70,140,70));d=ImageDraw.Draw(im);k=1000/(2*R);T=lambda c:[((x-cx+R)*k,(cy+R-y)*k) for x,y in c]
         for g in getattr(road,'geoms',[road]):
             d.polygon(T(g.exterior.coords),fill=(150,150,150))
@@ -190,7 +162,7 @@ for d in W['root']['kids']:
             if len(I_): kids.append({**{k_:v_ for k_,v_ in d.items() if k_!='sph'},'V':V,'I':I_})
             R=np.array(mov,'<f4');newroad.setdefault(cell,[]).append(R);freeground.append((nm.split('_')[0],matof(d),R.copy()));nmov[nm.split('_')[0]]+=len(R);continue
     if d['cls']==2 and mat in('curb','curb_yellow','sidewalk'):
-        T,add,mov=split(d,VZ)
+        T,add,mov=split(d,VZ if mat=='sidewalk' or CURBX.is_empty else unary_union([VZ,CURBX]))
         if mov:
             V,I_=rebuild(d,T,add);assert I_ is not None,nm
             if len(I_): kids.append({**{k_:v_ for k_,v_ in d.items() if k_!='sph'},'V':V,'I':I_})
@@ -204,6 +176,8 @@ for d in W['root']['kids']:
     if d['cls']==2 and nm.startswith('1KERB'):
         V=d['V'];c=np.column_stack([V[:,0],-V[:,2]]);share=contains_xy(ISL.buffer(1.5),c[:,0],c[:,1]).mean();jl=Point(KERB_AT).distance(LineString(c) if len(c)>1 else Point(c[0]))<1.5
         gone=any(Point(q).distance(LineString(c) if len(c)>1 else Point(c[0]))<1.5 for q in GONE_AT)
+        if any(Point(q).distance(LineString(c) if len(c)>1 else Point(c[0]))<1.5 for q,_ in LONGER):          # laid again, longer, in lap.kn5; free roam keeps it as it was
+            freevis.append((nm,matof(d),d['V'][d['I'].reshape(-1,3)],0.));nmov['kerbs made longer']+=1;continue
         if share>.5 or jl or gone:
             freevis.append((nm,matof(d),d['V'][d['I'].reshape(-1,3)],LIFT));nmov['kerb pieces']+=1;nmov['kerbs off the lap']+=gone
             if jl: oldkerb=c
@@ -263,14 +237,37 @@ t=np.gradient(q,axis=0);t/=np.linalg.norm(t,axis=1)[:,None];nrm=np.column_stack(
 from scipy.spatial import cKDTree
 Pn=P[cKDTree(P).query(q)[1]];tow=nrm*np.sign(((Pn-q)*nrm).sum(1))[:,None]          # pointing from the wall towards the lap
 a=q+tow*(.3+.55+.03);o=-tow                                               # kerb edge: its outer part ends 3 cm short of the wall face
-rows=KB.profile(Sf,a,o,u);assert rows is not None,'no ground under the new kerb'
-m_=len(a);V=np.vstack([np.column_stack([p[:,0],h,-p[:,1]]) for p,h in rows]);T=[]
-for r_ in range(len(rows)-1):
-    i0=np.arange(m_-1)+r_*m_;i1=i0+m_;T+=[np.column_stack([i0,i1,i1+1]),np.column_stack([i0,i1+1,i0+1])]
-T=np.vstack(T);fn=np.cross(V[T[:,1]]-V[T[:,0]],V[T[:,2]]-V[T[:,0]]);dn=fn[:,1]<0;T[dn]=T[dn][:,::-1]
-wd=np.r_[0,np.cumsum(np.linalg.norm(np.diff(np.array([p for p,_ in rows]),axis=0),axis=2).mean(1))]
-KV=np.zeros((len(V),11),'<f4');KV[:,:3]=V;KV[:,6:8]=np.vstack([np.column_stack([u/2.,np.full(m_,wd[r_]/wd[-1])]) for r_ in range(len(rows))]);KV[:,8]=1
-normals(KV,T.ravel());km=copy_mat(W,L,MI['kerb'],'lk_');L['root']['kids'].append(mesh('1KERB_lapwall_0',KV,T.ravel(),km,shadow=0))
+def kerbmesh(a,o,u,name):
+    """a racing kerb into lap.kn5: a = its edge points, o = outwards, u = metres along"""
+    rows=KB.profile(Sf,a,o,u);assert rows is not None,'no ground under the new kerb '+name
+    m_=len(a);V=np.vstack([np.column_stack([p[:,0],h,-p[:,1]]) for p,h in rows]);T=[]
+    for r_ in range(len(rows)-1):
+        i0=np.arange(m_-1)+r_*m_;i1=i0+m_;T+=[np.column_stack([i0,i1,i1+1]),np.column_stack([i0,i1+1,i0+1])]
+    T=np.vstack(T);fn=np.cross(V[T[:,1]]-V[T[:,0]],V[T[:,2]]-V[T[:,0]]);dn=fn[:,1]<0;T[dn]=T[dn][:,::-1]
+    wd=np.r_[0,np.cumsum(np.linalg.norm(np.diff(np.array([p for p,_ in rows]),axis=0),axis=2).mean(1))]
+    KV=np.zeros((len(V),11),'<f4');KV[:,:3]=V;KV[:,6:8]=np.vstack([np.column_stack([u/2.,np.full(m_,wd[r_]/wd[-1])]) for r_ in range(len(rows))]);KV[:,8]=1
+    normals(KV,T.ravel());km=copy_mat(W,L,MI['kerb'],'lk_');L['root']['kids'].append(mesh(name,KV,T.ravel(),km,shadow=0))
+kerbmesh(a,o,u,'1KERB_lapwall_0')
+for k_,(l0,seg) in enumerate(LONG):                                          # the longer kerbs, made the way 08_streets.py makes them
+    m2=int(seg.length/.5);q=np.array([seg.interpolate(x).coords[0] for x in np.linspace(0,seg.length,m2+1)]);u=np.r_[0,np.cumsum(np.linalg.norm(np.diff(q,axis=0),axis=1))]
+    tg=np.gradient(q,axis=0);tg/=np.linalg.norm(tg,axis=1)[:,None];nn=np.column_stack([-tg[:,1],tg[:,0]]);o=np.where(contains_xy(road,*(q+nn*.15).T)[:,None],-nn,nn)
+    kerbmesh(q,o,u,f'1KERB_laplong_{k_}')
+# ---------------------------------------------------------------- lap: racing kerbs on the old road edge where a city curb went
+from scipy.ndimage import median_filter,uniform_filter1d
+for kk,(a_,b_,sd) in enumerate(EDGEKERB):
+    ed=[];wl_=[];base=[]
+    for i in range(a_,b_+1):
+        f=np.array([math.cos(hd[i%n]),math.sin(hd[i%n])]);r=np.array([f[1],-f[0]])*sd;p=P[i%n]+r*2.
+        def first(g):
+            x=LineString([p,p+r*30]).intersection(g)
+            return min((np.hypot(*(np.array(c)-p)) for gg in getattr(x,'geoms',[x]) for c in gg.coords),default=np.nan) if not x.is_empty else np.nan
+        ed.append(first(road.boundary));wl_.append(first(walls));base.append((p,r))
+    ed=np.array(ed);wl_=np.array(wl_);assert np.isfinite(wl_).all(),'no wall beside the edge kerb'
+    ed=uniform_filter1d(median_filter(np.where(np.isfinite(ed),ed,np.nanmedian(ed)),11,mode='nearest'),5,mode='nearest');ed=np.minimum(ed,wl_-.88)   # outer part 3 cm short of the wall face
+    q=np.array([p+r*e for (p,r),e in zip(base,ed)]);ln=LineString(q);m2=int(ln.length/.5)
+    q=np.array([ln.interpolate(x).coords[0] for x in np.linspace(0,ln.length,m2+1)]);u=np.r_[0,np.cumsum(np.linalg.norm(np.diff(q,axis=0),axis=1))]
+    tg=np.gradient(q,axis=0);tg/=np.linalg.norm(tg,axis=1)[:,None];o=np.column_stack([tg[:,1],-tg[:,0]])*sd
+    kerbmesh(q,o,u,f'1KERB_lapedge_{kk}');print('racing kerb on the old road edge: %.0f m, %.2f to %.2f m from the wall line'%(u[-1],(wl_-ed).min(),(wl_-ed).max()))
 print('kerb against the wall by JL Records: %.0f m (span of the old one along the wall: %.0f m)'%(w.length,a1-a0))
 print('writing');save(W,f'{D}/west_lafayette.kn5');save(L,f'{D}/lap.kn5');save(F,f'{D}/freeroam.kn5')
 json.dump(dict(medians=[list(h.exterior.coords) for h in isl],state=[list(g.exterior.coords) for g in getattr(COR,'geoms',[COR])]),open('data/lapcut.json','w'))

@@ -1,12 +1,12 @@
 """Picture of the pit entry: road (grey), grass islands (green), walls (blue), other solids at car height (dark blue),
 racing line (red), pit lane spline (cyan), trees and posts (brown). pitmap.py <out.png> [cx cy R]"""
-import sys,json,pickle,struct;sys.path.insert(0,'scripts')
+import sys,os,json,pickle,struct;sys.path.insert(0,'scripts')
 from common import *
 import kn5,pitlane as PL
 from shapely.geometry import box,Polygon
 from PIL import Image,ImageDraw
 out=sys.argv[1];c0=PL.at(14,-4);cx,cy,R=(float(v) for v in sys.argv[2:5]) if len(sys.argv)>4 else (c0[0],c0[1],32.)
-D='build/final/west_lafayette';W=1000;S=W/(2*R);T=lambda cc:[((x-cx+R)*S,(cy+R-y)*S) for x,y in cc];bx=box(cx-R-5,cy-R-5,cx+R+5,cy+R+5)
+D=os.environ.get('PITMAP_D','build/final/west_lafayette');W=1000;S=W/(2*R);T=lambda cc:[((x-cx+R)*S,(cy+R-y)*S) for x,y in cc];bx=box(cx-R-5,cy-R-5,cx+R+5,cy+R+5)
 road=pickle.load(open('data/shapes.pkl','rb'))['road'];Z=json.load(open('data/lapcut.json'))
 im=Image.new('RGB',(W,W),(60,120,60));d=ImageDraw.Draw(im)
 # the physics ground as built: ROAD grey, KERB red/white, GRASS green, PAVED light
@@ -33,5 +33,8 @@ for x,y,_,r in list(pickle.load(open('data/trunks.pkl','rb')))+list(pickle.load(
     if abs(x-cx)<R and abs(y-cy)<R: a=T([(x,y)])[0];rr=max(3,r*S);d.ellipse((a[0]-rr,a[1]-rr,a[0]+rr,a[1]+rr),outline=(120,70,20),width=3)
 for t in range(-10,60,5):
     a=T([PL.at(t,8)])[0];d.text(a,'t%d'%t,fill=(255,255,0))
-d.text((8,8),'pit entry: grey road, green grass, pink kerb, blue walls and solids, red racing line, cyan pit lane, brown trees/posts; t = metres along the pit lane',fill=(255,255,255))
+if 'PITMAP_D' not in os.environ and os.path.exists('data/apex.json'):
+    for q in json.load(open('data/apex.json')):
+        a=T([(q['x'],q['y'])])[0];r_=max(4,.25*S);d.ellipse([a[0]-r_,a[1]-r_,a[0]+r_,a[1]+r_],fill=(255,120,0),outline=(255,255,255),width=2)
+d.text((8,8),os.environ.get('PITMAP_T','pit entry')+': grey road, green grass, pink kerb, blue walls and solids, red racing line, cyan pit lane, brown trees/posts, orange apex cone',fill=(255,255,255))
 im.save(out);print(out)
