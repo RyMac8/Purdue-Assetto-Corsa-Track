@@ -260,6 +260,19 @@ Building work is paused here; the next focus is lighting and graphics with Custo
 - Load, before → after (worst view): first part 2.20 M → 2.21 M triangles, 1445 → 1447 meshes; campus 1.84 M both, 1105 → 1107 meshes; west 2.13 M both. File 12.60 M → 12.62 M triangles.
 - Installed 15 Dec 19:56, game closed; the game folder matches the build. **Not tested in the game:** only previews and number checks.
 
+## Racing kerbs at the lap's corners (16 Dec 2026)
+- Owner's request: kerbs like a street circuit at the corners of the lap, smoother, and not something that wrecks the car when you touch it.
+- Before: the curb a car actually touched was a ramp of 9 to 16 cm in the ground mesh, with grass grip (0.6) and drag. The visible curb stood up to 19 cm tall and did not match it.
+- New `scripts/kerbs.py`, used by `08_streets.py`: low red and white kerbs (1 m blocks) at all 14 lap corners. They run along the inside of each turn and along the outside from the apex to past the exit, 889 m in 25 pieces. Short stray pieces across junction mouths are left out.
+  - Shape across: starts 1 m inside the road edge at road level, rises to 6 cm at the edge, then follows the ground 0.55 m beyond it. The ends rise over 2.5 m. There is no kerb where a wall or bank meets the road.
+  - The city curb gives way to the kerb along those stretches. The kerb is both seen and driven on (`1KERB_*`, about 25,000 triangles).
+  - Surface `KERB`: grip 0.92, kerb sound, force feedback and rumble, values copied from the game's own Magione circuit. Added to `surfaces.ini` by `08_streets.py`, and by `04_build.py` for future full builds. `14_csp.py` treats it as paved and rough.
+  - The kerbs are in the shared track file, so free roam has them at the same corners too.
+- Dropped at the owner's word: paving the River Road median islands beside the lap's divider, and smoothing Vine Street. Both would need the road itself changed; the owner said to leave the road as it is.
+- Checks: every track check passes. Lap road missing at 0 of 4612 points; walls in a driving line 0; bumps 0 findings; race car on the lap peak 1.0 g; solids on the road 0; trees on the ground; no open high edge; buildings file OK. The CSP check fails on the same known item as before (cracks and drains sitting under 1 cm above the road); the kerbs don't touch it.
+- Load: 12.62 → 12.64 M triangles in the file. Busiest view in the first part 2.21 → 2.22 M.
+- Installed 16 Dec 21:20 with the game closed; the game folder matches the build. Backup: `backup/track_before_kerbs_20261216`. **Not tested in the game:** only preview renders and number checks. Not yet felt: how the kerbs drive, the rumble on the wheel, and the sound.
+
 ## Graphics with Custom Shaders Patch and Sol (15 Dec 2026)
 
 Owner's prompt 2 (15 Dec): CSP and the free Sol weather pack, as extras only; the track must still work in plain AC. Nothing below has been driven yet: every setting is **UNTESTED in the game**. Driving list: `csp/DRIVE_TEST.md`.
@@ -343,6 +356,7 @@ Nothing after batch 8 until the owner says so. Ideas that wait for a yes:
 ## Installed versions
 | When | What | Size | Backup of the version before |
 |---|---|---|---|
+| 16 Dec 21:20 | racing kerbs at the lap's corners | 1958 MB | backup/track_before_kerbs_20261216 |
 | 15 Dec 19:56 | batch 17: Lilly Hall and the Mathematical Sciences Building | 1957 MB | backup/before_batch17_20261215 |
 | 15 Dec 18:39 | Robinson Street: 20 house models from the second computer | 1933 MB | backup/track_before_robinson_20261215 |
 | 15 Dec 16:19 | CSP extras: track config, decals and paint raised (CSP 0.2.11 and Sol 2.2.9 installed in the game) | 1874 MB | backup/before_csp_20261215_1619 |

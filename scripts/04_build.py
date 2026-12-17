@@ -321,6 +321,7 @@ for s,x in(('L',5.),('R',-5.)): K.dummy(f'AC_TIME_0_{s}',*at(190,x,.5))
 o=os.environ.get('OUT','build')+f'/{NAME}';[os.makedirs(o+q,exist_ok=True) for q in('/data','/ui','/ai')];K.save(f'{o}/{NAME}.kn5',NAME)
 sf=[('ROAD',1.,1,0),('PAVED',.97,1,0),('GRASS',.6,0,.3)]       # WALL is built into the game; naming it here makes it non-solid
 open(o+'/data/surfaces.ini','w').write(''.join(f'[SURFACE_{i}]\nKEY={k}\nFRICTION={f}\nDAMPING={.1 if k=="GRASS" else 0}\nWAV={"grass.wav" if k=="GRASS" else ""}\nWAV_PITCH=0\nFF_EFFECT=NULL\nDIRT_ADDITIVE={dr}\nBLACK_FLAG_TIME=0\nIS_VALID_TRACK={v}\nSIN_HEIGHT=0\nSIN_LENGTH=0\nIS_PITLANE=0\nVIBRATION_GAIN=0\nVIBRATION_LENGTH=0\n\n' for i,(k,f,v,dr) in enumerate(sf)))
+import kerbs;kerbs.surface(o+'/data/surfaces.ini')          # racing kerbs at the lap's corners (08_streets.py)
 open(o+'/data/lighting.ini','w').write('[LIGHTING]\nSUN_PITCH_ANGLE=45\nSUN_HEADING_ANGLE=160\n')
 sc=1.5;mg=20;bx=bpoly.bounds;ox=-(bx[0]-mg);oz=bx[3]+mg;w=int((bx[2]-bx[0]+2*mg)/sc);h=int((bx[3]-bx[1]+2*mg)/sc)
 def rmap(col,bg,sz=None):

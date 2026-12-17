@@ -72,11 +72,13 @@ for p in getattr(road,'geoms',[road]):
         m=(PV.at(*q(1.2),.5)>.6)&(PV.at(*q(3.5),.5)>.6)&(PV.at(*q(6.5),.5)>.55)&~contains_xy(fw,*q(2.2))&~contains_xy(fw,*q(3.5))
         op+=[Point(*v).buffer(.75) for v in a[m]]
 gap=unary_union([gap]+op);print('open edges into lots %.1f km'%(len(op)/1000))
+import kerbs as KB
+KL,KZ=KB.lines(road);print('lap kerbs: %d pieces, %.0f m of road edge'%(len(KL),sum(l.length for l in KL)))          # the city curb gives way to a racing kerb there
 L=0;cutn=0
 for p in getattr(road,'geoms',[road]):
     for r in [p.exterior,*p.interiors]:
         c=LineString(r.coords);hole=r is not p.exterior
-        ccw=r.is_ccw;free=c.intersection(inner).difference(gap)
+        ccw=r.is_ccw;free=c.intersection(inner).difference(gap).difference(KZ)
         for m,reg in((CY,corner),(CU,None)):
             q=free.intersection(corner) if reg is not None else free.difference(corner);q=linemerge(q) if q.geom_type=='MultiLineString' else q
             for l in getattr(q,'geoms',[q]):
@@ -95,6 +97,24 @@ for p in getattr(road,'geoms',[road]):
                     strip(m,rows if (np.cross(np.r_[a_[1]-a_[0],0],np.r_[o_[0],0])[2]<0) else rows[::-1],u[run]*.5,[0,.12,.28,.36],flat=True);L+=u_[-1]
                 if (~low).any(): print('   curb stops at a wall near',a[~low].mean(0).round().tolist(),int((~low).sum()),'m')
 print('curbs %.1f km'%(L/1000))
+# ---- racing kerbs at the lap's corners (kerbs.py): seen and driven on, surface KERB
+K.texture('kerb.dds',dds(KB.texture()));MK=mk('kerb','kerb.dds');nk=0;LK=0;TK=0
+for l in KL:
+    u,a,n=along(l,.5);o=np.where(contains_xy(road,*(a+n*.15).T)[:,None],-n,n);z=S(a);zb=S(a+o*.4);good=np.isfinite(z)&np.isfinite(zb)&(np.abs(zb-z)<.30)      # no kerb where a wall or bank meets the road
+    for run in np.split(np.arange(len(a)),np.where(np.diff(good.astype(int))!=0)[0]+1):
+        if not good[run[0]] or len(run)<6: continue
+        rows=KB.profile(S,a[run],o[run],u[run])
+        if rows is None: continue
+        m=len(run);V=np.vstack([g3(p,h) for p,h in rows]);T=[]
+        for r_ in range(len(rows)-1):
+            i0=np.arange(m-1)+r_*m;i1=i0+m;T+=[np.column_stack([i0,i1,i1+1]),np.column_stack([i0,i1+1,i0+1])]
+        T=np.vstack(T);fn=np.cross(V[T[:,1]]-V[T[:,0]],V[T[:,2]]-V[T[:,0]]);dn=fn[:,1]<0;T[dn]=T[dn][:,::-1];fn[dn]*=-1;N=np.zeros_like(V)
+        for i in range(3): np.add.at(N,T[:,i],fn)
+        N/=np.linalg.norm(N,axis=1)[:,None]+1e-12;w=np.r_[0,np.cumsum(np.linalg.norm(np.diff(np.array([p for p,_ in rows]),axis=0),axis=2).mean(1))]
+        UV=np.vstack([np.column_stack([(u[run]-u[run[0]])/2.,np.full(m,w[r_]/w[-1])]) for r_ in range(len(rows))])
+        K.mesh(f'1KERB_{nk}',V,N,UV,T,MK,shadow=False);nk+=1;LK+=u[run[-1]]-u[run[0]];TK+=len(T)
+print('lap kerbs %.0f m in %d pieces, %d triangles'%(LK,nk,TK))
+KB.surface(f'{OUT}/data/surfaces.ini')
 # ---- sidewalks and paths
 L=0;solid=road.buffer(.28);bl=unary_union([Polygon(ll([(p['lat'],p['lon']) for p in x['geometry']])).buffer(.1) for x in E if 'building' in x.get('tags',{}) and x['type']=='way' and len(x['geometry'])>3])
 from shapely.geometry import box as bx_

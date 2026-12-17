@@ -13,10 +13,10 @@ def pick(*pat):
     """material names that match any of the regular expressions, in build order"""
     r=[m for m in M if any(re.fullmatch(p,m) for p in pat)];return ', '.join(dict.fromkeys(r))
 ROAD=pick(r'road_\d+_\d+','asphalt','bridgeroad');GROUND=pick(r'ground_\d+_\d+')
-PAVED=pick(r'road_\d+_\d+','asphalt','bridgeroad','curb','curb_yellow','sidewalk',r'paint_\w+',r'dc_\w+','concrete','gravel','rampconc','bridgeconc','found','water','retaining','stonewall')
+PAVED=pick(r'road_\d+_\d+','asphalt','bridgeroad','curb','curb_yellow','kerb','sidewalk',r'paint_\w+',r'dc_\w+','concrete','gravel','rampconc','bridgeconc','found','water','retaining','stonewall')
 GLASS=pick(r'rb\d+_glass');WALLS=pick(r'rb\d+')
 MASONRY=pick(r'brk_\w+','bg_brick',r'st_\w+','stone','stonewall','found','retaining',r'blk_\w+','bridgeconc','concrete')
-LINES=pick(r'paint_\w+');ROUGH=pick('sidewalk','concrete','curb','curb_yellow','rampconc','bridgeconc')
+LINES=pick(r'paint_\w+');ROUGH=pick('sidewalk','concrete','curb','curb_yellow','kerb','rampconc','bridgeconc')
 for name,v in dict(ROAD=ROAD,GROUND=GROUND,GLASS=GLASS,LAMPS='lampglass' in has).items(): assert v,f'no {name} materials in the build'
 S=[]
 add=lambda t:S.append(t.strip('\n')+'\n')
