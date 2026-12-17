@@ -2,6 +2,8 @@
  - River Road: the grass medians between the two directions go (curb and grass); the divider barrier stays.
  - State Street by JL Records: no city curbs or sidewalks between the road and the lap walls, the road reaches the walls,
    and the racing kerb at the exit of the corner sits against the wall instead of out in the road.
+Owner's request, 17 Dec 2026: no racing kerb on the outside of the exit of the left turn at the end of Vine Street (turn 6),
+   and no grass there either: the road reaches the wall.
 Both layouts share the track file. So this script makes the shared file the lap's version and puts the free-roam version back
 into freeroam.kn5:
  - the ground inside these areas becomes ROAD with the road picture of its square (the medians come down to road level:
@@ -21,6 +23,8 @@ from shapely import constrained_delaunay_triangles,prepare,contains_xy
 D='build/final/west_lafayette';DRY='--dry' in sys.argv
 STATE=(3520,3748)        # lap metres along State Street, from the corner by JL Records to the corner at the west end
 KERB_AT=(338.,-603.5)    # a point on the racing kerb that moves back against the wall
+ONESIDE=[(1781,1826,1)]  # lap metres and side (+1 right of travel) where the ground between road and wall becomes road: turn 6 exit
+GONE_AT=[(-370.,-96.6)]  # a point on each racing kerb that leaves the lap (free roam keeps it): turn 6 exit, outside
 LIFT=.012                # how much higher the free-roam copy of the old ground lies than the new road under it
 # ---------------------------------------------------------------- KN5 in and out, every byte kept
 S_=lambda s:struct.pack('<i',len(s.encode()))+s.encode()
@@ -88,13 +92,19 @@ for i in range(*STATE):
         e.append(None if x.is_empty else min((np.array(c) for g in getattr(x,'geoms',[x]) for c in g.coords),key=lambda c:np.hypot(*(c-p))))
     q.append(e)
 quads=[Polygon([a[0],b[0],b[1],a[1]]) for a,b in zip(q[:-1],q[1:]) if all(v is not None for v in a+b)]
+for a_,b_,k in ONESIDE:                                                     # one side only: from the driving line out to the wall
+    e=[]
+    for i in range(a_,b_):
+        p=P[i%n];f=np.array([math.cos(hd[i%n]),math.sin(hd[i%n])]);r=np.array([f[1],-f[0]]);x=LineString([p,p+r*k*30]).intersection(walls)
+        e.append((p,None if x.is_empty else min((np.array(c) for g in getattr(x,'geoms',[x]) for c in g.coords),key=lambda c:np.hypot(*(c-p)))))
+    quads+=[Polygon([a[0],b[0],b[1],a[1]]) for a,b in zip(e[:-1],e[1:]) if a[1] is not None and b[1] is not None]
 COR=unary_union([g.buffer(0) for g in quads if g.is_valid or g.buffer(0).area>0]).buffer(.05).buffer(-.05)
 STRIP=COR.difference(road);print('State Street between the lap walls: %.0f m2 of it off the road'%STRIP.area)
 GZ=unary_union([ISL,COR]);prepare(GZ)                                       # ground that becomes road (road inside it stays as it is)
 VZ=unary_union([ISL.buffer(.6),COR.difference(road.buffer(-.6))]);prepare(VZ)  # curbs and sidewalks that move to free roam
 if DRY:
     from PIL import Image,ImageDraw
-    for nm,(cx,cy,R) in dict(state_e=(320,-607,45),state_w=(190,-607,45),river=(96,-236,25)).items():
+    for nm,(cx,cy,R) in dict(state_e=(320,-607,45),state_w=(190,-607,45),river=(96,-236,25),turn6=(-365,-94,28)).items():
         im=Image.new('RGB',(1000,1000),(70,140,70));d=ImageDraw.Draw(im);k=1000/(2*R);T=lambda c:[((x-cx+R)*k,(cy+R-y)*k) for x,y in c]
         for g in getattr(road,'geoms',[road]):
             d.polygon(T(g.exterior.coords),fill=(150,150,150))
@@ -180,8 +190,9 @@ for d in W['root']['kids']:
             freevis.append((nm,matof(d),np.array(mov,'<f4'),0.));nmov[mat]+=len(mov);continue
     if d['cls']==2 and nm.startswith('1KERB'):
         V=d['V'];c=np.column_stack([V[:,0],-V[:,2]]);share=contains_xy(ISL.buffer(1.5),c[:,0],c[:,1]).mean();jl=Point(KERB_AT).distance(LineString(c) if len(c)>1 else Point(c[0]))<1.5
-        if share>.5 or jl:
-            freevis.append((nm,matof(d),d['V'][d['I'].reshape(-1,3)],LIFT));nmov['kerb pieces']+=1
+        gone=any(Point(q).distance(LineString(c) if len(c)>1 else Point(c[0]))<1.5 for q in GONE_AT)
+        if share>.5 or jl or gone:
+            freevis.append((nm,matof(d),d['V'][d['I'].reshape(-1,3)],LIFT));nmov['kerb pieces']+=1;nmov['kerbs off the lap']+=gone
             if jl: oldkerb=c
             continue
     kids.append(d)

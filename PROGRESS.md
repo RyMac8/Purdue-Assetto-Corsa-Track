@@ -305,6 +305,14 @@ Building work is paused here; the next focus is lighting and graphics with Custo
 - Checks: every track check passes as before (road missing 0 of 4612; walls in a driving line 0; bumps 0 findings; solids on the road 0; trees on the ground; no open high edge; buildings file OK; race car on the lap peak 0.8 g). Road faces pointing down 0; 44 more road faces steeper than 25%, 0.4 m2 in all, all under the wall blocks or slivers at a block's foot. Lap ride unchanged (peak 0.54 g, take-off spots 0). CSP check: the same known item. Load: 12.64 → 12.65 M triangles, busiest views 2.23 / 1.87 / 2.16 M.
 - Installed 17 Dec 01:42 with the game closed; the game folder matches the build. Backup: `backup/track_before_lapcut_20261217`. **Not tested in the game:** only number checks and preview pictures. Not yet felt or seen in the game: driving over the old median areas and the wider State Street, the new kerb at the wall, and whether free roam looks the same as before.
 
+## Lap only: turn 6 exit paved to the wall (17 Dec 2026)
+- Owner's request: remove the kerbs on the outside of the exit of the left turn at the end of Vine Street (turn 6, onto the street that leads to the Wiggins ramp); then "pave to the wall", the grass behind the kerb should be gone.
+- The outside of that exit had one racing kerb piece. It wraps round the corner by the crosswalk and then runs along the wall, so it looks like two. It is off the lap now; the inside kerb of turn 6 stays.
+- The grass verge behind it (about 7 cm above the road, the old curb ramp) is ROAD now, flat from the old road edge to the wall line, from the corner to where the road meets the wall further east (90 m2 or so). Done in `13b_lapcut.py` (`ONESIDE`, `GONE_AT`), the same way as State Street: ground only comes down, at most 20 cm under the wall blocks.
+- Free roam keeps the kerb and the grass, from `freeroam.kn5`, 1.2 cm higher than the lap's road underneath. Checked at 17,976 points over all the lap-only areas: the same surface as installed free roam, at most 1.2 cm higher.
+- Checks: every track check passes as before (road missing 0 of 4612; walls in a driving line 0; bumps 0 findings; solids on the road 0; trees on the ground; no open high edge; buildings file OK; race car on the lap peak 0.8 g; scan match on the lap 95% within 6.9 cm). 9 more road faces steeper than 25%, all on the wall line under the blocks. CSP check: the same known item. Load: 12.65 M triangles, busiest views 2.23 / 1.87 / 2.16 M.
+- Installed 17 Dec 12:30 with the game closed; the game folder matches the build. Backup: `backup/track_before_turn6_20261217`. **Not tested in the game:** only number checks and preview pictures.
+
 ## Graphics with Custom Shaders Patch and Sol (15 Dec 2026)
 
 Owner's prompt 2 (15 Dec): CSP and the free Sol weather pack, as extras only; the track must still work in plain AC. Nothing below has been driven yet: every setting is **UNTESTED in the game**. Driving list: `csp/DRIVE_TEST.md`.
@@ -389,6 +397,7 @@ Nothing after batch 8 until the owner says so. Ideas that wait for a yes:
 | When | What | Size | Backup of the version before |
 |---|---|---|---|
 | 17 Dec 01:42 | lap only: River Road medians gone, State Street curbs gone, JL Records kerb at the wall | 1978 MB | backup/track_before_lapcut_20261217 |
+| 17 Dec 12:30 | lap only: turn 6 exit kerb gone, paved to the wall | 1982 MB | backup/track_before_turn6_20261217 |
 | 17 Dec 00:26 | smoother lap road (road heights on the lap only) | 1958 MB | backup/track_before_lapsmooth_20261217 |
 | 16 Dec 21:20 | racing kerbs at the lap's corners | 1958 MB | backup/track_before_kerbs_20261216 |
 | 15 Dec 19:56 | batch 17: Lilly Hall and the Mathematical Sciences Building | 1957 MB | backup/before_batch17_20261215 |
