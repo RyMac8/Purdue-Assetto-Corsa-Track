@@ -16,8 +16,9 @@ from scipy.optimize import lsq_linear
 from scipy.spatial import cKDTree
 OUT=sys.argv[1] if len(sys.argv)>1 else 'build/final/west_lafayette';G=9.81
 # ---- assumptions (logged in PROGRESS.md)
-WALL=.3+1.0+1.0      # line to the centre of a wall: half a block, half a car (with mirrors), 1 m clear
-CURB=1.25            # line to the road edge: the wheels stay at least 0.45 m on the road or on the kerb
+FACE=float(os.environ.get('FACE',1.0+1.0+.2))     # line to any wall, railing or building face: half a car (with mirrors), 1 m clear, 0.2 m for the car's corners in bends
+WALL=.3+FACE         # line to the centre line of a lap barrier (half a block thick)
+CURB=float(os.environ.get('CURB',1.25))           # line to the road edge: the wheels stay at least 0.45 m on the road or on the kerb
 STEP=2.              # optimiser spacing, m; the files use 1.5 m
 CAR=dict(lat0=1.45,aero=1.2e-4,brake0=1.40,power=200.,drag=8.0e-4,traction=.95,top=63.)   # a small single-seater like the Tatuus FA01 on slicks
 # ---------------------------------------------------------------- the lap's own street
@@ -27,65 +28,33 @@ road=unary_union([road.intersection(LineString(np.vstack([P,P[:1]])).buffer(40))
 WL=[LineString(l) for l in json.load(open('data/closures.json'))];walls=unary_union(WL);prepare(walls)
 PIT=json.load(open('data/pitlane.json'));pocket=Polygon(PIT['pocket'])
 F=np.column_stack([np.cos(h),np.sin(h)]);R=np.column_stack([F[:,1],-F[:,0]])
+EDGE_=unary_union([road.boundary,walls]);prepare(EDGE_)
 def ray(p,d,most=30.):
-    x=LineString([p,p+d*most]).intersection(road.boundary)
+    """to the road edge or the first lap barrier: the corridor is the lap's own carriageway, never the other half of a shared street"""
+    x=LineString([p,p+d*most]).intersection(EDGE_)
     if x.is_empty: return most
     return min(Point(p).distance(g) for g in getattr(x,'geoms',[x]))
-EL=np.array([ray(P[i],-R[i]) for i in range(n)]);ER=np.array([ray(P[i],R[i]) for i in range(n)])
+TW=np.zeros(n,bool);_t=cKDTree(P)                          # where the lap uses both halves of one street, the other way on the other half
+for j in range(n): TW[j]=any(min(abs(k-j),n-abs(k-j))>60 and F[k]@F[j]<-.7 for k in _t.query_ball_point(P[j],14.))
+sh=np.zeros(n);moved=0                                      # on those streets the lap's centre runs down the street's middle, on the divider: start from the lap's own (right) half
+for j in np.where(TW)[0]:
+    if walls.distance(Point(P[j]))<1.5:
+        for s_ in np.arange(1.5,4.01,.25):
+            if walls.distance(Point(P[j]+R[j]*s_))>1.2: sh[j]=s_;moved+=1;break
+sh=np.maximum.reduce([np.roll(sh,k) for k in range(-8,9)]);sh=np.convolve(np.r_[sh[-10:],sh,sh[:10]],np.ones(21)/21,'valid')   # smooth, so the corridor never folds
+A_=P+R*sh[:,None]
+print('shared streets %d m; centre moved off the divider to its own half at %d m'%(TW.sum(),moved))
+EL=np.array([ray(A_[i],-R[i]) for i in range(n)]);ER=np.array([ray(A_[i],R[i]) for i in range(n)])
 def cap(w,k=12):
     """side street mouths and corner runoff: where the street suddenly widens, keep to its own curb line (rolling minimum + 1 m)"""
     W=np.r_[w[-k:],w,w[:k]];m=np.array([W[i:i+2*k+1].min() for i in range(len(w))]);return np.minimum(w,m+1.)
 CL,CR=cap(EL),cap(ER)
-quads=[Polygon([P[i]-R[i]*CL[i],P[j]-R[j]*CL[j],P[j]+R[j]*CR[j],P[i]+R[i]*CR[i]]) for i,j in zip(range(n),np.r_[1:n,0])]
+for q in CN.corners(s,P,h,c,v):                              # inside of a corner: the corner wall closes any side street there, so keep the whole width
+    r_=np.arange(q['start']-15,q['end']+15)%n
+    if q['turn']<0: CR[r_]=ER[r_]
+    else: CL[r_]=EL[r_]
+quads=[Polygon([A_[i]-R[i]*CL[i],A_[j]-R[j]*CL[j],A_[j]+R[j]*CR[j],A_[i]+R[i]*CR[i]]) for i,j in zip(range(n),np.r_[1:n,0])]
 corridor=unary_union([q.buffer(0) for q in quads]).buffer(.05).buffer(-.05)
-room=corridor.intersection(road).buffer(-CURB).difference(walls.buffer(WALL)).difference(pocket.buffer(.5))
-prepare(room);print('room for the line: %.0f m2 in %d pieces'%(room.area,len(getattr(room,'geoms',[room]))))
-# ---------------------------------------------------------------- minimum curvature line, no kinks
-def even(Q,step):
-    q=np.vstack([Q,Q[:1]]);d=np.r_[0,np.cumsum(np.hypot(*np.diff(q,axis=0).T))];m=int(round(d[-1]/step));t=np.arange(m)*d[-1]/m;return np.column_stack([np.interp(t,d,q[:,0]),np.interp(t,d,q[:,1])])
-def normals(Q): d=np.roll(Q,-1,0)-np.roll(Q,1,0);d/=np.linalg.norm(d,axis=1)[:,None];return d,np.column_stack([-d[:,1],d[:,0]])
-TW=np.zeros(n,bool)                                          # where the lap uses both halves of one street, the other way on the other half
-_t=cKDTree(P)
-for j in range(n):
-    TW[j]=any(min(abs(k-j),n-abs(k-j))>60 and F[k]@F[j]<-.7 for k in _t.query_ball_point(P[j],14.))
-print('two-way stretches (keep right of the divider): %d m'%TW.sum())
-def track(Q):
-    """the centre-line point each line point belongs to, in order round the lap"""
-    j=int(np.argmin(np.hypot(*(P-Q[0]).T)));out=[]
-    for p in Q:
-        c_=np.arange(j-5,j+40)%n;j=int(c_[np.argmin(np.hypot(*(P[c_]-p).T))]);out.append(j)
-    return np.array(out)
-def bounds(Q,Nn):
-    lo,hi=np.zeros(len(Q)),np.zeros(len(Q));bad=[];J=track(Q)
-    for i,(p,nv) in enumerate(zip(Q,Nn)):
-        x=LineString([p-nv*25,p+nv*25]).intersection(room);g=[q for q in getattr(x,'geoms',[x]) if q.geom_type=='LineString' and q.length>.05]
-        if TW[J[i]]: g=[q for q in g if (np.array(q.interpolate(.5,normalized=True).coords[0])-P[J[i]])@R[J[i]]>0] or g        # right of the street's middle
-        if not g: lo[i]=hi[i]=0;bad.append(i);continue
-        q=min(g,key=lambda q:q.distance(Point(p)));t=[(np.array(c_)-p)@nv for c_ in q.coords];lo[i],hi[i]=min(t),max(t)
-    return lo,hi,bad
-def solve(Q,its=8):
-    for it in range(its):
-        Q=even(Q,STEP);d,Nn=normals(Q);m=len(Q);lo,hi,bad=bounds(Q,Nn)
-        lim=6. if it<3 else 2.;lo,hi=np.maximum(lo,-lim),np.minimum(hi,lim);lo=np.minimum(lo,hi)
-        def circ(k):
-            r_=np.repeat(np.arange(m),len(k));c_=(r_+np.tile(np.arange(len(k)),m))%m;return csr_matrix((np.tile(k,m),(r_,c_)),shape=(m,m))
-        D2=circ([1.,-2.,1.]);D3=circ([-1.,3.,-3.,1.])
-        w3=2.5
-        A=vstack([D2@diags(Nn[:,0]),D2@diags(Nn[:,1]),w3*D3@diags(Nn[:,0]),w3*D3@diags(Nn[:,1]),eye(m)*.002])
-        b=np.r_[-(D2@Q[:,0]),-(D2@Q[:,1]),-w3*(D3@Q[:,0]),-w3*(D3@Q[:,1]),np.zeros(m)]
-        from scipy.optimize import minimize
-        A=csr_matrix(A);At=A.T.tocsr();fg=lambda x:(float(((A@x-b)**2).sum()),2*(At@(A@x-b)))
-        x0=np.clip(np.zeros(m),lo,hi);x=minimize(fg,x0,jac=True,method='L-BFGS-B',bounds=list(zip(lo,hi)),options=dict(maxiter=6000,ftol=1e-14,gtol=1e-9)).x;Q=Q+Nn*x[:,None]
-        print('   pass %d: %d points, moved up to %.2f m, no room at %d points'%(it+1,m,np.abs(x).max(),len(bad)))
-    return Q
-ref=np.column_stack([np.convolve(np.r_[P[-15:,k],P[:,k],P[:15,k]],np.ones(31)/31,'valid') for k in(0,1)])
-Q=solve(ref)
-# start the line at the start line, 1.5 m steps
-Q=even(Q,1.5);i0=int(np.argmin(np.hypot(*(Q-P[0]).T)));Q=np.roll(Q,-i0,0)
-d0=(Q[1]-Q[0])@F[0]
-if d0<0: Q=Q[::-1]
-m=len(Q);st=np.hypot(*(np.roll(Q,-1,0)-Q).T);ss=np.r_[0,np.cumsum(st)[:-1]];Lt=st.sum()
-# ---------------------------------------------------------------- the real surfaces under it
 class Top:
     """top drivable surface of the lap layout's physics meshes near the line: (height, surface) at points"""
     def __init__(q,files,area):
@@ -113,9 +82,83 @@ class Top:
         ok=(np.abs(den)>1e-12)&(u_>=-1e-6)&(w_>=-1e-6)&(u_+w_<=1+1e-6)
         if not ok.any(): return np.nan,'none'
         z=(a[:,2]+u_*(c_[:,2]-a[:,2])+w_*(b[:,2]-a[:,2]))[ok];k=np.argmin(np.abs(z-href));return float(z[k]),str(q.K[j[ok][k]])
+# every solid at car height next to the lap (barriers, bridge railings, buildings, posts), from the physics meshes as built
+topc=Top([f'{OUT}/west_lafayette.kn5',f'{OUT}/lap.kn5'],LineString(np.vstack([P,P[:1]])).buffer(25))
+from gl import Surf
+YC=np.zeros(n);_h=float(Surf(np.load('data/surface.npy'))([P[0]])[0])
+for i in range(n): z_,_=topc.at(P[i],_h);YC[i]=_h=z_ if np.isfinite(z_) else _h
+_tc=cKDTree(P);SOL=[];_names={}
+for f_ in(f'{OUT}/west_lafayette.kn5',f'{OUT}/buildings.kn5',f'{OUT}/lap.kn5'):
+    k_=kn5.read(f_)
+    for nd in k_['nodes']:
+        if nd['cls']!=2 or not nd['name'][:1].isdigit() or nd['name'].split('_')[0] in('1ROAD','1KERB','1GRASS','1PAVED'): continue
+        V_=np.frombuffer(k_['raw'],'<f4',nd['nv']*11,nd['v']).reshape(-1,11)[:,:3];I_=np.frombuffer(k_['raw'],'<u2',nd['ni'],nd['i']).reshape(-1,3)
+        tri=np.column_stack([V_[:,0],-V_[:,2],V_[:,1]])[I_];dd_,jj=_tc.query(tri[:,:,:2].mean(1))
+        ok_=(dd_<25)&(tri[:,:,2].max(1)>YC[jj]-.3)&(tri[:,:,2].min(1)<YC[jj]+1.6)
+        for tr_ in tri[ok_]: SOL.append(LineString(tr_[[0,1,2,0],:2]))
+        if ok_.any(): _names[nd['name'].rstrip('0123456789').split('_')[1] if '_' in nd['name'] else nd['name']]=_names.get(nd['name'].rstrip('0123456789').split('_')[1] if '_' in nd['name'] else nd['name'],0)+int(ok_.sum())
+SOL=[s_ for s_ in SOL if s_.length>0];import shapely as _shp
+solids=_shp.union_all(_shp.buffer(np.array(SOL,dtype=object),FACE,quad_segs=4));print('solids at car height beside the lap: %d faces %s, kept %.1f m from the line'%(len(SOL),dict(sorted(_names.items(),key=lambda kv:-kv[1])[:8]),FACE))
+room=corridor.intersection(road).buffer(-CURB).difference(walls.buffer(WALL)).difference(solids).difference(pocket.buffer(.5))
+prepare(room);print('room for the line: %.0f m2 in %d pieces'%(room.area,len(getattr(room,'geoms',[room]))))
+pickle.dump(dict(room=room,solids=solids,A=A_,P=P),open('data/airoom.pkl','wb'))
+if os.environ.get('DRY'):
+    wd=[]
+    for i in range(n):
+        x=LineString([A_[i]-R[i]*25,A_[i]+R[i]*25]).intersection(room);wd.append(sum(g.length for g in getattr(x,'geoms',[x]) if g.geom_type=='LineString'))
+    wd=np.array(wd);lo_=np.where(wd<.5)[0];print('room across the lap: median %.1f m, under 0.5 m at %d of %d m'%(np.median(wd),len(lo_),n))
+    if len(lo_):
+        for r_ in np.split(lo_,np.where(np.diff(lo_)>3)[0]+1): print('   pinch at lap m %d-%d near %s, least %.2f m'%(r_[0],r_[-1],np.round(P[r_[0]]).astype(int),wd[r_].min()))
+    sys.exit()
+# ---------------------------------------------------------------- minimum curvature line, no kinks
+def even(Q,step):
+    q=np.vstack([Q,Q[:1]]);d=np.r_[0,np.cumsum(np.hypot(*np.diff(q,axis=0).T))];m=int(round(d[-1]/step));t=np.arange(m)*d[-1]/m;return np.column_stack([np.interp(t,d,q[:,0]),np.interp(t,d,q[:,1])])
+def normals(Q): d=np.roll(Q,-1,0)-np.roll(Q,1,0);d/=np.linalg.norm(d,axis=1)[:,None];return d,np.column_stack([-d[:,1],d[:,0]])
+def track(Q):
+    """the centre-line point each line point belongs to, in order round the lap"""
+    j=int(np.argmin(np.hypot(*(P-Q[0]).T)));out=[]
+    for p in Q:
+        c_=np.arange(j-5,j+40)%n;j=int(c_[np.argmin(np.hypot(*(P[c_]-p).T))]);out.append(j)
+    return np.array(out)
+_loc={}
+def local(j):
+    """the corridor of this part of the lap only (25 m either way), so a point never takes room on another pass of the lap"""
+    k=j//5
+    if k not in _loc: _loc[k]=unary_union([quads[q%n].buffer(0) for q in range(k*5-25,k*5+30)]).buffer(.2)
+    return _loc[k]
+def bounds(Q,Nn):
+    lo,hi=np.zeros(len(Q)),np.zeros(len(Q));bad=[];J=track(Q)
+    for i,(p,nv) in enumerate(zip(Q,Nn)):
+        x=LineString([p-nv*25,p+nv*25]).intersection(room);g=[q for q in getattr(x,'geoms',[x]) if q.geom_type=='LineString' and q.length>.05]
+        g=[q for q in g if local(J[i]).intersects(q)]
+        if not g: lo[i]=hi[i]=0;bad.append(i);continue
+        q=min(g,key=lambda q:q.distance(Point(p)));t=[(np.array(c_)-p)@nv for c_ in q.coords];lo[i],hi[i]=min(t),max(t)
+    return lo,hi,bad
+def solve(Q,its=8):
+    for it in range(its):
+        Q=even(Q,STEP);d,Nn=normals(Q);m=len(Q);lo,hi,bad=bounds(Q,Nn)
+        lim=6. if it<3 else 2.;lo,hi=np.maximum(lo,-lim),np.minimum(hi,lim);lo=np.minimum(lo,hi)
+        def circ(k):
+            r_=np.repeat(np.arange(m),len(k));c_=(r_+np.tile(np.arange(len(k)),m))%m;return csr_matrix((np.tile(k,m),(r_,c_)),shape=(m,m))
+        D2=circ([1.,-2.,1.]);D3=circ([-1.,3.,-3.,1.])
+        w3=2.5
+        A=vstack([D2@diags(Nn[:,0]),D2@diags(Nn[:,1]),w3*D3@diags(Nn[:,0]),w3*D3@diags(Nn[:,1]),eye(m)*.002])
+        b=np.r_[-(D2@Q[:,0]),-(D2@Q[:,1]),-w3*(D3@Q[:,0]),-w3*(D3@Q[:,1]),np.zeros(m)]
+        from scipy.optimize import minimize
+        A=csr_matrix(A);At=A.T.tocsr();fg=lambda x:(float(((A@x-b)**2).sum()),2*(At@(A@x-b)))
+        x0=np.clip(np.zeros(m),lo,hi);x=minimize(fg,x0,jac=True,method='L-BFGS-B',bounds=list(zip(lo,hi)),options=dict(maxiter=6000,ftol=1e-14,gtol=1e-9)).x;Q=Q+Nn*x[:,None]
+        print('   pass %d: %d points, moved up to %.2f m, no room at %d points'%(it+1,m,np.abs(x).max(),len(bad)))
+    return Q
+ref=np.column_stack([np.convolve(np.r_[P[-15:,k],P[:,k],P[:15,k]],np.ones(31)/31,'valid') for k in(0,1)])
+Q=solve(ref)
+# start the line at the start line, 1.5 m steps
+Q=even(Q,1.5);i0=int(np.argmin(np.hypot(*(Q-P[0]).T)));Q=np.roll(Q,-i0,0)
+d0=(Q[1]-Q[0])@F[0]
+if d0<0: Q=Q[::-1]
+m=len(Q);st=np.hypot(*(np.roll(Q,-1,0)-Q).T);ss=np.r_[0,np.cumsum(st)[:-1]];Lt=st.sum()
+# ---------------------------------------------------------------- the real surfaces under it
 top=Top([f'{OUT}/west_lafayette.kn5',f'{OUT}/lap.kn5'],LineString(np.vstack([Q,Q[:1]])).buffer(6))
 d,Nn=normals(Q);Y=np.zeros(m);KIND=[];WH=[]
-from gl import Surf
 S=Surf(np.load('data/surface.npy'));href=float(S([Q[0]])[0])
 for i in range(m):
     z,k=top.at(Q[i],href);Y[i]=z if np.isfinite(z) else href;href=Y[i];KIND.append(k)
@@ -188,7 +231,17 @@ def spline(Q3,Vv,gas_,brk_,kap_,sl,sr,with_grid=True):
     b=struct.pack('<4i',7,m_,0,0)+a.tobytes()+struct.pack('<i',m_)+e.tobytes()
     if not with_grid: return b+struct.pack('<i',0)
     mx,mn=Q3.max(0)+350,Q3.min(0)-350;nx,nz=int((mx[0]-mn[0])/10),int((mx[2]-mn[2])/10)                # the ten nearest points for every 10 m square
-    gx,gz=np.meshgrid(mn[0]+(np.arange(nx)+.5)*10,mn[2]+(np.arange(nz)+.5)*10,indexing='ij');_,k=cKDTree(Q3[:,[0,2]]).query(np.column_stack([gx.ravel(),gz.ravel()]),k=10);k=k.reshape(nx,nz,10).astype('<i4');cell=np.empty((nx,nz,11),'<i4');cell[...,0]=10;cell[...,1:]=k
+    gx,gz=np.meshgrid(mn[0]+(np.arange(nx)+.5)*10,mn[2]+(np.arange(nz)+.5)*10,indexing='ij');cc=np.column_stack([gx.ravel(),gz.ravel()]);kt=cKDTree(Q3[:,[0,2]]);_,k=kt.query(cc,k=10)
+    for c_i,near in enumerate(kt.query_ball_point(cc,11.)):         # the game picks the nearest of these ten: where two passes of the lap share a square, list points of each pass
+        if len(near)<=10: continue
+        near=np.sort(near);runs=np.split(near,np.where(np.diff(near)>3)[0]+1)
+        if len(runs)>1 and runs[0][0]==0 and runs[-1][-1]==m_-1: runs=[np.r_[runs[-1],runs[0]]]+runs[1:-1]
+        if len(runs)<2: continue
+        dist=lambda r:np.hypot(*(Q3[r][:,[0,2]]-cc[c_i]).T);runs=sorted(runs,key=lambda r:dist(r).min())[:5];share=[10//len(runs)+(1 if q<10%len(runs) else 0) for q in range(len(runs))];pick=[]
+        for r,sh in zip(runs,share):
+            r=r[np.argsort(dist(r))][:max(sh,1)*3];r=np.sort(r);pick+=list(r[np.linspace(0,len(r)-1,sh).round().astype(int)])     # spread along the pass, across the square
+        pick=np.array(pick);k[c_i]=pick[np.argsort(np.hypot(*(Q3[pick][:,[0,2]]-cc[c_i]).T))]
+    k=k.reshape(nx,nz,10).astype('<i4');cell=np.empty((nx,nz,11),'<i4');cell[...,0]=10;cell[...,1:]=k
     return b+struct.pack('<i3f3fif',1,mx[0],0,mx[2],mn[0],0,mn[2],10,10.)+struct.pack('<i',nx)+b''.join(struct.pack('<i',nz)+cell[x].tobytes() for x in range(nx))
 def side_room(Qx,Nx):
     """free width each side for the AI: to the nearest wall face or road edge, less 1.1 m (half a car and a little)"""
@@ -243,3 +296,6 @@ for q,co in zip(cor,CO): a_=T_([P[co['apex']]])[0];dr.text((a_[0]+8,a_[1]-8),'T%
 a_=T_([Q[0]])[0];dr.rectangle((a_[0]-7,a_[1]-7,a_[0]+7,a_[1]+7),outline=(255,255,255),width=3);dr.text((a_[0]+10,a_[1]+4),'START',fill=(255,255,255))
 dr.text((20,20),'Racing line: green = full throttle, yellow = part throttle / lift, red = braking.  Cyan = pit lane, magenta = pit boxes, blue = walls.  %.0f m, estimate %.1f s'%(Lt,lap_time),fill=(255,255,255))
 im.save('data/ailine_map.png');print('picture: data/ailine_map.png')
+import subprocess
+print('== checking the files as written (05q_ai.py)');r_=subprocess.run([sys.executable,'-u','scripts/05q_ai.py',OUT])
+if r_.returncode: print('LINE NOT GOOD: the build stops here');sys.exit(1)

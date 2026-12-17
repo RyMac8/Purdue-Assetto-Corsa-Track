@@ -1,10 +1,12 @@
 """Can the game race AI on the lap layout? Checks the AI files, the grid and pit boxes, and what the race setup reads.
-05q_ai.py [track folder]"""
+05q_ai.py [track folder]
+LINE=<file> checks another line file instead of lap/ai/fast_lane.ai (only the line checks); BADS=<file.json> saves every bad spot for a map.
+Everything is read back from the files on disk: the line from the .ai file, walls, buildings and road from the physics meshes in the .kn5 files."""
 from common import *
 import sys,struct,json,configparser;sys.path.insert(0,'scripts')
 import kn5
 from shapely.geometry import LineString,Point
-D=sys.argv[1] if len(sys.argv)>1 else 'build/final/west_lafayette';L=f'{D}/lap';bad=[]
+D=sys.argv[1] if len(sys.argv)>1 else 'build/final/west_lafayette';L=f'{D}/lap';bad=[];LINE=os.environ.get('LINE')
 def ok(c,msg):
     print(('ok   ' if c else 'FAIL ')+msg)
     if not c: bad.append(msg)
@@ -15,6 +17,9 @@ def read(p):
         o+=4*8;nx=struct.unpack_from('<i',b,o)[0];o+=4
         for _ in range(nx): nz=struct.unpack_from('<i',b,o)[0];o+=4;o+=nz*11*4
     return dict(v=v,n=n,a=a,ne=ne,e=e,grid=g,left=len(b)-o)
+if LINE:
+    f=read(LINE);P=f['a']['p'];FL=LINE;exec(open('scripts/aicheck.py',encoding='utf-8').read());print('LINE CHECK','OK' if not bad else 'FAILED: '+'; '.join(bad));sys.exit(1 if bad else 0)
+FL=f'{L}/ai/fast_lane.ai'
 files=sorted(os.path.relpath(os.path.join(r,f),L).replace('\\','/') for r,_,fs in os.walk(L) for f in fs)
 ok(set(files)>={'ai/fast_lane.ai','ai/pit_lane.ai','data/ideal_line.ai','data/ai_hints.ini'},'AI files present: '+', '.join(f for f in files if 'ai' in f))
 ok(not [f for f in files if f.startswith('ai/') and f not in('ai/fast_lane.ai','ai/pit_lane.ai')],'no other or partial lines in lap/ai: '+str([f for f in files if f.startswith('ai/')]))
@@ -47,4 +52,7 @@ fw=[(N[x]['m'][8],-N[x]['m'][10]) for x in ns+np_];tg=[]
 for x,(fx,fz) in zip(ns+np_,fw):
     a=np.array([N[x]['m'][12],N[x]['m'][13],N[x]['m'][14]]);j=T.query(a)[1];dl=P[(j+1)%len(P)]-P[j];dl=np.array([dl[0],-dl[2]]);tg.append(float(np.dot(dl/np.linalg.norm(dl),[fx,fz])))
 ok(min(tg)>.95,'grid spots and boxes face the way the lap runs (worst %.3f)'%min(tg))
+# ======================================================================= the line as written, against the track as written
+exec(open('scripts/aicheck.py',encoding='utf-8').read())
 print('AI CHECK','OK' if not bad else 'FAILED: '+'; '.join(bad))
+sys.exit(1 if bad else 0)

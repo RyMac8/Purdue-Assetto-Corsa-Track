@@ -250,8 +250,8 @@ for n in kn5.read(f'{OUT}/lap.kn5')['nodes']:
         assert unary_union(CL).distance(Point(*q))>(2.3 if 'PIT' in n['name'] else 2.5),n['name']+' is too close to a barrier'
 for i,(q,g) in enumerate(zip(CO,CB)): print(f"   turn {i+1}: {'left' if q['turn']>0 else 'right'} {abs(q['turn']):.0f} deg, {q['fast']:.0f} to {q['slow']:.0f} km/h, barrier {sum(l.length for l in g):.0f} m, {min([l.distance(path) for l in g],default=float('nan')):.1f} m from the lap line")
 print('brake boards:',[(a,m,k,round(d,1)) for a,m,_,k,d in BD])
-for d in('ai/fast_lane.ai','data/ideal_line.ai'): z=RL.write(f'{OUT}/lap/{d}',ln)
-lnp=[(x,-v) for x,_,v in ln['P']];tr=LineString(lnp+lnp[:1]);print(f"racing line: {len(lnp)} points, {tr.length:.0f} m, {z>>10} KB | estimate {ln['time']:.1f} s, {ln['v'].min()*3.6:.0f} to {ln['v'].max()*3.6:.0f} km/h | closest curb {min(road.boundary.distance(Point(p)) for p in lnp):.2f} m | closest barrier {min(l.distance(tr) for l in CL):.2f} m | off the road at {sum(not contains_xy(road,*p) for p in lnp)} points | sharpest bend {1/np.abs(ln['curve']).max():.1f} m radius")
+z=0                                                   # the AI files come from 13c_ailine.py only
+lnp=[(x,-v) for x,_,v in ln['P']];tr=LineString(lnp+lnp[:1]);print(f"draft line for the turn checks below (not written; 13c_ailine.py writes the racing line): {len(lnp)} points, {tr.length:.0f} m | estimate {ln['time']:.1f} s, {ln['v'].min()*3.6:.0f} to {ln['v'].max()*3.6:.0f} km/h | closest curb {min(road.boundary.distance(Point(p)) for p in lnp):.2f} m | closest barrier {min(l.distance(tr) for l in CL):.2f} m | off the road at {sum(not contains_xy(road,*p) for p in lnp)} points | sharpest bend {1/np.abs(ln['curve']).max():.1f} m radius")
 q_=np.array(lnp);st=np.roll(q_,-1,0)-q_;sl=np.hypot(*st.T);hd=np.degrees(np.arctan2(st[:,1],st[:,0]));dh=np.abs((np.roll(hd,-1)-hd+180)%360-180);dy=np.abs(np.roll(ln['P'][:,1],-1)-ln['P'][:,1]);n_=len(q_)
 ss=np.cumsum(sl);tw=[]
 from scipy.spatial import cKDTree
