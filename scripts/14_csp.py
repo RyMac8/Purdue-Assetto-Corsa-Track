@@ -8,10 +8,12 @@ sys.path.insert(0,'scripts');import kn5
 OUT='build/final/west_lafayette';F=f'{OUT}/extension/ext_config.ini'
 M=[m[0] for m in kn5.read(f'{OUT}/west_lafayette.kn5')['mats']]
 if os.path.exists(f'{OUT}/buildings.kn5'): M+=[m[0] for m in kn5.read(f'{OUT}/buildings.kn5')['mats']]
+for f in('lap','freeroam'):                                    # the layouts' own copies (13b_lapcut.py: lk_kerb, fr_ground_..., fr_curb ...)
+    if os.path.exists(f'{OUT}/{f}.kn5'): M+=[m[0] for m in kn5.read(f'{OUT}/{f}.kn5')['mats'] if m[0].startswith(('fr_','lk_'))]
 has=set(M)
 def pick(*pat):
     """material names that match any of the regular expressions, in build order"""
-    r=[m for m in M if any(re.fullmatch(p,m) for p in pat)];return ', '.join(dict.fromkeys(r))
+    r=[m for m in M if any(re.fullmatch(r'(?:fr_|lk_)?'+p,m) for p in pat)];return ', '.join(dict.fromkeys(r))
 ROAD=pick(r'road_\d+_\d+','asphalt','bridgeroad');GROUND=pick(r'ground_\d+_\d+')
 PAVED=pick(r'road_\d+_\d+','asphalt','bridgeroad','curb','curb_yellow','kerb','sidewalk',r'paint_\w+',r'dc_\w+','concrete','gravel','rampconc','bridgeconc','found','water','retaining','stonewall')
 GLASS=pick(r'rb\d+_glass');WALLS=pick(r'rb\d+')

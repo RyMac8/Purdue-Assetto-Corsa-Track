@@ -292,6 +292,19 @@ Building work is paused here; the next focus is lighting and graphics with Custo
 - Checks: every track check passes, the same as before (road missing 0 of 4612, walls in a driving line 0, bumps 0 findings, solids on the road 0, trees on the ground, no open high edge, buildings file OK). The road still matches the height scan on the lap: 95% within 6.9 cm. CSP check: the same known item as before. Load unchanged: 12.64 M triangles, busiest views 2.22 / 1.86 / 2.15 M. Preview of Vine Street: no steps or holes.
 - Installed 17 Dec 00:26 with the game closed; the game folder matches the build. Backup: `backup/track_before_lapsmooth_20261217`. **Not tested in the game:** only number checks and preview pictures. Not yet felt: whether the bumps and the Vine Street air are gone at speed, how the brakes feel now, and the force feedback over the smoothed stretches.
 
+## Lap only: River Road medians and State Street curbs by JL Records (17 Dec 2026)
+- Owner's request (16 Dec, confirmed "yes, after install"): for the lap, remove the River Road medians (curb and grass, not the barrier) and the curbs on State Street by JL Records that stick into the road; move the remade kerb there back against the wall and remove what is left between.
+- New `scripts/13b_lapcut.py`, run after `13_layouts.py` in `build_all.sh`. Both layouts share the track file, so it makes the shared file the lap's version and puts the old pieces back into `freeroam.kn5`:
+  - **River Road:** the three grass medians the divider stands on (418 m2) come down to road level (15–18 cm) as ROAD with the road picture; the road edges round them stay where they were, so there is no step. The divider stays; its blocks already reach 30 cm into the ground.
+  - **State Street** (the lap between the corner by JL Records and the west end, about 220 m): between the road and the lap walls there are no city curbs or sidewalks; the ground there (566 m2 of paving and grass) is ROAD and follows the road edge out to the wall. A 15–17 cm bank in front of the wall at the west end is gone. The ground only comes down, never up.
+  - **Kerb by JL Records:** the old one (in the road, 3.5 m from the wall) moved to free roam; a new one of the same shape (46 m) runs along the foot of the wall, 3 cm short of it (`lap.kn5`).
+  - **Free roam:** keeps the medians, curbs, sidewalks and both old kerbs exactly as before, from its own file, 1.2 cm higher than the lap's road underneath. Checked at 16,104 points over these areas: the same surface everywhere, at most 1.2 cm higher.
+- Assumptions, logged: "the road with JL Records on it" is the lap's whole State Street stretch; the turn-7 racing kerb on the nose of the northern median went with the median (it would stand in the middle of the road); the grass strip with a yellow curb at the slip-road mouth on the outer edge of River Road is not a median and stays.
+- Left as it is: the road picture still shows a pale gutter line where the old road edge and the median outlines were, like a filled-in kerb line on a real street.
+- `14_csp.py` now also reads the material names of the two layout files, so the new kerb and free roam's copies get the same CSP treatment as the originals.
+- Checks: every track check passes as before (road missing 0 of 4612; walls in a driving line 0; bumps 0 findings; solids on the road 0; trees on the ground; no open high edge; buildings file OK; race car on the lap peak 0.8 g). Road faces pointing down 0; 44 more road faces steeper than 25%, 0.4 m2 in all, all under the wall blocks or slivers at a block's foot. Lap ride unchanged (peak 0.54 g, take-off spots 0). CSP check: the same known item. Load: 12.64 → 12.65 M triangles, busiest views 2.23 / 1.87 / 2.16 M.
+- Installed 17 Dec 01:42 with the game closed; the game folder matches the build. Backup: `backup/track_before_lapcut_20261217`. **Not tested in the game:** only number checks and preview pictures. Not yet felt or seen in the game: driving over the old median areas and the wider State Street, the new kerb at the wall, and whether free roam looks the same as before.
+
 ## Graphics with Custom Shaders Patch and Sol (15 Dec 2026)
 
 Owner's prompt 2 (15 Dec): CSP and the free Sol weather pack, as extras only; the track must still work in plain AC. Nothing below has been driven yet: every setting is **UNTESTED in the game**. Driving list: `csp/DRIVE_TEST.md`.
@@ -375,6 +388,7 @@ Nothing after batch 8 until the owner says so. Ideas that wait for a yes:
 ## Installed versions
 | When | What | Size | Backup of the version before |
 |---|---|---|---|
+| 17 Dec 01:42 | lap only: River Road medians gone, State Street curbs gone, JL Records kerb at the wall | 1978 MB | backup/track_before_lapcut_20261217 |
 | 17 Dec 00:26 | smoother lap road (road heights on the lap only) | 1958 MB | backup/track_before_lapsmooth_20261217 |
 | 16 Dec 21:20 | racing kerbs at the lap's corners | 1958 MB | backup/track_before_kerbs_20261216 |
 | 15 Dec 19:56 | batch 17: Lilly Hall and the Mathematical Sciences Building | 1957 MB | backup/before_batch17_20261215 |
