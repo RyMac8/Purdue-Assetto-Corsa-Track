@@ -348,6 +348,15 @@ Building work is paused here; the next focus is lighting and graphics with Custo
 - Installed 17 Dec with the game closed; the installed line passes the file check read from the game folder. Backup: `backup/track_before_linefix_20261217`.
 - **Not tested in the game:** that the ideal line now looks continuous, that the AI follows it without touching walls (the AI's own steering and braking differ from this estimate), and that the grid fix is what caused the jumping. The game's lookup was simulated from the file format, not observed.
 
+## Lap only: turn 3, 4 and 5 exits like turn 2 (18 Dec 2026)
+- Owner's request: do at the exits of turns 3, 4 and 5 what was done at the turn 2 exit. On the outside of each exit the racing kerb is laid again along the road edge, longer, and the grass between it and the barrier is paved (`13b_lapcut.py`, `LONGER`, `ONESIDE`); the old kerbs and the city curb along the new part move to `freeroam.kn5`.
+- Turn 3: 43 m → 94 m. Turn 4 (a right turn, so the left side): 30 m → 82 m. Turn 5: 32 m → 84 m. Each ends about 70 m past the corner, like turn 2; at turn 5 that is just before the side street on the outside.
+- Assumptions (owner asked not to be asked tonight): "the same thing" = longer kerb and paved to the barrier, as at turn 2; the end point about 70 m past the corner, before any side street.
+- Checks: walls in a driving line 0; bumps unchanged; solids on the road 0; trees on the ground; no open high edge; walled in; AI check OK (car on the line at least 1.12 m from every solid). The AI's slow-down hint at turn 3 dropped out by the script's own rule (4 hints instead of 5). Steep road faces 127 instead of 84, 11 m2 instead of 3: all on the new paved strips, within 1.25 m of the barrier where the old ground rose towards it (at most a 26 % slope over 0.47 m at the turn 3 exit), away from the racing line. CSP check: the same known item. Load 12.66 M triangles.
+- Free roam is unchanged at the three exits: 11,947 points, heights within 1.2 cm (the free-roam copy of the old ground), 8 points at kerb edges read a different surface.
+- Installed 18 Dec with the game closed. Backup: `backup/track_before_t345_20261218`. Pictures: `data/eye/t345_before_after.jpg`.
+- **Not tested in the game:** how the new kerbs and the paved strips drive, in particular the slope against the barrier at the turn 3 exit, and how the AI takes turn 3 without its hint.
+
 ## Lap only: apex posts instead of cones (17 Dec 2026)
 - Owner's request with a photo of race-track apex markers: make the apex cones look like those. Each of the 14 apex cones is now a thin flexible-style post: orange tube with a round top, a white reflective band and a silver one near the top, on a black round base (`13d_apex.py`). Same spots and ground heights as the cones (checked), still seen only, no collision, lap only.
 - Size and bands are a guess from the photo: 1.0 m tall, 9 cm across, base 24 cm across and 4 cm high; bands at 13–25 % and 33–42 % down from the top of the tube. 4480 triangles for all 14 (the cones were 5852).
@@ -468,6 +477,7 @@ Nothing after batch 8 until the owner says so. Ideas that wait for a yes:
 | 17 Dec | lap only: wider pit entry (island paved, wall opened 18 m) | 1982 MB | backup/track_before_pitentry_20261217 |
 | 17 Dec | lap only: turn 2 and turn 8 exit kerbs, apex cones | 1990 MB | backup/track_before_kerbs_cones_20261217 |
 | 17 Dec | lap only: apex posts instead of cones | 1990 MB | backup/track_before_apex_posts_20261217 |
+| 18 Dec | lap only: turn 3, 4 and 5 exit kerbs longer, paved to the barrier | 2004 MB | backup/track_before_t345_20261218 |
 | 17 Dec 00:26 | smoother lap road (road heights on the lap only) | 1958 MB | backup/track_before_lapsmooth_20261217 |
 | 16 Dec 21:20 | racing kerbs at the lap's corners | 1958 MB | backup/track_before_kerbs_20261216 |
 | 15 Dec 19:56 | batch 17: Lilly Hall and the Mathematical Sciences Building | 1957 MB | backup/before_batch17_20261215 |

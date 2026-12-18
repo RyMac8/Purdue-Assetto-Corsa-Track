@@ -5,6 +5,8 @@
 Owner's request, 17 Dec 2026 (later): a longer exit kerb at turn 2 (Robinson onto Dehart): the kerb is laid again along the road
    edge to its new end (lap.kn5); the old one and the city curb along the new part move to freeroam.kn5. The grass between the
    kerb and the barrier there is paved.
+Owner's request, 18 Dec 2026: the same at the exits of turns 3, 4 and 5 (Dehart onto the next streets and back): each exit kerb
+   follows the road edge to just before the next side street, and the grass between it and the barrier is paved.
 Owner's request, 17 Dec 2026 (later): the yellow city curb on the right at the exit of turn 8 (River Road onto State Street) is in
    the way: the curb and the grass behind it go, the road reaches the wall to the Speedway, and a red and white racing kerb lies
    where the curb was along the exit.
@@ -31,11 +33,13 @@ from shapely import constrained_delaunay_triangles,prepare,contains_xy
 D='build/final/west_lafayette';DRY='--dry' in sys.argv
 STATE=(3520,3748)        # lap metres along State Street, from the corner by JL Records to the corner at the west end
 KERB_AT=(338.,-603.5)    # a point on the racing kerb that moves back against the wall
-ONESIDE=[(1781,1826,1,0.),(2764,2952,1,2.),(726,810,1,0.)]  # lap metres, side (+1 right of travel) and start offset where the ground between road and wall becomes road:
+ONESIDE=[(1781,1826,1,0.),(2764,2952,1,2.),(726,810,1,0.),(905,988,1,0.),(1113,1196,-1,0.),(1322,1404,1,0.)]  # lap metres, side (+1 right of travel) and start offset where the ground between road and wall becomes road:
                          # turn 6 exit; State Street eastbound from the turn 8 exit to the Speedway, the yellow curb and grass on the right (the lap's centreline
-                         # runs on the divider there, so start 2 m to the right of it); turn 2 exit, the grass between the road and the barrier on Dehart
-LONGER=[((-32.,579.5),(-100.,578.9))]   # (a point on a racing kerb, a point where it should end now): the kerb follows the road edge further:
-                         # turn 2 exit, north side of Dehart, from the barrier at the corner to past where the racing line runs out to the edge (owner, 17 Dec)
+                         # runs on the divider there, so start 2 m to the right of it); turn 2 exit, the grass between the road and the barrier on Dehart;
+                         # the exits of turns 3, 4 (a right turn: left side) and 5, the same (owner, 18 Dec)
+LONGER=[((-32.,579.5),(-100.,578.9)),((-196.2,549.3),(-194.4,485.3)),((-210.1,360.1),(-274.1,362.5)),((-401.2,345.9),(-401.9,281.9))]   # (a point on a racing kerb, a point where it should end now): the kerb follows the road edge further:
+                         # turn 2 exit, north side of Dehart, from the barrier at the corner to past where the racing line runs out to the edge (owner, 17 Dec);
+                         # turns 3, 4 and 5, the outside of each exit, about 70 m past the corner, stopping before the next side street (owner, 18 Dec)
 EDGEKERB=[(2770,2850,1)] # lap metres and side of a racing kerb on the old road edge, where the city curb was: turn 8 exit (owner, 17 Dec)
 GONE_AT=[(-370.,-96.6),(120.2,-711.9)]  # a point on each racing kerb that leaves the lap (free roam keeps it): turn 6 exit, outside;
                          # the turn 13 kerb on the south edge of State Street, which sits in the eastbound half behind the divider and would
@@ -83,7 +87,7 @@ GZ=unary_union([ISL,COR]);prepare(GZ)                                       # gr
 VZ=unary_union([ISL.buffer(.6),COR.difference(road.buffer(-.6))]);prepare(VZ)  # curbs and sidewalks that move to free roam
 if DRY:
     from PIL import Image,ImageDraw
-    for nm,(cx,cy,R) in dict(state_e=(320,-607,45),state_w=(190,-607,45),river=(96,-236,25),turn6=(-365,-94,28),t13kerb=(97,-697,30),t2=(-60,578,45),t8=(10,-655,55),pitentry=(*PL.at(18,-4),30)).items():
+    for nm,(cx,cy,R) in dict(state_e=(320,-607,45),state_w=(190,-607,45),river=(96,-236,25),turn6=(-365,-94,28),t13kerb=(97,-697,30),t2=(-60,578,45),t8=(10,-655,55),t3=(-192,515,45),t4=(-240,364,45),t5=(-398,312,45),pitentry=(*PL.at(18,-4),30)).items():
         im=Image.new('RGB',(1000,1000),(70,140,70));d=ImageDraw.Draw(im);k=1000/(2*R);T=lambda c:[((x-cx+R)*k,(cy+R-y)*k) for x,y in c]
         for g in getattr(road,'geoms',[road]):
             d.polygon(T(g.exterior.coords),fill=(150,150,150))
