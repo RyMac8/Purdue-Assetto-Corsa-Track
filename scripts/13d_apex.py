@@ -1,8 +1,10 @@
-"""Apex cones on the lap (owner's request, 17 Dec 2026): an orange traffic cone with white bands at the apex of every lap corner,
-so the clipping points can be seen while driving. They are only seen, not solid: cars drive through them (the mesh name does not
-start with a digit, so the game gives it no collision). Lap only (lap.kn5). Runs after 13c_ailine.py, because the apex is taken
-from the racing line as written: in each corner the point where the line comes closest to the inside, and the cone stands on
-the inside edge there (the road edge, or 0.3 m off the barrier where a barrier is the inside).
+"""Apex markers on the lap (owner's request, 17 Dec 2026): at the apex of every lap corner a flexible apex post like the ones on
+race track kerbs (owner's photo, 17 Dec 2026: a thin orange post with reflective bands on a black base; first made as road
+cones, changed to posts the same day), so the clipping points can be seen while driving. They are only seen, not solid: cars
+drive through them (the mesh name does not start with a digit, so the game gives it no collision). Lap only (lap.kn5).
+Runs after 13c_ailine.py, because the apex is taken from the racing line as written: in each corner the point where the line
+comes closest to the inside, and the post stands on the inside edge there (the road edge, or 0.3 m off the barrier where a
+barrier is the inside). If lap.kn5 already has the markers, they are replaced (same material, new shape and picture).
 Usage: 13d_apex.py [track folder] [--dry]   (writes lap.kn5 and data/apex.json; --dry: work them out and write nothing)"""
 import sys,json,pickle,struct;sys.path.insert(0,'scripts')
 import numpy as np,corners as CN,kn5
@@ -13,7 +15,8 @@ from shapely.ops import unary_union
 from shapely import contains_xy,prepare
 from PIL import Image
 A=[a for a in sys.argv[1:] if not a.startswith('--')];D=A[0] if A else 'build/final/west_lafayette';DRY='--dry' in sys.argv
-H,R0,R1,BASE,TH=.70,.165,.028,.40,.03            # cone height, radius at the bottom and the top, square base and its thickness (m): a 70 cm road cone
+H,R,RB,TH,SG=1.0,.045,.12,.04,20                 # post height to the top of the dome, post radius, base radius and base height (m), segments
+                                                 # (guess: common apex posts are 75-110 cm tall and about 8 cm across; 1 m and 9 cm so they read at speed)
 # ---------------------------------------------------------------- the racing line and the corners
 b=open(f'{D}/lap/ai/fast_lane.ai','rb').read();n=struct.unpack_from('<i',b,4)[0];Y=np.frombuffer(b,np.dtype([('p','<f4',3),('l','<f4'),('i','<i4')]),n,16)['p'].astype(float)
 Q=np.column_stack([Y[:,0],-Y[:,2]]);F=np.roll(Q,-1,0)-np.roll(Q,1,0);F/=np.linalg.norm(F,axis=1)[:,None]
@@ -54,44 +57,46 @@ for k_ in K:
                 if min(1-l1-l2,l1,l2)>=-1e-6: z=(1-l1-l2)*hh[0]+l1*hh[1]+l2*hh[2];Z[j]=z if np.isnan(Z[j]) else max(Z[j],z)
 assert np.isfinite(Z).all(),'no ground under cones at turns %s'%[cones[j]['turn'] for j in np.nonzero(~np.isfinite(Z))[0]]
 # ---------------------------------------------------------------- the cone mesh
+TOP=H-R                                                      # where the post's round top starts, above the ground
+def vpost(h): return .9*(1-(h-TH)/(TOP-TH))                  # picture row for a height on the post: 0 at the top of the tube, 0.9 at the base
 def cone(x,y,z):
-    """rows of 11 floats (position, normal, uv, tangent) and triangles: black square base, orange body with two white bands"""
-    Vs=[];T=[];sg=24
+    """rows of 11 floats (position, normal, uv, tangent) and triangles: a turned shape (lathe) from a profile of
+    (radius, height, picture row): black round base with a bevel, orange tube, round orange top"""
+    prof=[[(RB,0,.98),(RB*.9,TH,.98)],[(RB*.9,TH,.98),(R,TH,.98)],[(R,TH,.9),(R,TOP,0)]]
+    dome=[(R*np.cos(a_),TOP+R*np.sin(a_),.02*(1-a_/(np.pi/2))) for a_ in np.linspace(0,np.pi/2,6)];dome[-1]=(0.,H,0.)
+    prof+=list(zip(dome[:-1],dome[1:]))
+    Vs=[];T=[]
     def add(p,nrm,uv): Vs.append([p[0],p[1],-p[2],nrm[0],nrm[1],-nrm[2],uv[0],uv[1],1,0,0]);return len(Vs)-1
-    hb=BASE/2;top=z+TH                                       # base: a flat box (positions as x, height, north)
-    for (dx,dy) in((-1,-1),(1,-1),(1,1),(-1,1)): add((x+dx*hb,top,y+dy*hb),(0,1,0),(.5,.97))
-    T+=[[0,2,1],[0,3,2]]
-    for k_ in range(4):
-        a_=[(-1,-1),(1,-1),(1,1),(-1,1)][k_];b2=[(-1,-1),(1,-1),(1,1),(-1,1)][(k_+1)%4];nm=np.array([a_[0]+b2[0],0,a_[1]+b2[1]],float);nm/=np.linalg.norm(nm)
-        i0=add((x+a_[0]*hb,top,y+a_[1]*hb),nm,(.5,.97));i1=add((x+b2[0]*hb,top,y+b2[1]*hb),nm,(.5,.97));i2=add((x+b2[0]*hb,z,y+b2[1]*hb),nm,(.5,.99));i3=add((x+a_[0]*hb,z,y+a_[1]*hb),nm,(.5,.99))
-        T+=[[i0,i2,i1],[i0,i3,i2]]
-    sl=(R0-R1)/(H-TH);ring=[]                                # body: rings from the base to the top, v = 0.9 at the bottom, 0 at the top
-    for hh in np.linspace(0,1,9):
-        r=R0+(R1-R0)*hh;row=[]
-        for j in range(sg+1):
-            a_=2*np.pi*j/sg;nm=np.array([np.cos(a_),sl,np.sin(a_)]);nm/=np.linalg.norm(nm)
-            row.append(add((x+r*np.cos(a_),top+hh*(H-TH),y+r*np.sin(a_)),nm,(j/sg,.9*(1-hh))))
-        ring.append(row)
-    for r0,r1 in zip(ring[:-1],ring[1:]):
-        for j in range(sg): T+=[[r0[j],r1[j+1],r0[j+1]],[r0[j],r1[j],r1[j+1]]]
-    cap=add((x,z+H+.005,y),(0,1,0),(.5,.01))
-    for j in range(sg): T+=[[ring[-1][j],cap,ring[-1][j+1]]]
+    for (r0,h0,v0),(r1,h1,v1) in prof:                       # one band of quads per profile piece, normal at right angles to it
+        nr,nh=h1-h0,-(r1-r0);ln=np.hypot(nr,nh);nr,nh=nr/ln,nh/ln
+        if nh<-.5: nr,nh=-nr,-nh
+        row0=[];row1=[]
+        for j in range(SG+1):
+            a_=2*np.pi*j/SG;ca,sa=np.cos(a_),np.sin(a_);nm=(nr*ca,nh,nr*sa)
+            row0.append(add((x+r0*ca,z+h0,y+r0*sa),nm,(j/SG,v0)));row1.append(add((x+r1*ca,z+h1,y+r1*sa),nm,(j/SG,v1)))
+        for j in range(SG): T+=[[row0[j],row1[j+1],row0[j+1]],[row0[j],row1[j],row1[j+1]]]
     return np.array(Vs,'<f4'),np.array(T)
 def picture():
-    """orange with two white reflective bands (top of the picture = top of the cone), black at the bottom for the base"""
-    im=np.zeros((128,32,3));im[:]=(235,88,12);v=np.linspace(0,1,128)[:,None]/.9
-    for a_,b2 in((.30,.42),(.52,.60)): im[((v>=a_)&(v<b2))[:,0]]=(236,236,230)
-    im[v[:,0]>1]=(22,22,22);im*=1+np.random.default_rng(5).normal(0,.02,im.shape[:2])[...,None]
+    """orange post with a white reflective band and a silver one near the top (top of the picture = top of the tube),
+    black at the bottom for the base. Band heights are a guess from the owner's photo."""
+    im=np.zeros((256,32,3));im[:]=(240,84,14);v=np.linspace(0,1,256)
+    for (a_,b2),c_ in(((.13,.25),(238,238,232)),((.33,.42),(200,202,204))): im[(v>=vpost(TOP-a_*(TOP-TH)))&(v<vpost(TOP-b2*(TOP-TH)))]=c_
+    im[v>.9]=(24,24,24);im*=1+np.random.default_rng(5).normal(0,.02,im.shape[:2])[...,None]
     return Image.fromarray(np.clip(im,0,255).astype('u1'))
-L=load(f'{D}/lap.kn5');assert not any(d['name'].startswith('apex_cones') for d in L['root']['kids']),'cones already there: run from 12_merge.py'
-mk=[m for m in L['mats'] if m['name']=='lk_kerb'];assert mk,'the kerb material is not in lap.kn5'
-L['tex'].append(['lap_apex_cone.dds',dds(picture())]);L['mats'].append(dict(mk[0],name='lap_apex_cone',tex=[['txDiffuse',0,'lap_apex_cone.dds']]));mi=len(L['mats'])-1
+L=load(f'{D}/lap.kn5');old=[k_ for k_,d in enumerate(L['root']['kids']) if d['name']=='apex_cones']
+if old:                                                      # markers already there: keep the material, swap the picture and the shape
+    mi=[k_ for k_,m in enumerate(L['mats']) if m['name']=='lap_apex_cone'];tx=[k_ for k_,t in enumerate(L['tex']) if t[0]=='lap_apex_cone.dds']
+    assert len(old)==1 and len(mi)==1 and len(tx)==1,'apex markers half there: run from 12_merge.py';mi=mi[0];L['tex'][tx[0]][1]=dds(picture())
+    del L['root']['kids'][old[0]];print('replacing the apex markers already in lap.kn5')
+else:
+    mk=[m for m in L['mats'] if m['name']=='lk_kerb'];assert mk,'the kerb material is not in lap.kn5'
+    L['tex'].append(['lap_apex_cone.dds',dds(picture())]);L['mats'].append(dict(mk[0],name='lap_apex_cone',tex=[['txDiffuse',0,'lap_apex_cone.dds']]));mi=len(L['mats'])-1
 VV=[];TT=[];o=0
 for q,z in zip(cones,Z):
     V_,T_=cone(q['x'],q['y'],float(z));VV.append(V_);TT.append(T_+o);o+=len(V_);q['ground']=float(z)
 VV=np.vstack(VV);TT=np.vstack(TT);fn=np.cross(VV[TT[:,1],:3]-VV[TT[:,0],:3],VV[TT[:,2],:3]-VV[TT[:,0],:3])
 cen=VV[TT,:3].mean(1);nav=VV[TT,3:6].mean(1);flip=(fn*nav).sum(1)<0;TT[flip]=TT[flip][:,::-1]     # every face looks outwards
 L['root']['kids'].append(mesh('apex_cones',VV,TT.ravel(),mi,shadow=1))
-if DRY: print('dry run: %d cones, %d triangles, nothing written'%(len(cones),len(TT)));sys.exit()
+if DRY: print('dry run: %d posts, %d triangles, nothing written'%(len(cones),len(TT)));sys.exit()
 save(L,f'{D}/lap.kn5')
-json.dump(cones,open('data/apex.json','w'),indent=1);print('%d apex cones in lap.kn5 (%d triangles, seen only, no collision)'%(len(cones),len(TT)))
+json.dump(cones,open('data/apex.json','w'),indent=1);print('%d apex posts in lap.kn5 (%d triangles, seen only, no collision)'%(len(cones),len(TT)))

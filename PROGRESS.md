@@ -348,6 +348,14 @@ Building work is paused here; the next focus is lighting and graphics with Custo
 - Installed 17 Dec with the game closed; the installed line passes the file check read from the game folder. Backup: `backup/track_before_linefix_20261217`.
 - **Not tested in the game:** that the ideal line now looks continuous, that the AI follows it without touching walls (the AI's own steering and braking differ from this estimate), and that the grid fix is what caused the jumping. The game's lookup was simulated from the file format, not observed.
 
+## Lap only: apex posts instead of cones (17 Dec 2026)
+- Owner's request with a photo of race-track apex markers: make the apex cones look like those. Each of the 14 apex cones is now a thin flexible-style post: orange tube with a round top, a white reflective band and a silver one near the top, on a black round base (`13d_apex.py`). Same spots and ground heights as the cones (checked), still seen only, no collision, lap only.
+- Size and bands are a guess from the photo: 1.0 m tall, 9 cm across, base 24 cm across and 4 cm high; bands at 13–25 % and 33–42 % down from the top of the tube. 4480 triangles for all 14 (the cones were 5852).
+- `13d_apex.py` now replaces markers already in lap.kn5 (same material, new shape and picture), so a change to them no longer needs a rebuild from `12_merge.py`. Checked: no other mesh, material or texture in lap.kn5 changed.
+- Assumptions (owner asked not to be asked tonight): kept slim like the photo rather than thicker for visibility. In the preview they read clearly up close and as a thin orange line at 30–40 m (about 3 px on a 1600 px picture, roughly double on the owner's 3440 px screen).
+- Installed 17 Dec with the game closed; AI check OK on the installed folder. Backup: `backup/track_before_apex_posts_20261217`. Previews: `data/eye/apex_posts.jpg`.
+- **Not tested in the game:** how the posts look in the game's lighting, whether they are easy to see at speed, and that driving through them does nothing.
+
 ## Lap only: turn 2 and turn 8 exits, apex cones (17 Dec 2026)
 - Owner's requests after a drive (17 Dec, evening).
 - Turn 8 exit (River Road onto State Street): the yellow city curb on the right was in the way (owner's photo). On the lap the curb and the grass behind it are paved up to the wall from the turn 8 exit to the Speedway junction, and a red and white racing kerb (80 m, the usual 6 cm profile) lies on the old road edge along the exit (`13b_lapcut.py`, `ONESIDE`, `EDGEKERB`). The old turn 13 kerb on the south edge by the Speedway sat on this same strip, in the eastbound half behind the divider; it comes off the lap too.
@@ -459,6 +467,7 @@ Nothing after batch 8 until the owner says so. Ideas that wait for a yes:
 | 17 Dec | lap only: racing line rebuilt (clear of railings, lookup grid per pass) | 1982 MB | backup/track_before_linefix_20261217 |
 | 17 Dec | lap only: wider pit entry (island paved, wall opened 18 m) | 1982 MB | backup/track_before_pitentry_20261217 |
 | 17 Dec | lap only: turn 2 and turn 8 exit kerbs, apex cones | 1990 MB | backup/track_before_kerbs_cones_20261217 |
+| 17 Dec | lap only: apex posts instead of cones | 1990 MB | backup/track_before_apex_posts_20261217 |
 | 17 Dec 00:26 | smoother lap road (road heights on the lap only) | 1958 MB | backup/track_before_lapsmooth_20261217 |
 | 16 Dec 21:20 | racing kerbs at the lap's corners | 1958 MB | backup/track_before_kerbs_20261216 |
 | 15 Dec 19:56 | batch 17: Lilly Hall and the Mathematical Sciences Building | 1957 MB | backup/before_batch17_20261215 |
