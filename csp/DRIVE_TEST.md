@@ -1,5 +1,32 @@
 # CSP driving test for West Lafayette
 
+## Night build of 22 Dec: drive this first (about 15 minutes)
+
+Nothing of this build has been driven. It was looked at in a preview that is not the game, and checked by scripts.
+
+**A. Plain Assetto Corsa, as you drive now (CSP off), lap layout, 13:00, clear, 2 laps**
+1. Robinson Street, before the turn onto DeHart: small houses on both sides. Look for walls that flicker, holes, or a house that jumps to another shape as you come closer.
+2. DeHart and Vine: the same, plus the brick and siding up close. Too shiny, too dark in the shade, or right?
+3. The bridges by the river: lane lines should now run on over the start and end of each bridge. No line may float or flicker.
+4. River Road and State Street: shop fronts, hotel and flats. Window glass now shows a little sky. Too much, or fine?
+5. Everywhere: lawns and leaves are darker and less neon than before. Better?
+6. Frame rate: the lowest number you see on Vine and on State Street (it was about 130 fps on average).
+
+**B. The same lap at 17:00 (low sun), 1 lap**
+- Bricks and asphalt must stay matt. Shade sides of houses should be readable, not black.
+
+**C. CSP presets (`csp/PRESETS.md` says how to switch and go back). Try them in this order**
+1. **Balanced**, 13:00, clear, 1 lap: is it over 60 fps, does grass stay off the road, is the car paint clean?
+2. Balanced, latest evening time the launcher allows: are some windows lit and others dark, do street lamps light the road?
+3. **Performance** if Balanced drops below 60. **Best looking** only for replays and photos.
+4. Go back with the word `Back`.
+
+Wet roads cannot show: CSP 0.2.11 switches Rain FX off itself.
+If something looks off, press F8 and say where it was.
+
+---
+Older notes:
+
 Nothing in this list has been tested in the game yet. Everything here was only checked by scripts (file syntax against the names CSP v0.2.11 knows, mesh checks). Please drive and note what you see; one line per item is enough.
 
 Written for the normal game launcher (Content Manager is not installed). Time of day and weather are set in the launcher when you set up the session. Whether CSP loaded the track config is read from `Documents/Assetto Corsa/logs/custom_shaders_patch.log` after a drive (I can do that).
