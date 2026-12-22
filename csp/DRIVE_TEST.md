@@ -1,5 +1,25 @@
 # CSP driving test for West Lafayette
 
+## New road surfaces of 22 Dec (about 10 minutes, plain Assetto Corsa, CSP off)
+
+Nothing here has been driven. It was looked at in a preview that is not the game, and checked by scripts. Road shape, bumps and grip are the same as before.
+
+**Lap layout, 13:00, clear, 2 laps**
+1. Start straight to turn 2: do the road surface, cracks and tar seams look real at speed and when stopped?
+2. Braking for the corners: rubber and skid marks. Too strong, too weak, or right?
+3. Any crack, stain, patch or skid mark that flickers, floats, or appears suddenly in front of you (they are drawn up to 170 m away).
+4. Frame rate: the lowest number you see on the start straight and on State Street.
+
+**Free roam, 13:00, clear, 5 minutes**
+5. There must be no racing rubber and no skid marks from the lap here.
+6. Side streets: does the colour change from street to street look natural, or is a change too sudden at a junction?
+7. One parking lot, one alley, one river bridge: oil spots, faded lines, joints.
+
+**Once at 17:00:** low sun on the road. It must not shine like it is wet.
+
+If something looks off, press F8 and say where it was.
+
+---
 ## Night build of 22 Dec: drive this first (about 15 minutes)
 
 Nothing of this build has been driven. It was looked at in a preview that is not the game, and checked by scripts.

@@ -47,6 +47,7 @@ def ctx():
     import ground as GR,pave as PV,edges as ED
     sh=pickle.load(open('data/shapes.pkl','rb'));C.update(GR=GR,PV=PV,ED=ED,road=polys(sh['road']));C['rt']=STRtree(C['road']);hp=polys_list(pickle.load(open('data/houses.pkl','rb'))['polys'])
     E=GR.shapes();C['bld']=hp;C['bt']=STRtree(hp);C['park']=[Polygon(g) for g in E['park'] if len(g)>3];C['svc']=[(LineString(g),w) for g,w in E['svc'] if len(g)>1];C['trunk']=np.array(pickle.load(open('data/trunks.pkl','rb')));C['ways']=[w for w in ways() if ED.has(w['id'])];C['cls']=np.load('data/padclass.npy',mmap_mode='r');C['pv']=np.load('data/pave_at.npy',mmap_mode='r')
+    C['aisle']=[LineString(ll([(p['lat'],p['lon']) for p in x['geometry']])) for x in GR.osm() if x['type']=='way' and len(x.get('geometry',[]))>1 and x.get('tags',{}).get('service')=='parking_aisle']
     tags={x['id']:x.get('tags',{}) for x in GR.osm() if x['type']=='way'};C['gravelways']=[LineString(ll([(p['lat'],p['lon']) for p in x['geometry']])) for x in GR.osm() if x['type']=='way' and len(x.get('geometry',[]))>1 and x.get('tags',{}).get('highway') in('service','track') and x['tags'].get('surface') in('gravel','unpaved','dirt','compacted')]
     return C
 def grid(a,x,y,n=1024,q=.5):
@@ -91,8 +92,13 @@ def ground(x,y):
     """lawn, old asphalt lots and alleys, gravel pads, concrete walks, soil; light taken away under trees and beside buildings. Returns picture and layer mask"""
     c=ctx();GR,PV=c['GR'],c['PV'];p,e,n=GR.photo(x,y,1024);L=p.mean(2);pv=grid(c['pv'],x,y);walk=np.maximum(GR.mask(x,y,'path',1024).astype('f4'),np.clip(GF(grid(np.asarray(c['cls'])==3,x,y),1.2)*4.-1.5,0,1).astype('f4'));real=up(GF(GR.mask(x,y,'path',1024).astype('f4'),.5));sc=lambda a,s:up(GF(a,s))
     pave=np.maximum(np.clip((GF(pv,.8)-.40)/.2,0,1),GF(walk,.6)*.95)
+    nr=lambda L:[g for g in L if g.bounds[0]<x+CH+9 and g.bounds[2]>x-9 and g.bounds[1]<y+CH+9 and g.bounds[3]>y-9];ln=lambda L,w:raster([np.array(g.coords) for g in nr(L)],x,y,1024,w).astype('f4') if nr(L) else np.zeros((1024,1024),'f4')
+    lane_=GF(np.maximum(ln(c['aisle'],5.4),ln([g for g,w in c['svc'] if w>4],3.6)),1.);lotz=GF(ln(c['aisle'],15.),3.);pave=np.maximum(pave,np.clip((GF(pv,1.2)-.14)/.22,0,1)*np.clip(lotz*1.4,0,1));pave=np.maximum(pave,lane_*np.clip(GF(pv,3.)*3,0,1))          # driving lanes and stalls are paved: no green smudges where a tree or car hid the asphalt
     rd=raster([b for q in near(c['rt'],c['road'],x,y) for b in polys(q.buffer(2.2))],x,y,1024);gr=np.clip(GF(grid(np.asarray(c['cls'])==1,x,y),2.)*2.2-.6,0,1);fill=np.clip(GF(grid(np.asarray(c['cls'])==2,x,y),1.2)*3.-.3,0,1);pave=np.maximum(pave,fill)
-    g,gr,w_=1-up(pave),up(gr),sc(walk,.5);e1,e2=world(x,y,.35,1),world(x,y,1.1,2);g=np.clip((g-.5+.13*e1+.1*e2)*3.2+.5,0,1);gr=np.clip((gr-.5+.16*e1)*3+.5,0,1)*(1-g);w_=w_*(1-g)
+    from scipy.ndimage import label as LB_
+    lb,_n=LB_(pave<.93);ar=np.bincount(lb.ravel());sm=(ar<18*k_*k_ if (k_:=1024/CH) else 0);sm[0]=False;pave=np.maximum(pave,GF((sm[lb]&(lotz>.25)).astype('f4'),1.6)*1.7).clip(0,1)                      # no scraps of lawn smaller than 18 m2 inside a lot
+    g,gr,w_=1-up(pave),up(gr),sc(walk,.5);e1,e2=world(x,y,.35,1),world(x,y,1.1,2);ed=lambda q:np.clip(q*(1-q)*9,0,1);g=np.clip((g-.5+ed(g)*(.13*e1+.1*e2))*4.6+.5,0,1);gr=np.clip((gr-.5+ed(gr)*.16*e1)*3+.5,0,1)*(1-g)          # ragged edges only where there is an edge: no specks of lawn or gravel in the middle of a lot
+    w_=w_*(1-g)
     m=world(x,y,3.,3);m2=world(x,y,11.,4);m3=world(x,y,34.,5);Lg=up(GF(L,2.5));Lm=up(GF(L[::4,::4],4));v=np.clip(Lg/np.maximum(Lm,25),.84,1.14)
     lawn=LAWN*(1+np.stack([.05*m+.055*m2+.04*m3,.045*m+.03*m2+.02*m3,.05*m+.005*m2],2))*v[...,None]
     tr=c['trunk'];tr=tr[(tr[:,0]>x-8)&(tr[:,0]<x+CH+8)&(tr[:,1]>y-8)&(tr[:,1]<y+CH+8)];soil=Image.new('L',(1024,1024));sh=Image.new('L',(1024,1024));d1,d2=ImageDraw.Draw(soil),ImageDraw.Draw(sh);k=1024/CH;bed=[]
@@ -101,7 +107,9 @@ def ground(x,y):
     so=np.clip(up(GF(np.asarray(soil)/255.,1.3))*1.5-.45+.14*e1,0,1);rim=4*g*(1-g);so=np.maximum(so,rim*.55)*g**.5
     lawn=lawn*(1-.75*so[...,None])+SOIL*(1+.10*m[...,None])*(.75*so[...,None])
     ok=(pave>.5)&~rd;t=even(L,ok,11.)/130.;det=np.clip(up(L-GF(L,4)),-14,10)*.5                                               # real stains and repairs from the photo, cars cut off
-    lot=LOT*(t**.7*(1+.05*m2+.035*e2))[...,None]+det[...,None];stain=np.clip(world(x,y,.7,6)-1.5,0,1.2);lot*=(1-.22*stain)[...,None]
+    import roadlook as RL                                                                                                    # lots and alleys: age and tone from the photo, fresh sealer to bleached grey; lanes polished, stalls stained
+    wr=np.clip((t*130-104)/50+.06*m2+.07*m3,.14,1);tr_=up(GF(ln(c['aisle'],2.6),5.));alz=up(GF(ln([g for g,w in c['svc'] if w>4],2.2),4.));st_=up(np.clip(lotz-GF(ln(c['aisle'],6.5),2.),0,1))
+    lot=RL.basecol(wr,np.zeros((TX,TX),bool))*(np.clip(t,.75,1.25)**.35*(1+.04*m2+.035*e2+.03*m)*(1+.09*tr_+.07*alz)*(1-.10*st_))[...,None]+det[...,None]*1.25;stain=np.clip(world(x,y,.7,6)-1.5,0,1.2);sp_=np.clip(world(x,y,.28,16)-1.7,0,1)*st_;lot*=(1-.24*stain-.34*sp_)[...,None]
     gravel=GRAVEL*(1+.05*m+.07*m2+.05*e2)[...,None];gravel=gravel*(1-.35*np.clip(world(x,y,2.2,7)-.9,0,1)[...,None])+LAWN*.35*np.clip(world(x,y,2.2,7)-.9,0,1)[...,None]
     tt=(np.arange(TX)+.5)/PX;ex_,ny_=np.meshgrid(x+tt,y+CH-tt);u_=(ex_+.02*m)/3.;v_=(ny_+.02*m)/3.;jn=np.minimum(np.abs(u_-np.round(u_)),np.abs(v_-np.round(v_)))*3.;tone=1+.045*np.sin(np.floor(u_+.5)*12.9+np.floor(v_+.5)*78.2)
     old=np.array((138,134,125),'f4')*((1+.05*m+.05*m2+.04*e2)*tone*(1-.35*np.clip(1.3-jn/.025,0,1))*(1-.2*stain)*t**.4)[...,None];real=real[...,None]      # plazas the map does not know: grey weathered slabs, no bright patches
@@ -134,46 +142,10 @@ def ground(x,y):
 GB=1.3
 RB=1.6                                                                      # street pictures are stored brighter (and shown darker): small files round dark greys to pink and green
 DITH=lambda x,y:(np.random.default_rng(int(x*7+y*13)%2**32).random((TX,TX,1))-.5).astype('f4')*3
-CONC={52040055,860684572,895146652,926649440,926649441,240897255}                                              # concrete streets: these seen on street photos, others tagged in OpenStreetMap
-def street(x,y):
-    """asphalt with wheel tracks, oil, seams, patches, trench cuts and a concrete gutter; tone of every street from the photo. Returns picture and layer mask (R = cracked, G = sound asphalt)"""
-    c=ctx();GR,ED=c['GR'],c['ED'];p,e,n=GR.photo(x,y,1024);L=p.mean(2);R=raster(near(c['rt'],c['road'],x,y),x,y);r1=R[::2,::2];t=even(L,r1,13.)/131.;k=PX
-    f=lambda q:[((a-x)*k,(y+CH-b)*k) for a,b in q];tone=Image.new('L',(TX,TX),128);edge=Image.new('L',(TX,TX));tr=Image.new('L',(TX//2,TX//2));oil=Image.new('L',(TX//2,TX//2));old=Image.new('L',(TX//4,TX//4),90);D=[ImageDraw.Draw(i) for i in(tone,edge,tr,oil,old)]
-    from shapely.geometry import LineString,box
-    here=box(x-5,y-5,x+CH+5,y+CH+5);cm=Image.new('L',(TX,TX));cj=Image.new('L',(TX,TX));CD,CJ=ImageDraw.Draw(cm),ImageDraw.Draw(cj)
-    for w in c['ways']:
-        l=LineString(w['g'])
-        if not l.intersects(here) or l.length<4: continue
-        s=np.arange(0,l.length+.01,2.);P,N=ED.along(w['g'],s);a,b=ED.lr(w['id'],s);hw=w['tags'].get('highway','');one=w['tags'].get('oneway')=='yes';wd=float(np.median(a-b));nl=int((w['tags'].get('lanes') or '0').split(';')[0] or 0) or (1 if one and wd<6.5 else 2)
-        isc=w['id'] in CONC or w['tags'].get('surface')=='concrete'
-        if isc:
-            A_,B_=f(P+N*(a+.4)[:,None]),f(P+N*(b-.4)[:,None]);CD.polygon(A_+B_[::-1],fill=255)
-            for j in range(1,max(nl,round(wd/3.6))): CJ.line(f(P+N*(b+(a-b)*j/max(nl,round(wd/3.6)))[:,None]),fill=150,width=2)
-            for q in np.arange(1.,l.length,4.6): i=min(int(q/2),len(s)-1);CJ.line([A_[i],B_[i]] if i+1>=len(s) else [tuple(np.array(z[i])*(1-(q/2-i))+np.array(z[i+1])*(q/2-i)) for z in(A_,B_)],fill=190,width=2)
-        rg=np.random.default_rng(w['id']%2**32);age=float(np.clip(rg.normal(.55 if hw in('residential','unclassified','tertiary') else .30,.2),.05,.95));D[4].line([(u/4,v/4) for u,v in f(P+N*((a+b)/2)[:,None])],fill=int(age*255),width=int(wd*k/4)+3)
-        for j in range(nl):
-            o=b+(a-b)*(j+.5)/nl
-            if nl==2 and wd>8.4: o=(a+b)/2+(1 if j else -1)*1.95
-            for q in(-.8,.8): D[2].line([(u/2,v/2) for u,v in f(P+N*(o+q)[:,None])],fill=255,width=max(1,int(.5*k/2)))
-            D[3].line([(u/2,v/2) for u,v in f(P+N*o[:,None])],fill=255,width=max(1,int(.35*k/2)))
-            if j: D[1].line(f(P+N*(b+(a-b)*j/nl)[:,None]),fill=110,width=1)
-        for _ in range(rg.poisson(l.length/(22+70*(1-age)))):                                                              # patches and trench cuts
-            q=rg.uniform(1,max(l.length-1,1.1));kind=rg.random();c0,n0=(v[0] for v in ED.along(w['g'],np.array([q])));a0,b0=(float(v[0]) for v in ED.lr(w['id'],np.array([q])));d0=np.array([n0[1],-n0[0]])
-            if kind<.35: ln,wd0=rg.uniform(.7,1.3),rg.uniform(.45,1.)*(a0-b0);o=b0+wd0/2 if rg.random()<.5 else a0-wd0/2
-            else: ln,wd0=rg.uniform(1.2,9.),rg.uniform(.9,min(3.4,(a0-b0)/2));o=rg.uniform(b0+.5+wd0/2,a0-.5-wd0/2) if a0-b0-1>wd0 else (a0+b0)/2
-            z=[c0+n0*(o+i*wd0/2)+d0*j*ln/2 for i,j in((1,1),(1,-1),(-1,-1),(-1,1))];z=f(z);D[0].polygon(z,fill=int(128*(rg.uniform(.70,.90) if rg.random()<.72 else rg.uniform(1.06,1.16))));D[1].line(z+z[:1],fill=170,width=1)
-    e1,e2,m2,m3=world(x,y,.35,11),world(x,y,1.2,12),world(x,y,7.,13),world(x,y,30.,14);ag=up(GF(np.asarray(old)/255.,3));T=up(GF(np.asarray(tr)/255.,1.6));O=up(GF(np.asarray(oil)/255.,1.5))
-    v=98*np.clip(t,.76,1.26)*(1+.045*m2+.03*m3+.03*e2+.02*e1)*GF(np.asarray(tone)/128.,.6);v*=1+.055*T-.085*O*(1+.5*np.clip(m2,-1,1));v*=1-.40*GF(np.asarray(edge)/255.,.55)
-    di=EDT(R)/k;v*=1-.14*np.exp(-np.maximum(di-.45,0)/.5);o=v[...,None]*np.array([1.,.99,.955],'f4')                              # sun-bleached, a little warm, as on the street photos+(ag*7)[...,None]*np.array([1.,.97,.9],'f4')
-    cc_=np.asarray(cm)
-    if cc_.any():
-        q=GF(cc_/255.,2.)[...,None].astype('f4');J=up(GF(np.asarray(cj)[::2,::2]/255.,.7)) if False else GF(np.asarray(cj)/255.,.8);v2=np.clip(t,.82,1.2)**.8*(1+.05*m2+.04*m3+.045*e2+.03*e1)*GF(np.asarray(tone)/128.,.6)**.5*(1-.10*T)*(1-.13*O)*(1-.50*J)*(1-.18*np.clip(world(x,y,2.4,17)-.9,0,1));o=o*(1-q)+(v2[...,None]*np.array([130,126,116],'f4'))*q;ag=ag*(1-q[...,0])
-    gut=np.clip((.46-di)/.10,0,1)*R;gc=np.array([150,147,139],'f4')*(1+.05*e2+.05*m2)[...,None]*(1-.22*np.clip(world(x,y,.8,15)-.4,0,1)).astype('f4')[...,None];o=o*(1-gut[...,None])+gc*gut[...,None];o*=(1-.35*np.exp(-((di-.50)/.055)**2))[...,None]
-    cr=np.clip((ag-.42)*1.8+.35*m2+.15*e2,0,1);q=lambda a:np.asarray(img(a*255).resize((512,512),Image.BOX));M=np.dstack([q(cr*(1-gut)),q(1-cr*(1-gut)),np.zeros((512,512),'u1')]);return img(o*RB+DITH(x,y)),Image.fromarray(M)
 def _job(a):
     kind,i,j=a;q=f'{OUT}/tex/{kind}_{i}_{j}'
     if os.path.exists(q+'.pkl') and os.path.getmtime(q+'.pkl')>os.path.getmtime('scripts/skin.stamp'): return (f'{kind}_{i}_{j}.dds',*pickle.load(open(q+'.pkl','rb'))[1:])          # the name always from the square asked for: stored files were renumbered once and kept their old name inside
-    im,m=(ground if kind=='ground' else street)(X0+i*200.-4,Y0+j*200.-4);r=(f'{kind}_{i}_{j}.dds',dds(im),dds(m));pickle.dump(r,open(q+'.tmp','wb'));os.replace(q+'.tmp',q+'.pkl');return r
+    import roadlook as RL;im,m=ground(X0+i*200.-4,Y0+j*200.-4) if kind=='ground' else RL.street(X0+i*200.-4,Y0+j*200.-4,sys.modules[__name__]);r=(f'{kind}_{i}_{j}.dds',dds(im),dds(m));pickle.dump(r,open(q+'.tmp','wb'));os.replace(q+'.tmp',q+'.pkl');return r
 def detail(a,k=1.,hp=.09,col=1.,n=1024,mean=128,kind='Color'): return dds(img(neutral(cc(a,kind,n),k,hp,col)*mean))
 def wallconcrete():
     """cast concrete wall, 3.33 m square: form joints, tie holes, rain streaks"""
@@ -193,6 +165,21 @@ def paintmark(c,n=512,seed=1):
     """road paint, 2 m square, worn through where the asphalt stands proud, cracked"""
     a=cc('Asphalt031',n=n,tile=2).mean(2);a=(a-GF(a,9,mode='wrap'));a/=a.std();w=noise((n,n),42.,seed);f=noise((n,n),3.,seed+1);v=np.array(c,'f4')*(1+.03*f+.05*noise((n,n),20.,seed+3)-.05*np.clip(a,0,2))[...,None]
     al=np.clip((1.45-a*.8-.75*w-.25*f)*1.1,0,1);im=img(v).convert('RGBA');im.putalpha(Image.fromarray((al*255).astype('u1')));return dds(im)
+def paintwide(c,n=2048,seed=1):
+    """road paint, 8 m square, so every stripe shows another piece: fresh, chipped, or half gone; grey with road film"""
+    a=cc('Asphalt031',n=n,tile=8).mean(2);a=(a-GF(a,9,mode='wrap'));a/=a.std();w=noise((n,n),30.,seed);big=noise((n,n),170.,seed+5);f=noise((n,n),2.5,seed+1);cr=np.abs(noise((n,n),14.,seed+8));v=np.array(c,'f4')*(1+.03*f+.05*noise((n,n),20.,seed+3)-.06*np.clip(a,0,2)-.10*np.clip(big,-1,1.5)-.07*np.clip(noise((n,n),60.,seed+4),0,2))[...,None]
+    al=np.clip((1.38-a*.75-.62*w-.30*f-.62*big-.9*np.clip(.05-cr,0,1)/.05*(w>-.3))*1.1,0,1);im=img(v).convert('RGBA');im.putalpha(Image.fromarray((al*255).astype('u1')));return dds(im)
+def uvscale(k,names,s):
+    """paint meshes: the same shapes, their picture spread over more metres"""
+    import struct
+    b=bytearray(k.nodes);I=lambda o:struct.unpack_from('<i',b,o)[0];z=I(4);n=I(8+z);p=8+z+5+64;c=0
+    for _ in range(n):
+        cl=I(p);z=I(p+4);q=p+8+z+5
+        if cl==1: p=q+64;continue
+        nv=I(q+3);ni=I(q+7+44*nv);e=q+11+44*nv+2*ni
+        if k.mat[I(e)]['name'] in names: V=np.frombuffer(b,'<f4',11*nv,q+7).reshape(-1,11).copy();V[:,6:8]*=s;b[q+7:q+7+44*nv]=V.tobytes();c+=1
+        p=e+33
+    assert p==len(b);k.nodes=bytes(b);return c
 ML=dict(shader='ksMultilayer',magicMult=2.4,ksAmbient=.40,ksDiffuse=.40)
 def do_ground():
     k=kn5edit.Kn5(f'{SRC}/west_lafayette.kn5');J=[]
@@ -202,21 +189,23 @@ def do_ground():
     from concurrent.futures import ProcessPoolExecutor as Ex
     os.makedirs(f'{OUT}/tex',exist_ok=True)
     if not os.path.exists('data/padclass.npy') or 'classes' in sys.argv: classes()
-    with Ex(int(os.environ.get('JOBS',4))) as ex:
+    with Ex(int(os.environ.get('JOBS',5))) as ex:
         for n,a,m in ex.map(_job,J): k.tex[n]=a;k.tex['m_'+n]=m
-    k.tex['d_grass.dds']=detail('Grass004',.95,.07,.5);k.tex['d_pave.dds']=detail('Asphalt031',1.25,.06,.5);k.tex['d_gravel.dds']=detail('Gravel041',1.35,.08,.3);k.tex['d_crack.dds']=detail('Asphalt026A',1.15,.06,.3);k.tex['d_none.dds']=dds(Image.new('RGB',(16,16)))
+    import roadmat as RM,roadlook as RL;RL.info()
+    k.tex['d_grass.dds']=detail('Grass004',.95,.07,.5);k.tex['d_pave.dds']=RM.grain('Asphalt031',1.45,.05,.12);k.tex['d_gravel.dds']=detail('Gravel041',1.35,.08,.3);k.tex['d_crack.dds']=detail('Asphalt026A',1.15,.06,.3);k.tex['d_none.dds']=dds(Image.new('RGB',(16,16)))
+    k.tex.update(RM.details())
     for kind,i,j in J:
         n=f'{kind}_{i}_{j}'
         if kind=='ground': k.set(n,[n+'.dds','m_'+n+'.dds','d_grass.dds','d_pave.dds','d_gravel.dds','d_none.dds'],multR=.62,multG=.42,multB=.8,**{**ML,'magicMult':2.4/GB})
-        else: k.set(n,[n+'.dds','m_'+n+'.dds','d_crack.dds','d_pave.dds','d_none.dds','d_none.dds'],multR=.21,multG=.45,multB=0.,ksSpecular=.06,ksSpecularEXP=18.,**{**ML,'magicMult':2.4/RB})
+        else: k.set(n,RM.TEX(n),ksSpecular=.06,ksSpecularEXP=18.,**{**ML,'magicMult':2.4/RB,**RM.MUL})
     k.tex['concrete.dds']=wallconcrete();k.set('concrete','concrete.dds',ksAmbient=.42,ksDiffuse=.40)
-    k.tex['asphalt.dds']=dds(img(np.array([88,88,90],'f4')*neutral(cc('Asphalt031'),1.2,.08,.5)));k.set('asphalt','asphalt.dds',ksAmbient=.42,ksDiffuse=.40,ksSpecular=.06)
+    k.tex['asphalt.dds']=dds(img(np.array([92,92,91],'f4')*neutral(cc('Asphalt031'),1.45,.06,.15)));k.set('asphalt','asphalt.dds',ksAmbient=.42,ksDiffuse=.40,ksSpecular=.06)
     k.prune();k.save(f'{OUT}/west_lafayette.kn5');print('ground and streets:',len(J),'pictures,',os.path.getsize(f'{OUT}/west_lafayette.kn5')>>20,'MB')
 def do_streets():
     k=kn5edit.Kn5(f'{SRC}/streets.kn5');k.tex['walk.dds']=slab((170,166,156));k.tex['d_conc.dds']=dds(img((1+(neutral(cc('Concrete036' if os.path.isdir('data/cc0/Concrete036') else 'Concrete023'),1.,.5,.6)-1)*1.3)*128));k.tex['m_one.dds']=dds(Image.new('RGB',(16,16),(255,0,0)));k.tex['d_none.dds']=dds(Image.new('RGB',(16,16)))
     k.set('sidewalk',['walk.dds','m_one.dds','d_conc.dds','d_none.dds','d_none.dds','d_none.dds'],multR=.13,multG=0.,multB=0.,**{**ML,'magicMult':2.0})
     k.tex['curb.dds']=slab((166,162,151),512,False);k.tex['curb_y.dds']=dds(img(np.array([203,158,40],'f4')*neutral(cc('Concrete034',n=512),.9,.2,.2)*(1-.10*np.clip(noise((512,512),3.,3)-1.2,0,1))[...,None]));k.tex['wall.dds']=wallconcrete()
-    k.tex['white.dds']=paintmark((222,222,214),seed=1);k.tex['yellow.dds']=paintmark((214,163,38),seed=7);k.prune();k.save(f'{OUT}/streets.kn5')
+    k.tex['white.dds']=paintwide((214,214,206),seed=1);k.tex['yellow.dds']=paintwide((203,152,38),seed=7);print('paint meshes',uvscale(k,('paint_white','paint_yellow'),.25));k.prune();k.save(f'{OUT}/streets.kn5')
 
 # ---- buildings
 def shade(h,k=1.): """light from above on a height field in 0-1""";d=np.roll(h,1,0)-np.roll(h,-1,0);return 1-np.clip(d*k,-.35,.5)

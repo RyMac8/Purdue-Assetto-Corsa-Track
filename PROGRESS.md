@@ -382,6 +382,29 @@ Log:
   Off or assumed: grey corner house: rear and low south part guessed; white cottage: dry stone walls and iron handrail in the bank left out, rear guessed; tan corner house: north and west side guessed, main roof simplified; navy house with brick piers: porch windows and north side guessed, roof window only seen in a 2016 picture; mint bungalow: south side and rear guessed; navy colonial and brick bungalow: side windows guessed. One house of this street was dropped: its only picture is from 2016 and shows another building.
 - 22 Dec 09:05 **Night build installed** on the owner's word, game closed (batches 1 to 7 and the shader steps, both layouts). Four files changed: `west_lafayette.kn5`, `buildings.kn5`, `freeroam.kn5`, `extension/ext_config.ini`; the installed folder is identical to the build. `lap.kn5` and the data of both layouts (AI line too) are unchanged. CSP is still off, no preset switched on. Backup: `backup/track_before_night_20261222`. Not driven yet: `csp/DRIVE_TEST.md`.
 
+## Road surfaces, whole map (22 Dec 2026, 09:06 to 10:30)
+
+Looks only, both layouts. Built and checked, **not installed, not driven**. Built on the night build; kept as `backup/roads_1`.
+
+- **Every street** is painted from its own data (`roadlook.py`): age and colour from the aerial photo's brightness, concrete where known, worn wheel tracks, oil between the wheels and at stop lines, dirt at curbs, relaid lanes, patches. Three new grain layers (`roadmat.py`).
+- **Details** (`08b_decals.py`, rewritten): open and tar-sealed cracks, utility patches, joints, stains round drains and manholes, grit at curbs, oil in stalls; on streets, 6 bridge decks, lots, aisles and alleys. 634,278 triangles.
+- **Paint**: lane and stall lines run from fresh to half worn off.
+- **Lots**: green specks and smears in the middle of lots are gone, lawn edges are sharper.
+- **Lap only** (`13e_laproad.py`): rubber on the line, skid marks before corners, dust off the line. All in `lap.kn5`, so free roam cannot show it.
+- **Physics proof** (`05s_same_physics.py`, compares with the night build): all 792 solid meshes, 42 spawns and gates and 20 other files (surfaces, AI line, layout data) identical.
+- **Load**: busiest view 2.30 M triangles (before 2.29), 1741 meshes (before 1735); folder 2270 MB (before 2215).
+- Checks: all 15 track checks ran on the final build, every one ended without an error (0 bumps on 55.6 km, 0 walls in driving lines, 0 things on the road, no shortcut on the lap, AI and CSP checks OK).
+- Memory: the first check run crashed (`racecar`, `csp`: out of memory) because repaint, pictures and checks ran together. Never run the repaint beside the checks.
+
+Assumptions (the owner asked not to be asked):
+- The message was cut off at "no visible se"; read as "no visible seams".
+- Age is a guess from photo brightness: dark = new, pale = old. Tree shade in the photo can make a street look newer than it is. 23 mapped street pieces are concrete, from street photos and map tags; others may be concrete too.
+- Places of cracks, patches, oil and skid marks are invented, with typical spacing. Not surveyed.
+- Lap rubber follows the AI racing line; skid marks sit before the corners and are kept inside the road.
+- Details are drawn up to 170 m away.
+
+Not tested in the game: flicker between layers, frame rate (see-through layers cost more than triangles show), low sun. List for the drive: `csp/DRIVE_TEST.md`, top.
+
 ## Detailed buildings: test group between turn 2 and turn 6 (21 Dec 2026)
 Owner's request: buildings along the lap much less blocky, first a test group, then stop and let them judge. **Do not go on to other buildings before the owner says so.**
 - Seven buildings, both layouts: two houses at turn 4, two at turn 5, the dark three-storey and the new six-floor block at turn 6, the block house at turn 2.

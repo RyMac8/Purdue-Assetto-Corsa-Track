@@ -53,9 +53,9 @@ class Scene:
                     if k in P: P[k].value=v
                 for i in range(5): (tx[i] if i<len(tx) else s.white).use(i if i<4 else 5)
                 if sh: sh.use(4)
-                if pas: s.x.enable(moderngl.BLEND)
+                if pas: s.x.enable(moderngl.BLEND);fb.depth_mask=dp!=1          # see-through pictures marked so read depth but do not write it, as in the game
                 m['va'].render();n+=1;tr+=m['ib'].size//6
-            s.x.disable(moderngl.BLEND)
+            s.x.disable(moderngl.BLEND);fb.depth_mask=True
         return n,tr
     def shot(s,eye,at,W=1280,H=720,fov=58,sun=(.45,.75,.48),ss=2,size=170,br=1.):
         eye=np.array(eye,float);at=np.array(at,float);sun=np.array(sun);sun/=np.linalg.norm(sun);f=(at-eye)/np.linalg.norm(at-eye);c=eye+f*size*.8;X=s.x
