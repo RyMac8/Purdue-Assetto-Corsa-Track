@@ -56,7 +56,9 @@ def solve(id):
 def read(id):
     D,T=load(id);O=jload(f'{D}/trace_out.json');y0=O['reference'];R={};by={}
     for w,W in T['read'].items():
-        a,b=[np.array(O['points'][p]) for p in T['walls'][w]];print(f'wall {w}: {np.linalg.norm((b-a)[:2]):.2f} m')
+        a,b=[np.array(O['points'][p]) for p in T['walls'][w][:2]]
+        if len(T['walls'][w])>2: d=(b-a)[:2]/np.linalg.norm((b-a)[:2]);f=np.array([-d[1],d[0],0])*T['walls'][w][2];a,b=a+f,b+f          # third entry: metres this plane is set back behind the wall (a recessed door)
+        print(f'wall {w}: {np.linalg.norm((b-a)[:2]):.2f} m')
         for vn,I in W.items():
             for n,q in I.items():
                 h=[hit(np.array(O['views'][vn]),p,T['views'][vn],a,b) for p in ([q[:2],q[2:]] if len(q)==4 else [q])];s=sorted(z[0] for z in h);y=sorted(z[1]-y0 for z in h);r=dict(s0=round(s[0],2),s1=round(s[-1],2),y0=round(y[0],2),y1=round(y[-1],2),view=vn,cm_per_px=round(h[0][3]/np.exp(O['views'][vn][6])/max(h[0][2],.05)*100,1));by.setdefault((w,n),[]).append(r)

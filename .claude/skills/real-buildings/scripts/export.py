@@ -58,7 +58,8 @@ def add_hd(K,id):
     for tag,keep,lo,hi in(('near',m['lod']<=2,0.,d1),('mid',m['lod']<=1,d1,d2),('far',m['roof'],d2,0.)):
         for j,(k,ix) in enumerate(G_.items()):
             q=keep&np.isin(mi,ix)
-            if q.any(): v,nn,uv,t=flat(V,T[q],m['UV'],N[q]);K.mesh3(f"rb_{id}_{tag}{'g' if k=='glass' else 'w'}{j}_{cell}",v,nn,uv,t,mat(k),c,r,lo,hi,down=True)
+            q=np.nonzero(q)[0]
+            for h in range(0,len(q),20000): z=q[h:h+20000];v,nn,uv,t=flat(V,T[z],m['UV'],N[z]);K.mesh3(f"rb_{id}_{tag}{'g' if k=='glass' else 'w'}{j}{f'p{h//20000}' if h else ''}_{cell}",v,nn,uv,t,mat(k),c,r,lo,hi,down=True)       # the format holds 65,000 points per mesh
         out.append(int(keep.sum()))
     f=K.material(p+'_far',f'{p}.dds',ksAmbient=sp.get('ambient',.40),ksDiffuse=sp.get('diffuse',.40));fv=game(m['FV'],sp['reference']);K.mesh3(f'rb_{id}_far_{cell}',fv,game(m['FN']),m['FU'],m['FT'],f,c,r,d2,0.);out[2]+=len(m['FT'])
     if sp.get('shrubs'):
