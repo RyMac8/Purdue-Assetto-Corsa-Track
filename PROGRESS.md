@@ -380,6 +380,7 @@ Log:
 - 04:55 **Batch 7 done** (7 buildings: 970743969, 970743899, 970736946, 970737011, 1089873430, 1117015036, 1117014580), built with the shader steps. This is the version ready to install. Every building check passes; own outline limits with a measured reason (the map outline follows the roof edge or takes in a porch): 1.2 m (white cottage, navy house with brick piers, mint bungalow), 2.2 m (grey corner house), 2.4 m (navy colonial), 2.6 m (brick bungalow), 3.2 m (tan corner house). All 14 track checks pass, the CSP check included. Lap file and racing line byte for byte the same. Load: 9942 visible meshes, 13.32 M triangles, busiest view 2.29 M triangles, most 1735 meshes in view. Track folder 2215 MB. Last good build: `backup/night_b7`.
   Against the installed track: no road surface changed. Changed in the street group: 392 lane-line triangles moved up by at most 6 cm (`data/tools_hd/streetdiff.py`). Solid walls: 72 triangles fewer, all of them invented porches of nine old plain houses; no building can be driven through that could not before.
   Off or assumed: grey corner house: rear and low south part guessed; white cottage: dry stone walls and iron handrail in the bank left out, rear guessed; tan corner house: north and west side guessed, main roof simplified; navy house with brick piers: porch windows and north side guessed, roof window only seen in a 2016 picture; mint bungalow: south side and rear guessed; navy colonial and brick bungalow: side windows guessed. One house of this street was dropped: its only picture is from 2016 and shows another building.
+- 22 Dec 09:05 **Night build installed** on the owner's word, game closed (batches 1 to 7 and the shader steps, both layouts). Four files changed: `west_lafayette.kn5`, `buildings.kn5`, `freeroam.kn5`, `extension/ext_config.ini`; the installed folder is identical to the build. `lap.kn5` and the data of both layouts (AI line too) are unchanged. CSP is still off, no preset switched on. Backup: `backup/track_before_night_20261222`. Not driven yet: `csp/DRIVE_TEST.md`.
 
 ## Detailed buildings: test group between turn 2 and turn 6 (21 Dec 2026)
 Owner's request: buildings along the lap much less blocky, first a test group, then stop and let them judge. **Do not go on to other buildings before the owner says so.**
@@ -513,6 +514,7 @@ Nothing after batch 8 until the owner says so. Ideas that wait for a yes:
 ## Installed versions
 | When | What | Size | Backup of the version before |
 |---|---|---|---|
+| 22 Dec 09:05 | night run: 50 detailed buildings, material table, lane lines at bridges, CSP track config | 2215 MB | backup/track_before_night_20261222 |
 | 17 Dec 01:42 | lap only: River Road medians gone, State Street curbs gone, JL Records kerb at the wall | 1978 MB | backup/track_before_lapcut_20261217 |
 | 17 Dec 12:30 | lap only: turn 6 exit kerb gone, paved to the wall | 1982 MB | backup/track_before_turn6_20261217 |
 | 17 Dec | lap only: racing line, pit lane, 12 grid spots and pit boxes, AI files | 1982 MB | backup/track_before_ai_20261217 |
