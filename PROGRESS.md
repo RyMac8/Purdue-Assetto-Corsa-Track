@@ -348,6 +348,15 @@ Building work is paused here; the next focus is lighting and graphics with Custo
 - Installed 17 Dec with the game closed; the installed line passes the file check read from the game folder. Backup: `backup/track_before_linefix_20261217`.
 - **Not tested in the game:** that the ideal line now looks continuous, that the AI follows it without touching walls (the AI's own steering and braking differ from this estimate), and that the grid fix is what caused the jumping. The game's lookup was simulated from the file format, not observed.
 
+## Night run 21-22 Dec 2026
+Owner's order (21 Dec, 22:33), asleep, no questions: the test group is approved. Part 1: more detailed buildings along the lap, blockiest first, what is left between turns 2 and 6 first, batches of 6 to 8, each batch fully checked, saved and committed locally. Part 2: track materials for plain AC, then the track's CSP config, then three CSP presets (Performance, Balanced, Best looking), prepared but not switched on. **No install, no push, no game launch, no change to streets, curbs, barriers, lap route, AI line or physics.** Morning: report, then ask once about installing.
+Assumptions:
+- The night ends about 07:30. No new building batch starts after 04:30.
+- "Last good build" per batch: a copy of `build/final/west_lafayette` in `backup/` (the newest two are kept, the start of the night is the installed version, backed up already).
+Log:
+- 23:51 **Batch 1 done** (8 buildings between turn 2 and turn 6: 1089873440, 860901797, 970737027, 1117019132, 1117015008, 970737023, 860901801, 860826644). Every building check passes. Track checks: all pass except the known paint-layer check of the CSP file. Lap file, AI lines and racing line are byte for byte the same; only house pieces changed. Load: 9193 visible meshes (start 9043), 12.82 M triangles (start 12.75), busiest view 2.23 M triangles (start 2.24), most 1589 meshes in view (start 1559). Track folder 2055 MB (start 2034). Last good build: `backup/night_b1`.
+  Still off or assumed: rear and hidden sides are guesses; the white block house looks too bright (shader part); the big block has a large plain end wall, as in reality; bay places on it are good to 0.7 m; shop letterings simplified; the church's slanted corner rooms are left out; a bare winter shrub became a green bush.
+
 ## Detailed buildings: test group between turn 2 and turn 6 (21 Dec 2026)
 Owner's request: buildings along the lap much less blocky, first a test group, then stop and let them judge. **Do not go on to other buildings before the owner says so.**
 - Seven buildings, both layouts: two houses at turn 4, two at turn 5, the dark three-storey and the new six-floor block at turn 6, the block house at turn 2.
