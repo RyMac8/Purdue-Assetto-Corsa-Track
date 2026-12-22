@@ -18,60 +18,40 @@ ROAD=pick(r'road_\d+_\d+','asphalt','bridgeroad');GROUND=pick(r'ground_\d+_\d+')
 PAVED=pick(r'road_\d+_\d+','asphalt','bridgeroad','curb','curb_yellow','kerb','sidewalk',r'paint_\w+',r'dc_\w+','concrete','gravel','rampconc','bridgeconc','found','water','retaining','stonewall')
 GLASS=pick(r'rb\d+_glass');WALLS=pick(r'rb\d+')
 MASONRY=pick(r'brk_\w+','bg_brick',r'st_\w+','stone','stonewall','found','retaining',r'blk_\w+','bridgeconc','concrete')
-LINES=pick(r'paint_\w+');ROUGH=pick('sidewalk','concrete','curb','curb_yellow','kerb','rampconc','bridgeconc')
+SMOOTH=pick(r'rb\d+_glass',r'hd_gl\w*','galvanised','steel','metalroof','metalwall');LINES=pick(r'paint_\w+');ROUGH=pick('sidewalk','concrete','curb','curb_yellow','kerb','rampconc','bridgeconc')
 for name,v in dict(ROAD=ROAD,GROUND=GROUND,GLASS=GLASS,LAMPS='lampglass' in has).items(): assert v,f'no {name} materials in the build'
 S=[]
 add=lambda t:S.append(t.strip('\n')+'\n')
 add(f'''; Custom Shaders Patch settings for West Lafayette. Written by scripts/14_csp.py from the built track: do not edit by hand.
-; Extras only: plain Assetto Corsa ignores this file. Tested against CSP v0.2.11 key names; all settings UNTESTED in the game.
+; Extras only: plain Assetto Corsa ignores this file. Key names checked against the CSP wiki and CSP v0.2.11's own files; settings UNTESTED in the game.
 [INCLUDE: common/conditions.ini]
 ''')
-add(f'''; --- Rougher masonry: brick, stone and concrete lose the plastic shine (dry look). UNTESTED
-[MATERIAL_ADJUSTMENT_0]
-MATERIALS = {MASONRY}
-KEY_0 = ksSpecular
-VALUE_0 = 0.02
-KEY_1 = ksSpecularEXP
-VALUE_1 = 4
-''')
-add(f'''; --- Walls of the modelled buildings (brick, stone, siding in one picture): low shine. UNTESTED
-[MATERIAL_ADJUSTMENT_1]
-MATERIALS = {WALLS}
-KEY_0 = ksSpecular
-VALUE_0 = 0.03
-KEY_1 = ksSpecularEXP
-VALUE_1 = 6
-''')
-add(f'''; --- Window pictures on the modelled buildings get a light real reflection, mostly at shallow angles (opaque, so no back faces needed).
-; The pictures already show glass (and some include doors and frames), so the reflection stays weak: owner's first drive, 15 Dec,
-; found windows and doors "a little off" with a strong mirror (0.75); lowered to 0.3. UNTESTED at this level.
-[SHADER_REPLACEMENT_0_GLASS]
-MATERIALS = {GLASS}
-SHADER = ksPerPixelReflection
-PROP_0 = fresnelC, 0.02
-PROP_1 = fresnelEXP, 5
-PROP_2 = fresnelMaxLevel, 0.3
-PROP_3 = ksSpecular, 0.28
-PROP_4 = ksSpecularEXP, 70
-PROP_5 = isAdditive, 0
-''')
-add(f'''; --- Lit windows at night on the modelled buildings (warm interior light; every window picture lights the same, frames and glazed doors too, so kept dim). UNTESTED
-[MATERIAL_ADJUSTMENT_2]
-MATERIALS = {GLASS}
+# shine, reflection and brightness of brick, siding, glass and so on are set in the track files themselves (15_materials.py), so plain Assetto Corsa
+# and CSP start from the same look. Nothing is repeated here: a second set of numbers would only hide the first.
+# Lit windows: three shares of the buildings, so that a street at night is not one even row of light. A building keeps its share on every build.
+import zlib
+share=lambda n:zlib.crc32(n.encode())%100
+gl=GLASS.split(', ');HD=pick(r'hd_gl\w*');k=0
+for title,names,col in(('warm light, about 45 of 100 buildings',[n for n in gl if share(n)<45],'0.34, 0.25, 0.14'),('cooler and dimmer light, about 20 of 100',[n for n in gl if 45<=share(n)<65],'0.15, 0.16, 0.17'),('glass of the detailed buildings: one shared material, so a dim glow for all',HD.split(', ') if HD else [],'0.12, 0.09, 0.055')):
+    if not names: continue
+    add(f'''; --- Windows at night: {title}; the other buildings stay dark. UNTESTED
+[MATERIAL_ADJUSTMENT_{k}]
+MATERIALS = {', '.join(names)}
 KEY_0 = ksEmissive
-VALUE_0 = 0.3, 0.23, 0.14
+VALUE_0 = {col}
 VALUE_0_OFF = 0, 0, 0
 CONDITION = NIGHT_SMOOTH
-''')
-add('''; --- Street lamps: the lamp glass glows at night and each lamp head (719 in the build) casts a downward light. UNTESTED
-[MATERIAL_ADJUSTMENT_3]
-MATERIALS = lampglass
+''');k+=1
+LAMPS=pick('lampglass')
+add(f'''; --- Street lamps: the lamp glass glows at night and each lamp head (719 in the build) casts a downward light. UNTESTED
+[MATERIAL_ADJUSTMENT_{k}]
+MATERIALS = {LAMPS}
 KEY_0 = ksEmissive
 VALUE_0 = 14, 11, 7
 VALUE_0_OFF = 0, 0, 0
 CONDITION = NIGHT_SMOOTH
 [LIGHT_SERIES_0]
-MATERIALS = lampglass
+MATERIALS = {LAMPS}
 CLUSTER_THRESHOLD = 1.5
 OFFSET = 0, -0.4, 0
 DIRECTION = 0, -1, 0
@@ -91,15 +71,24 @@ add(f'''; --- Grass on lawns only: grows on the ground materials, never under ro
 [GRASS_FX]
 GRASS_MATERIALS = {GROUND}
 OCCLUDING_MATERIALS = {PAVED}
-; the lawn material also paints driveways and gravel (grey in the picture): the colour mask keeps grass to green parts.
-; GUESS on CSP's meaning (-1 = no mask, 0 and up = green parts only); if lawns come out bare, set -1 and report.
-MASK_MAIN_THRESHOLD = 0.0
+; The lawn material also paints driveways and gravel (grey in the picture). These four keep the tufts to green parts (names and meaning: CSP wiki, "Tracks - Grass FX";
+; higher = patchier; grass everywhere would be -1, 0, -1, 1). The values are my choice for mown lawns, seen nowhere yet.
+MASK_MAIN_THRESHOLD = 0.05
+MASK_RED_THRESHOLD = 0.05
+MASK_MIN_LUMINANCE = 0.01
+MASK_MAX_LUMINANCE = 0.5
+; mown lawn: a little smaller than standard (1.0 = standard; higher = taller and sparser), tidy and cut level
+SHAPE_SIZE = 0.8
+SHAPE_TIDY = 0.6
+SHAPE_CUT = 0.5
 ''')
-add(f'''; --- Rain: puddles and a wet sheen on asphalt, soaking lawns, rough concrete, painted lines. UNTESTED
+add(f'''; --- Rain: puddles and a wet sheen on asphalt, soaking lawns, rough concrete, drops on glass and metal, painted lines. UNTESTED
+; CSP v0.2.11 switches Rain FX off itself ("not available yet" in its log): these lines wait for a version that has it.
 [RAIN_FX]
 PUDDLES_MATERIALS = {ROAD}
 SOAKING_MATERIALS = {GROUND}{', gravel' if 'gravel' in has else ''}
 ROUGH_MATERIALS = {ROUGH}
+SMOOTH_MATERIALS = {SMOOTH}
 LINES_MATERIALS = {LINES}
 ''')
 os.makedirs(os.path.dirname(F),exist_ok=True);open(F,'w',encoding='utf-8',newline='\r\n').write('\n'.join(S))

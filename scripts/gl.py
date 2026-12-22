@@ -5,7 +5,7 @@ from PIL import Image
 VS='''#version 330
 in vec3 p;in vec3 n;in vec2 t;in vec3 tg;uniform mat4 M;uniform mat4 L;out vec3 N;out vec3 TG;out vec2 T;out vec3 W;out vec4 S;void main(){gl_Position=M*vec4(p,1);N=n;TG=tg;T=t;W=p;S=L*vec4(p,1);}'''
 FS='''#version 330
-in vec3 N;in vec3 TG;in vec2 T;in vec3 W;in vec4 S;out vec4 o;uniform int nmd,addi;uniform float dmul,dnb,fC,fE,fM,kS,kE;
+in vec3 N;in vec3 TG;in vec2 T;in vec3 W;in vec4 S;out vec4 o;uniform int nmd,addi,rfl;uniform float dmul,dnb,fC,fE,fM,kS,kE;
 vec3 skyc(vec3 d){float h=d.y;vec3 s=mix(vec3(.86,.90,.94),vec3(.38,.56,.82),pow(clamp(h,0.,1.),.6));float a=atan(d.z,d.x);float t=.10+.07*sin(a*5.)*sin(a*11.+1.)+.05*sin(a*23.);return mix(mix(vec3(.34,.33,.31),vec3(.24,.27,.20),smoothstep(-.12,.0,h)),s,smoothstep(t-.02,t+.03,h));}
 uniform sampler2D d,m,r,g,b;uniform sampler2D sh;uniform int multi,at,tree,bl;uniform float mr,mg,mb,mm,ka,kd,ref;uniform vec3 sun,eye;uniform float bright;uniform int raw,wat;
 void main(){vec4 c=texture(d,T);if(at==1&&c.a<max(ref,.35))discard;
@@ -14,7 +14,7 @@ void main(){vec4 c=texture(d,T);if(at==1&&c.a<max(ref,.35))discard;
  if(raw==1){o=vec4(c.rgb,1);return;}
  vec3 q=S.xyz/S.w*.5+.5;float l=0;for(int i=-1;i<2;i++)for(int j=-1;j<2;j++)l+=(q.x<0||q.x>1||q.y<0||q.y>1)?1.:(texture(sh,q.xy+vec2(i,j)/4096.).r<q.z-.0007?0.:1.);l/=9;
  float nl=max(dot(nn,sun),0);if(tree==1)nl=.75;vec3 a=mix(vec3(.80,.86,1.0),vec3(1.0,1.0,1.02),nn.y*.5+.5);
- vec3 f=c.rgb*(a*ka*1.25+vec3(1.12,1.05,.93)*kd*nl*l*1.9);if(nmd==1){vec3 V=normalize(eye-W);vec3 H=normalize(V+sun);f+=vec3(1.12,1.05,.93)*1.9*kS*pow(max(dot(nn,H),0.),kE+1.)*l*step(0.,dot(nn,sun));float fr=min(pow(1.-clamp(dot(nn,V),0.,1.),fE)+fC,fM);vec3 rc=skyc(reflect(-V,nn));f=addi==1?f+fr*rc:mix(f,rc,fr);}if(wat==1){vec3 V=normalize(eye-W);float fr=.10+.55*pow(1.-clamp(V.y,0.,1.),5.);float w1=.5+.5*sin(W.x*.9+sin(W.z*.35)*2.)*sin(W.z*1.3+sin(W.x*.22)*2.);f=mix(f,vec3(.60,.72,.86),clamp(fr*(.75+.5*w1),0.,1.));}f*=bright;float z=length(W-eye);f=mix(vec3(.74,.82,.90),f,exp(-z/4200.));o=vec4(f,bl==1?c.a:1);}'''
+ vec3 f=c.rgb*(a*ka*1.25+vec3(1.12,1.05,.93)*kd*nl*l*1.9);if(wat==0&&tree==0){vec3 V=normalize(eye-W);vec3 H=normalize(V+sun);f+=vec3(1.12,1.05,.93)*1.9*kS*pow(max(dot(nn,H),0.),kE+1.)*l*step(0.,dot(nn,sun));}if(nmd==1||rfl==1){vec3 V=normalize(eye-W);float fr=min(pow(1.-clamp(dot(nn,V),0.,1.),fE)+fC,fM);vec3 rc=skyc(reflect(-V,nn));f=addi==1?f+fr*rc:mix(f,rc,fr);}if(wat==1){vec3 V=normalize(eye-W);float fr=.10+.55*pow(1.-clamp(V.y,0.,1.),5.);float w1=.5+.5*sin(W.x*.9+sin(W.z*.35)*2.)*sin(W.z*1.3+sin(W.x*.22)*2.);f=mix(f,vec3(.60,.72,.86),clamp(fr*(.75+.5*w1),0.,1.));}f*=bright;float z=length(W-eye);f=mix(vec3(.74,.82,.90),f,exp(-z/4200.));o=vec4(f,bl==1?c.a:1);}'''
 def look(e,a):
     f=np.array(a,float)-e;f/=np.linalg.norm(f);u0=[0,1,0] if abs(f[1])<.99 else [0,0,-1];r=np.cross(f,u0);r/=np.linalg.norm(r);u=np.cross(r,f);m=np.eye(4);m[0,:3],m[1,:3],m[2,:3]=r,u,-f;m[:3,3]=-m[:3,:3]@np.array(e,float);return m
 class Scene:
@@ -48,7 +48,7 @@ class Scene:
                 if cull and (q[3]<-m['r'] or abs(q[0])>q[3]*1.+m['r']*cull or abs(q[1])>q[3]+m['r']*cull): continue
                 p=dict(pr);T=m['T'];tx=[T.get(a[2],s.white) for a in sm];P=s.pr
                 if 'NMDetail' in shd: tx=[tx[0],tx[1],tx[3],tx[4]]
-                multi=shd=='ksMultilayer';w=dict(M=tuple(M.T.ravel()),L=tuple(L.T.ravel()),multi=int(multi),at=int(at or shd.endswith('AT')),tree=int(shd=='ksTree'),bl=int(bl>0),mr=p.get('multR',1),mg=p.get('multG',1),mb=p.get('multB',1),mm=p.get('magicMult',1),ka=p['ksAmbient'],kd=p['ksDiffuse'],ref=p['ksAlphaRef'],sun=tuple(sun),eye=tuple(eye),bright=br,raw=raw,wat=int('NM_UVMult' in shd),nmd=int('NMDetail' in shd),addi=int(p.get('isAdditive',1)),dmul=p.get('detailUVMultiplier',1),dnb=p.get('detailNormalBlend',1),fC=p.get('fresnelC',0),fE=p.get('fresnelEXP',5),fM=p.get('fresnelMaxLevel',0),kS=p.get('ksSpecular',0),kE=p.get('ksSpecularEXP',10),d=0,m=1,r=2,g=3,sh=4,b=5)
+                multi=shd=='ksMultilayer';w=dict(M=tuple(M.T.ravel()),L=tuple(L.T.ravel()),multi=int(multi),at=int(at or shd.endswith('AT')),tree=int(shd=='ksTree'),bl=int(bl>0),mr=p.get('multR',1),mg=p.get('multG',1),mb=p.get('multB',1),mm=p.get('magicMult',1),ka=p['ksAmbient'],kd=p['ksDiffuse'],ref=p['ksAlphaRef'],sun=tuple(sun),eye=tuple(eye),bright=br,raw=raw,wat=int('NM_UVMult' in shd),nmd=int('NMDetail' in shd),rfl=int('Reflection' in shd),addi=int(p.get('isAdditive',1)),dmul=p.get('detailUVMultiplier',1),dnb=p.get('detailNormalBlend',1),fC=p.get('fresnelC',0),fE=p.get('fresnelEXP',5),fM=p.get('fresnelMaxLevel',0),kS=p.get('ksSpecular',0),kE=p.get('ksSpecularEXP',10),d=0,m=1,r=2,g=3,sh=4,b=5)
                 for k,v in w.items():
                     if k in P: P[k].value=v
                 for i in range(5): (tx[i] if i<len(tx) else s.white).use(i if i<4 else 5)
