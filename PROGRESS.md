@@ -384,7 +384,7 @@ Log:
 
 ## Road surfaces, whole map (22 Dec 2026, 09:06 to 10:30)
 
-Looks only, both layouts. Built and checked, **not installed, not driven**. Built on the night build; kept as `backup/roads_1`.
+Looks only, both layouts. Built, checked and **installed 22 Dec 11:22** on the owner's word, game closed; not driven yet. Built on the night build; kept as `backup/roads_1`.
 
 - **Every street** is painted from its own data (`roadlook.py`): age and colour from the aerial photo's brightness, concrete where known, worn wheel tracks, oil between the wheels and at stop lines, dirt at curbs, relaid lanes, patches. Three new grain layers (`roadmat.py`).
 - **Details** (`08b_decals.py`, rewritten): open and tar-sealed cracks, utility patches, joints, stains round drains and manholes, grit at curbs, oil in stalls; on streets, 6 bridge decks, lots, aisles and alleys. 634,278 triangles.
@@ -537,6 +537,7 @@ Nothing after batch 8 until the owner says so. Ideas that wait for a yes:
 ## Installed versions
 | When | What | Size | Backup of the version before |
 |---|---|---|---|
+| 22 Dec 11:22 | road surfaces of the whole map, lap-only rubber and skid marks | 2270 MB | backup/track_before_roads_20261222 |
 | 22 Dec 09:05 | night run: 50 detailed buildings, material table, lane lines at bridges, CSP track config | 2215 MB | backup/track_before_night_20261222 |
 | 17 Dec 01:42 | lap only: River Road medians gone, State Street curbs gone, JL Records kerb at the wall | 1978 MB | backup/track_before_lapcut_20261217 |
 | 17 Dec 12:30 | lap only: turn 6 exit kerb gone, paved to the wall | 1982 MB | backup/track_before_turn6_20261217 |
