@@ -8,6 +8,8 @@ from shapely.ops import unary_union
 NAME='buildings.kn5';KN=f'build/west_lafayette/{NAME}';JS='data/buildings/real.json'
 R=json.load(open(JS,encoding='utf8')) if os.path.exists(KN) and os.path.exists(JS) else {}
 IDS={int(i) for i in R}
+# a new building on the ground of torn-down ones: the map's old outlines go, its own footprint takes their place
+SHAPE={int(i):r['solid_rings'][0] for i,r in R.items() if r.get('solid_rings')};GONE={int(q) for i,r in R.items() for q in r.get('replaces',[])}-set(SHAPE)
 def copy(out):
     """put the buildings file next to the joined track; without models there must be no old one left"""
     import shutil

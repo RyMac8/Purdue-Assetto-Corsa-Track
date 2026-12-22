@@ -6,7 +6,8 @@ S=lambda s:struct.pack('<i',len(s.encode()))+s.encode()
 PROPS=[('ksAmbient',.45),('ksDiffuse',.4),('ksSpecular',0.),('ksSpecularEXP',10.),('ksEmissive',0.),('ksAlphaRef',0.)]
 EXTRA={'ksPerPixelAlpha':[('alpha',1.)],'ksMultilayer':[('multR',1.),('multG',1.),('multB',0.),('multA',0.),('magicMult',1.),('boh',0.)],
  'ksPerPixelNM_UVMult':[('diffuseMult',0.),('normalMult',40.),('bo',0.),('fresnelC',.075),('fresnelEXP',12.),('fresnelMaxLevel',.5),('boh',0.)]}      # same settings and order as the game's own tracks
-SLOTS={'ksPerPixelNM_UVMult':['txDiffuse','txNormal'],'ksMultilayer':['txDiffuse','txMask','txDetailR','txDetailG','txDetailB','txDetailA']}
+EXTRA['ksPerPixelMultiMap_NMDetail']=[('fresnelC',0.),('fresnelEXP',5.),('fresnelMaxLevel',.05),('isAdditive',1.),('useDetail',1.),('detailUVMultiplier',6.),('shadowBiasMult',0.),('detailNormalBlend',1.)]      # order read from the game's own files
+SLOTS={'ksPerPixelMultiMap_NMDetail':['txDiffuse','txNormal','txMaps','txDetail','txNormalDetail'],'ksPerPixelNM_UVMult':['txDiffuse','txNormal'],'ksMultilayer':['txDiffuse','txMask','txDetailR','txDetailG','txDetailB','txDetailA']}
 def dds(im,fmt=None):
     """image -> DDS with mipmaps; alpha keeps its coverage in the small sizes so leaves don't vanish with distance"""
     a=im.mode=='RGBA';fmt=fmt or('DXT5' if a else 'DXT1');q=im if a else im.convert('RGB');L=[];cov=None

@@ -348,6 +348,16 @@ Building work is paused here; the next focus is lighting and graphics with Custo
 - Installed 17 Dec with the game closed; the installed line passes the file check read from the game folder. Backup: `backup/track_before_linefix_20261217`.
 - **Not tested in the game:** that the ideal line now looks continuous, that the AI follows it without touching walls (the AI's own steering and braking differ from this estimate), and that the grid fix is what caused the jumping. The game's lookup was simulated from the file format, not observed.
 
+## Detailed buildings: test group between turn 2 and turn 6 (21 Dec 2026)
+Owner's request: buildings along the lap much less blocky, first a test group, then stop and let them judge. **Do not go on to other buildings before the owner says so.**
+- Seven buildings, both layouts: two houses at turn 4, two at turn 5, the dark three-storey and the new six-floor block at turn 6, the block house at turn 2.
+- New way to build: `scripts/hd_tex.py` (shared fine textures with bump), skill scripts `make_hd.sh`, `build_hd.py`, `finish_hd.py`, `hdgeo.py`; the house kit is `data/buildings/hd.py`. Each building has one small picture of its own (colour, soft shading, dirt) over shared brick, siding, shingle, block, paint and glass, with the game's own shader `ksPerPixelMultiMap_NMDetail`. No Custom Shaders Patch needed.
+- Limits for this group: 30,000 triangles per house (used 3,400 to 6,000), 90,000 for the block (used about 40,000). Building textures 253 -> 276 MB, whole track 12.66 -> 12.75 M triangles, busiest view unchanged at 2.24 M.
+- Buildings torn down since the map was drawn: a spec can name what it `replaces` and give its own footprint (`solid_rings`); `real.py` and `09_houses.py` follow it. `cleartrees.py` then takes trees off that ground without replanting all others; run it after `10_trees.py`.
+- `13c_ailine.py` moved the racing line by up to 7 cm in a rebuild without any lap change. The installed lap files were kept; `cmplap.py <old> <new>` shows such differences.
+- Known and older: the patch check reports road paint closer than 1 cm to the road.
+- Not tested in the game yet when this was written. Still off, per building: `status.py`.
+
 ## Lap only: turn 3, 4 and 5 exits like turn 2 (18 Dec 2026)
 - Owner's request: do at the exits of turns 3, 4 and 5 what was done at the turn 2 exit. On the outside of each exit the racing kerb is laid again along the road edge, longer, and the grass between it and the barrier is paved (`13b_lapcut.py`, `LONGER`, `ONESIDE`); the old kerbs and the city curb along the new part move to `freeroam.kn5`.
 - Turn 3: 43 m → 94 m. Turn 4 (a right turn, so the left side): 30 m → 82 m. Turn 5: 32 m → 84 m. Each ends about 70 m past the corner, like turn 2; at turn 5 that is just before the side street on the outside.
@@ -477,6 +487,7 @@ Nothing after batch 8 until the owner says so. Ideas that wait for a yes:
 | 17 Dec | lap only: wider pit entry (island paved, wall opened 18 m) | 1982 MB | backup/track_before_pitentry_20261217 |
 | 17 Dec | lap only: turn 2 and turn 8 exit kerbs, apex cones | 1990 MB | backup/track_before_kerbs_cones_20261217 |
 | 17 Dec | lap only: apex posts instead of cones | 1990 MB | backup/track_before_apex_posts_20261217 |
+| 21 Dec | seven detailed buildings between turn 2 and turn 6, both layouts | 2034 MB | backup/track_before_hdbuildings_20261221 |
 | 18 Dec | lap only: turn 3, 4 and 5 exit kerbs longer, paved to the barrier | 2004 MB | backup/track_before_t345_20261218 |
 | 17 Dec 00:26 | smoother lap road (road heights on the lap only) | 1958 MB | backup/track_before_lapsmooth_20261217 |
 | 16 Dec 21:20 | racing kerbs at the lap's corners | 1958 MB | backup/track_before_kerbs_20261216 |

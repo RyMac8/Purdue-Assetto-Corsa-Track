@@ -33,10 +33,11 @@ else: say('height',True,'newer than the scan, traced')
 if ck.get('traced'):
     bad=[];n=0;mx=0
     for w,I in ck['traced'].items():
-        O=[o['r'] for q in SP['walls'] if q.get('id')==w for o in q.get('openings',[])]
+        O=[o['r'] for q in SP['walls'] if q.get('id')==w for o in q.get('openings',[])+q.get('vents',[])]
         for nm,r in I.items(): t=[r['s0'],r['s1'],r['y0'],r['y1']];e=min([max(abs(a-b) for a,b in zip(t,o) if a is not None) for o in O] or [9]);n+=1;mx=max(mx,e);bad+=[f'{w}/{nm} {e:.2f}'] if e>.3 else []
     say('windows and doors',not bad,f'{n} traced, largest difference {mx:.2f} m, limit .3 '+' '.join(bad))
 v=jload(f'{D}/views_agree.json')
+if not v: print('NOTE views agree: no edge was read in two views, so this could not be checked')
 if v: say('views agree',v['q90']<=.3,f"{v['n']} edges read in two or more views differ {v['median']:.2f} m (middle), {v['q90']:.2f} m (90%), {v['max']:.2f} m (largest)")
 # 4 road
 road=pickle.load(open('data/shapes.pkl','rb'))['road'];lo=[];gz=surf()

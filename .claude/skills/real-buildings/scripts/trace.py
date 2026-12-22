@@ -66,5 +66,6 @@ def read(id):
             R.setdefault(w,{})[n]=r;print(f"  {n:14s} along {r['s0']:6.2f} - {r['s1']:6.2f}   up {r['y0']:6.2f} - {r['y1']:6.2f}   [{r['view']}, {r['cm_per_px']} cm/px]{t}")
     x=[abs(q[k]-L[0][k]) for L in map(lambda l:sorted(l,key=lambda r:r['cm_per_px']),by.values()) for q in L[1:] for k in('s0','s1','y0','y1')]
     if x: jsave(f'{D}/views_agree.json',dict(n=len(x),median=float(np.median(x)),q90=float(np.quantile(x,.9)),max=float(max(x))));print(f'{len(x)} edges seen twice: half within {np.median(x):.2f} m, 90% within {np.quantile(x,.9):.2f} m')
+    if not x and os.path.exists(f'{D}/views_agree.json'): os.remove(f'{D}/views_agree.json')   # nothing seen twice any more: an old result would be wrong
     jsave(f'{D}/measured.json',R)
 if __name__=='__main__': dict(solve=solve,read=read)[sys.argv[1]](int(sys.argv[2]))

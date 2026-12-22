@@ -124,6 +124,8 @@ for x in E:
     if 'building' not in t_ or x['type']!='way' or len(x['geometry'])<4: continue
     g=Polygon(ll([(p['lat'],p['lon']) for p in x['geometry']])).buffer(0)
     if x['id'] in CP.DROP: continue
+    if x['id'] in RB.GONE: print('torn down, left out',x['id']);continue
+    if x['id'] in RB.SHAPE: g=Polygon(RB.SHAPE[x['id']]).buffer(0);print('new footprint',x['id'],round(g.area),'m2')
     if g.geom_type!='Polygon' or g.area<9 or not area.buffer(18).contains(g.centroid) or t_['building'] in('roof','construction'): continue
     if g.intersection(road).area>.25*g.area: print('left out, mostly on the street:',x['id'],t_.get('name'),np.round(g.centroid.coords[0]),round(g.area));continue
     mv=0.                                                               # outlines that stick out into the measured street: slide the building back from the curb

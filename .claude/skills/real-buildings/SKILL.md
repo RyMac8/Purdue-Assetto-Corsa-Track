@@ -67,6 +67,10 @@ Run `status.py start <id> <level>` first and `status.py step <id> <n>` after eac
 7. **Compare.** `compare.py <id> <out.jpg> <view>=<photo> ...` puts photo, model and both on top of each other, from the same spot. Look at the picture yourself. Fix and repeat, at most 3 times, then log what is still off with `status.py off <id> "..."` and go on.
 8. **Check.** `check.py <id>` must say `ALL PASS`. Then `status.py built <id>`. Only if the owner accepts a logged fault in chat: `status.py built <id> --owner-accepted`, and say so in the report.
 
+### Detailed version (since 21 Dec 2026)
+
+For buildings close to the lap. The spec uses `HD` from `data/buildings/hd.py` instead of the older house kit; `scripts/hd_tex.py` makes the shared textures once. `make_hd.sh <id> 1024 48` takes the place of `make.sh` (about half a minute per house; big blocks 2048 and 2 minutes). Real sash windows, trim, gutters and small parts are geometry; brick, siding, shingle and glass are shared textures. A new building on the ground of torn-down ones: `replaces=[ids]` and `solid_rings`, then `scripts/cleartrees.py write` after the houses step.
+
 ## Checks
 
 `check.py` per building, by numbers:

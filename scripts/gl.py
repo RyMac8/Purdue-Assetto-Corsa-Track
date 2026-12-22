@@ -3,15 +3,18 @@ from common import *
 import sys,io;sys.path.insert(0,'scripts');import kn5,moderngl
 from PIL import Image
 VS='''#version 330
-in vec3 p;in vec3 n;in vec2 t;uniform mat4 M;uniform mat4 L;out vec3 N;out vec2 T;out vec3 W;out vec4 S;void main(){gl_Position=M*vec4(p,1);N=n;T=t;W=p;S=L*vec4(p,1);}'''
+in vec3 p;in vec3 n;in vec2 t;in vec3 tg;uniform mat4 M;uniform mat4 L;out vec3 N;out vec3 TG;out vec2 T;out vec3 W;out vec4 S;void main(){gl_Position=M*vec4(p,1);N=n;TG=tg;T=t;W=p;S=L*vec4(p,1);}'''
 FS='''#version 330
-in vec3 N;in vec2 T;in vec3 W;in vec4 S;out vec4 o;uniform sampler2D d,m,r,g,b;uniform sampler2D sh;uniform int multi,at,tree,bl;uniform float mr,mg,mb,mm,ka,kd,ref;uniform vec3 sun,eye;uniform float bright;uniform int raw,wat;
+in vec3 N;in vec3 TG;in vec2 T;in vec3 W;in vec4 S;out vec4 o;uniform int nmd,addi;uniform float dmul,dnb,fC,fE,fM,kS,kE;
+vec3 skyc(vec3 d){float h=d.y;vec3 s=mix(vec3(.86,.90,.94),vec3(.38,.56,.82),pow(clamp(h,0.,1.),.6));float a=atan(d.z,d.x);float t=.10+.07*sin(a*5.)*sin(a*11.+1.)+.05*sin(a*23.);return mix(mix(vec3(.34,.33,.31),vec3(.24,.27,.20),smoothstep(-.12,.0,h)),s,smoothstep(t-.02,t+.03,h));}
+uniform sampler2D d,m,r,g,b;uniform sampler2D sh;uniform int multi,at,tree,bl;uniform float mr,mg,mb,mm,ka,kd,ref;uniform vec3 sun,eye;uniform float bright;uniform int raw,wat;
 void main(){vec4 c=texture(d,T);if(at==1&&c.a<max(ref,.35))discard;
  if(multi==1){vec4 k=texture(m,T);c.rgb*=(texture(r,W.xz*mr).rgb*k.r+texture(g,W.xz*mg).rgb*k.g+texture(b,W.xz*mb).rgb*k.b)*mm;}
+ vec3 nn=normalize(N);float ga=1.;if(nmd==1){vec3 dt=texture(r,T*dmul).rgb;c.rgb=mix(c.rgb,c.rgb*dt,1.-c.a);vec3 tt=normalize(TG);vec3 b0=texture(m,T).xyz*2.-1.;nn=normalize(cross(tt,nn)*-b0.y*0.+cross(nn,tt)*b0.x-tt*b0.y+nn*b0.z);vec3 q0=texture(g,T*dmul).xyz*2.-1.;vec3 n2=normalize(cross(nn,tt)*q0.x-tt*q0.y+nn*q0.z);nn=normalize(mix(nn,n2,(1.-c.a)*dnb));}
  if(raw==1){o=vec4(c.rgb,1);return;}
  vec3 q=S.xyz/S.w*.5+.5;float l=0;for(int i=-1;i<2;i++)for(int j=-1;j<2;j++)l+=(q.x<0||q.x>1||q.y<0||q.y>1)?1.:(texture(sh,q.xy+vec2(i,j)/4096.).r<q.z-.0007?0.:1.);l/=9;
- vec3 nn=normalize(N);float nl=max(dot(nn,sun),0);if(tree==1)nl=.75;vec3 a=mix(vec3(.80,.86,1.0),vec3(1.0,1.0,1.02),nn.y*.5+.5);
- vec3 f=c.rgb*(a*ka*1.25+vec3(1.12,1.05,.93)*kd*nl*l*1.9);if(wat==1){vec3 V=normalize(eye-W);float fr=.10+.55*pow(1.-clamp(V.y,0.,1.),5.);float w1=.5+.5*sin(W.x*.9+sin(W.z*.35)*2.)*sin(W.z*1.3+sin(W.x*.22)*2.);f=mix(f,vec3(.60,.72,.86),clamp(fr*(.75+.5*w1),0.,1.));}f*=bright;float z=length(W-eye);f=mix(vec3(.74,.82,.90),f,exp(-z/4200.));o=vec4(f,bl==1?c.a:1);}'''
+ float nl=max(dot(nn,sun),0);if(tree==1)nl=.75;vec3 a=mix(vec3(.80,.86,1.0),vec3(1.0,1.0,1.02),nn.y*.5+.5);
+ vec3 f=c.rgb*(a*ka*1.25+vec3(1.12,1.05,.93)*kd*nl*l*1.9);if(nmd==1){vec3 V=normalize(eye-W);vec3 H=normalize(V+sun);f+=vec3(1.12,1.05,.93)*1.9*kS*pow(max(dot(nn,H),0.),kE+1.)*l*step(0.,dot(nn,sun));float fr=min(pow(1.-clamp(dot(nn,V),0.,1.),fE)+fC,fM);vec3 rc=skyc(reflect(-V,nn));f=addi==1?f+fr*rc:mix(f,rc,fr);}if(wat==1){vec3 V=normalize(eye-W);float fr=.10+.55*pow(1.-clamp(V.y,0.,1.),5.);float w1=.5+.5*sin(W.x*.9+sin(W.z*.35)*2.)*sin(W.z*1.3+sin(W.x*.22)*2.);f=mix(f,vec3(.60,.72,.86),clamp(fr*(.75+.5*w1),0.,1.));}f*=bright;float z=length(W-eye);f=mix(vec3(.74,.82,.90),f,exp(-z/4200.));o=vec4(f,bl==1?c.a:1);}'''
 def look(e,a):
     f=np.array(a,float)-e;f/=np.linalg.norm(f);u0=[0,1,0] if abs(f[1])<.99 else [0,0,-1];r=np.cross(f,u0);r/=np.linalg.norm(r);u=np.cross(r,f);m=np.eye(4);m[0,:3],m[1,:3],m[2,:3]=r,u,-f;m[:3,3]=-m[:3,:3]@np.array(e,float);return m
 class Scene:
@@ -28,7 +31,7 @@ class Scene:
             for n in k['nodes']:
                 if n['cls']!=2: continue
                 nt+=n['ni']//3
-                vb=s.x.buffer(raw[n['v']:n['v']+44*n['nv']]);ib=s.x.buffer(raw[n['i']:n['i']+2*n['ni']]);va=lambda p:s.x.vertex_array(p,[(vb,'3f 3f 2f 12x','p','n','t')] if p is s.pr else [(vb,'3f 32x','p')],ib,index_element_size=2)
+                vb=s.x.buffer(raw[n['v']:n['v']+44*n['nv']]);ib=s.x.buffer(raw[n['i']:n['i']+2*n['ni']]);va=lambda p:s.x.vertex_array(p,[(vb,'3f 3f 2f 3f','p','n','t','tg')] if p is s.pr else [(vb,'3f 32x','p')],ib,index_element_size=2)
                 s.ms.append(dict(name=n['name'],mat=k['mats'][n['mat']],T=T,va=va(s.pr),vb=vb,ib=ib,rend=n['rend'],near=n['lin'],far=n['lout'],c=np.array(n['sph'][:3]),r=n['sph'][3],cast=n['flags'][0],tr=n['flags'][2]))
             s.info.append((os.path.basename(f),len(k['mats']),sum(n['cls']==2 for n in k['nodes']),nt,os.path.getsize(f)>>20,k['left']))
         s.white=s.x.texture((1,1),4,b'\xff'*4)
@@ -44,7 +47,8 @@ class Scene:
                 q=M@np.r_[m['c'],1.]
                 if cull and (q[3]<-m['r'] or abs(q[0])>q[3]*1.+m['r']*cull or abs(q[1])>q[3]+m['r']*cull): continue
                 p=dict(pr);T=m['T'];tx=[T.get(a[2],s.white) for a in sm];P=s.pr
-                multi=shd=='ksMultilayer';w=dict(M=tuple(M.T.ravel()),L=tuple(L.T.ravel()),multi=int(multi),at=int(at or shd.endswith('AT')),tree=int(shd=='ksTree'),bl=int(bl>0),mr=p.get('multR',1),mg=p.get('multG',1),mb=p.get('multB',1),mm=p.get('magicMult',1),ka=p['ksAmbient'],kd=p['ksDiffuse'],ref=p['ksAlphaRef'],sun=tuple(sun),eye=tuple(eye),bright=br,raw=raw,wat=int('NM_UVMult' in shd),d=0,m=1,r=2,g=3,sh=4,b=5)
+                if 'NMDetail' in shd: tx=[tx[0],tx[1],tx[3],tx[4]]
+                multi=shd=='ksMultilayer';w=dict(M=tuple(M.T.ravel()),L=tuple(L.T.ravel()),multi=int(multi),at=int(at or shd.endswith('AT')),tree=int(shd=='ksTree'),bl=int(bl>0),mr=p.get('multR',1),mg=p.get('multG',1),mb=p.get('multB',1),mm=p.get('magicMult',1),ka=p['ksAmbient'],kd=p['ksDiffuse'],ref=p['ksAlphaRef'],sun=tuple(sun),eye=tuple(eye),bright=br,raw=raw,wat=int('NM_UVMult' in shd),nmd=int('NMDetail' in shd),addi=int(p.get('isAdditive',1)),dmul=p.get('detailUVMultiplier',1),dnb=p.get('detailNormalBlend',1),fC=p.get('fresnelC',0),fE=p.get('fresnelEXP',5),fM=p.get('fresnelMaxLevel',0),kS=p.get('ksSpecular',0),kE=p.get('ksSpecularEXP',10),d=0,m=1,r=2,g=3,sh=4,b=5)
                 for k,v in w.items():
                     if k in P: P[k].value=v
                 for i in range(5): (tx[i] if i<len(tx) else s.white).use(i if i<4 else 5)
