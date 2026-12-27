@@ -384,7 +384,7 @@ Log:
 
 ## Greek houses along River Road (27 Dec 2026)
 
-Asked for by the owner: the five Greek houses seen from River Road, for free roam and the lap. **Built and checked, not installed yet**: that waits for the owner's own yes. Kept as `backup/greek_1`.
+Asked for by the owner: the five Greek houses seen from River Road, for free roam and the lap. Built, checked and **installed 27 Dec 14:47** on the owner's word, game closed; the installed folder is identical to the build. Kept as `backup/greek_1`.
 
 - **New detailed models:** 955677968, 955677969, 970743900 (60,000 triangle budget each, 10,700 to 17,000 used up close). They replace plain boxes with made-up roofs.
 - **Already done on 22 Dec:** 955677971 and 955677973. Looked at again from River Road, nothing to redo.
@@ -396,7 +396,7 @@ Asked for by the owner: the five Greek houses seen from River Road, for free roa
 - **Physics** (`05s_same_physics.py` against the installed build): streets, kerbs, spawns, gates, AI line and layout data identical. The only difference is the walls of the three houses.
 - **Load:** busiest view 2.30 M triangles (before 2.30), 1756 meshes (before 1741); folder 2292 MB (before 2270).
 - **Track checks:** all 15 ended without an error, and their full logs match those of the installed build except for what the three houses and three trees change (0 bumps on 55.6 km, 0 walls in driving lines, 0 things on the road, no shortcut on the lap).
-- An install would change two files: `west_lafayette.kn5` and `buildings.kn5`.
+- The install changed two files: `west_lafayette.kn5` and `buildings.kn5`.
 
 Guesses:
 - 955677968: windows on the south side, north end wall, inside of the porch, side walls of the terrace.
@@ -564,6 +564,7 @@ Nothing after batch 8 until the owner says so. Ideas that wait for a yes:
 ## Installed versions
 | When | What | Size | Backup of the version before |
 |---|---|---|---|
+| 27 Dec 14:47 | three more detailed Greek houses along River Road, both layouts | 2292 MB | backup/track_before_greek_20261227 |
 | 22 Dec 11:22 | road surfaces of the whole map, lap-only rubber and skid marks | 2270 MB | backup/track_before_roads_20261222 |
 | 22 Dec 09:05 | night run: 50 detailed buildings, material table, lane lines at bridges, CSP track config | 2215 MB | backup/track_before_night_20261222 |
 | 17 Dec 01:42 | lap only: River Road medians gone, State Street curbs gone, JL Records kerb at the wall | 1978 MB | backup/track_before_lapcut_20261217 |
