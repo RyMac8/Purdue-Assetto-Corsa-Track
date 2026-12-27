@@ -24,7 +24,7 @@ for lo,hi,r in((15,45,9),(8,15,7),(3.6,8,5)):
 P=np.vstack(P)
 from campus_marks import TOWER,FOUNT,MACKEY,STAD                                          # the scan also saw the fountain's fins, the tower and the stadium stands: no trees there
 _w=next(z for z in GR.osm() if z['type']=='way' and z['id']==STAD);no_=unary_union([Point(*FOUNT).buffer(13),Point(*TOWER).buffer(7),Point(*MACKEY[:2]).buffer(52),Polygon(ll([(q['lat'],q['lon']) for q in _w['geometry']])).buffer(3)]);P=P[~contains_xy(no_.union(box(-1997,380,-1924,436.5)),P[:,0],P[:,1])]          # and the steel towers of the substation on Stadium Avenue
-P=P[contains_xy(area.buffer(26).union(area.buffer(130).intersection(box(380,Y0,X1,Y1))),P[:,0],P[:,1])];P=P[np.argsort(-P[:,2])];keep=[];kd=cKDTree(P[:,:2]);dead=np.zeros(len(P),bool)
+P=P[contains_xy(area.buffer(26).union(area.buffer(130).intersection(box(380,Y0,X1,Y1))),P[:,0],P[:,1])];P=P[contains_xy(area,P[:,0],P[:,1])&~contains_xy(taken()[0].buffer(26),P[:,0],P[:,1])] if AREA else P;P=P[np.argsort(-P[:,2])];keep=[];kd=cKDTree(P[:,:2]);dead=np.zeros(len(P),bool)
 for i in range(len(P)):
     if dead[i]: continue
     keep.append(i)

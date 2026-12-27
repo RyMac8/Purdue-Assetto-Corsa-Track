@@ -38,4 +38,4 @@ json.dump(out,open('data/widths_photo.json','w'))
 for r in sorted(log): print(*r)
 print('measured',len(out),'of',len(log))
 P2=[p for p in pic if p.shape[0]>=300][:8];rows=[np.hstack([np.pad(p[:360],((0,360-min(360,p.shape[0])),(0,10),(0,0))) for p in P2[i:i+4]]) for i in(0,4) if len(P2)>i]
-w_=max(r.shape[1] for r in rows);Image.fromarray(np.vstack([np.pad(r,((0,10),(0,w_-r.shape[1]),(0,0))) for r in rows])).resize((1800,int(1800*sum(r.shape[0]+10 for r in rows)/w_))).save('data/widths_check.png')
+if rows: w_=max(r.shape[1] for r in rows);Image.fromarray(np.vstack([np.pad(r,((0,10),(0,w_-r.shape[1]),(0,0))) for r in rows])).resize((1800,int(1800*sum(r.shape[0]+10 for r in rows)/w_))).save('data/widths_check.png')

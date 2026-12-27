@@ -19,7 +19,7 @@ def default_w(w):
     if 'link' in h: return 5.5*max(n,1) if n<2 else 3.6*n+.6
     if n: return max(3.5*n+.6,5.5)
     return 7.5 if one else 8.5
-area=Polygon(BND).buffer(70).intersection(box(X0+5,Y0+5,X1-5,Y1-5));bpoly=Polygon(BND)
+area=area_shape();bpoly=Polygon(BND)
 W=[];deg={}
 for w in ways():
     if not LineString(w['g']).intersects(area): continue
@@ -91,8 +91,8 @@ for b in bw:
 corr=unary_union([LineString(w['c']).buffer(w['w']/2+1.5,cap_style='flat').intersection(dk.buffer(6)) for w,dk in under]) if under else Polygon()
 print('roads under bridges:',sorted({w['name'] for w,_ in under}))
 # ---- the corrected outline: corners and curbs followed on the 2023 aerial photo, the driver's own marks and parking lanes drawn by hand
-if os.path.exists('scripts/outline.json'):
-    q_=unary_union([Polygon(r[0],r[1:]).buffer(0) for r in json.load(open('scripts/outline.json'))]);print('street outline from outline.json: %.0f m2 instead of %.0f m2'%(q_.area,road.area));road=q_
+if os.path.exists(OUTLINE):
+    q_=unary_union([Polygon(r[0],r[1:]).buffer(0) for r in json.load(open(OUTLINE))]);print('street outline from outline.json: %.0f m2 instead of %.0f m2'%(q_.area,road.area));road=q_
 import scarp as WL;road=road.difference(WL.strip());road=unary_union([p for p in getattr(road,'geoms',[road]) if p.area>20])                    # two streets at different heights stay apart, also where a paved sidewalk lies between them
 import pickle as _pk;_pk.dump(road,open('data/road_precut.pkl','wb'))          # for 02b_pits: the street outline before banks are cut
 if os.environ.get('PRECUT'): raise SystemExit('street outline only')

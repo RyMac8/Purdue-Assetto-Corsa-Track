@@ -3,6 +3,8 @@ so the lap is clear and free roam keeps them. Positions in metres (east, north).
 import numpy as np,pickle
 HOLD=dict(trees=[(-30.2,579.6),(-178.7,568.4),(-197.9,577.2),(-197.7,569.2),(-177.2,381.3),(-225.8,359.4),(-241.8,360.0),(-372.2,378.3),(-402.5,200.6),(-335.8,-82.2),(367.8,-637.2),(163.4,-597.2),(137.5,-617.9)],
  lights=[(12.0,544.5),(-197.3,569.9),(-351.5,-97.5),(-14.2,-479.6),(-35.0,-636.4),(233.5,-821.9),(299.9,-853.6)])
+import common as _C
+if _C.AREA: HOLD=dict(trees=[],lights=[])                      # a neighbouring area has no lap walls
 def held(kind,p): return any(np.hypot(p[0]-x,p[1]-y)<.15 for x,y in HOLD[kind])
 def keep(kind,batches,names,solid):
     """store the geometry: (batch, mesh prefix, options) with material names instead of numbers, and the solid parts (x, y, ground, radius)"""

@@ -75,8 +75,8 @@ def paved():
         import ground as GR;from scipy.ndimage import binary_opening as BO   # parked cars and their shadows are not lawn: inside lots only real islands stay green
         S=GR.shapes();pk=ras(S['park']);yy,xx=np.mgrid[-5:6,-5:6];F=np.load('data/feat.npy',mmap_mode='r');isl=BO((_P<.5)&(np.asarray(F[...,0])>1.18)&(np.asarray(F[...,2])>.25),xx*xx+yy*yy<=6);isl=GF(isl.astype('f4'),1.5)>.3;_P=np.where(pk&~isl,np.maximum(_P,.9),_P);_P=np.maximum(_P,ras([],S['svc'])*.9)
         l,n=label(_P<.5);z=np.bincount(l.ravel());_P=np.where((l>0)&(z[l]*Q*Q<30),.8,_P)
-        if os.path.exists('scripts/outline.json'):                       # slivers of old street left behind a curb that moved inward are lawn; real sidewalks are wider or on the map
-            o=[[np.array(r) for r in q] for q in json.load(open('scripts/outline.json'))];rd=ras([q[0] for q in o])
+        if os.path.exists(OUTLINE):                       # slivers of old street left behind a curb that moved inward are lawn; real sidewalks are wider or on the map
+            o=[[np.array(r) for r in q] for q in json.load(open(OUTLINE))];rd=ras([q[0] for q in o])
             for q in o: rd&=~ras(q[1:])
             near=(EDT(~rd)*Q<3.)&~ras([],[(LOOP,30.)]);A=(_P>.5)&~rd;keep=BO(A,np.ones((4,4)))|ras([],[(g,w+.8) for g,w in S['path']+S['svc']])|ras(PAVED);thin=A&near&~keep
             _P=np.where(thin,_P*.3,_P);paved.thin=thin

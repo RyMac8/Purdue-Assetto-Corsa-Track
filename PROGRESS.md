@@ -601,3 +601,16 @@ Nothing after batch 8 until the owner says so. Ideas that wait for a yes:
 | 14 Dec 01:25 | batch 1: ground, streets, ramp, road wear | 621 MB | backup/track_before_skin1 |
 | 14 Dec 00:58 | walled lap | 304 MB | backup/track_before_walls |
 | 13 Dec | divider between the two directions | 298 MB | backup/track_before_divider |
+
+## Bigger free roam map to the south and west (started 27 Dec 2026)
+Asked for: South campus, the US 52 / US 231 bypass, and the country roads out to The Ravines golf course. Free roam only: the lap never loads any of it. Not installed, not pushed. Map of the plan: `data/expand/plan_map.jpg` (kept on this computer).
+
+How it is put together: three extra model files next to the existing ones, `south.kn5`, `bypass.kn5`, `country.kn5`, listed only in the free roam layout.
+
+### Area 1, South campus (built and checked, not installed)
+- Built with the town's own scripts in a working copy (`x/south`, switched by `data/area.json`): 1.95 km², 17.4 km of streets, 131 buildings, 4,900 trees, real signs, street lamps, sidewalks, road wear.
+- Measured: ground, building heights and trees from the 2017/18 laser scan; street edges, curbs, lawns and parking lots from the 2023 aerial photo.
+- Seen on street photos: Lynn Hall, Lyles-Porter, Creighton, the pathology building, the greenhouses, the large apartment block. Guessed: walls and windows of the other buildings, by kind of building; heights of five buildings that are newer than the scan.
+- Williams Street was a building site when the scan was made: a heap of earth lay where the road is now. The road now climbs evenly between good heights on both sides, the heap is gone (`02c_newroads.py`). Same for South River Road under the railway bridge.
+- Checks: 27 km of lanes followed every 0.5 m (`land_check.py`): no holes, no unseen walls across a lane, no steps except 7 to 9 cm at the curb of narrow South Salisbury Street. Nothing solid on the road, every tree on the ground.
+- Ground pictures at half size (1024 px for 208 m) to save graphics memory; the close-up grain on top is unchanged.

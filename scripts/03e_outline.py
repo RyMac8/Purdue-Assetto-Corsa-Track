@@ -9,7 +9,7 @@ from lanes import SECT,FIX
 from shapely.geometry import LineString,Point,Polygon
 from shapely.ops import unary_union
 from scipy.ndimage import median_filter,gaussian_filter1d
-R=unary_union([Polygon(r[0],r[1:]).buffer(0) for r in json.load(open('scripts/outline.json'))])
+R=unary_union([Polygon(r[0],r[1:]).buffer(0) for r in json.load(open(OUTLINE))])
 for n in('curbs','widths'):
     if not os.path.exists(f'data/{n}_before_outline.json'): shutil.copy(f'data/{n}.json',f'data/{n}_before_outline.json')
 C=json.load(open('data/curbs_before_outline.json'));WI=json.load(open('data/widths_before_outline.json'));ED._C={int(k):np.array(v) for k,v in C.items()}

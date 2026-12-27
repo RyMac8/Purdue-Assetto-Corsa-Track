@@ -73,6 +73,16 @@ DROP={301837711,74144839,1122575972,1122575971,860903228}                       
 LEVEL={860822250:19.,866802210:16.5,886353320:22.,960201468:17.,
 2014669620:16.5,2012037689:17.,2012037636:17.,803755067:22.,859157050:18.,1101856208:11.5,1101856209:11.5,1101856210:11.5,1101856211:11.5,1261877815:11.5,1167600633:9.,1558638275:4.,   # campus west: Continuum, Aspire, Convergence, Meredith South, Provenance, band building
 1324500897:20.,1558636642:22.}                   # built after the 2018 scan: floors x 4.2 m from OpenStreetMap or counted on photos
+# South campus (Dec 2026). Seen on street photos 2020-2021: Lynn, Lyles-Porter, Creighton, pathology, greenhouses, the apartment block; the others by kind of building, a guess
+def works(m='st_beige',**k): return {**dict(mat=m,bmat=m,bh=1.,base='wall',band=m,cornice='st_grey',cyc=[('pier',m,5.5),('win',m,3.6,1.5,(1,0),'st_grey'),('pier',m,3.)]),**k}      # service hall: plain metal walls, few windows
+def glassy(b='brk_red',**k): return {**dict(mat=b,bmat=B4,bh=4.2,band=B4,cornice=B4,cyc=[('win',b,3.4,1.7,(3,1),B4),('win',b,3.4,1.7,(3,1),B4),('bay','st_grey',4.4,3),('pier',b,1.)]),**k}
+if AREA: LOOK.update({2012710221:classic('brk_dark',3.5,2.,(3,1),name='LYNN HALL'),886348186:dict(mat='brk_brown',bmat=B4,bh=4.2,base='wall',band='st_white',cornice='st_white',cyc=[('win','brk_brown',3.6,1.5,(0,1),B4)],name='LYLES-PORTER HALL'),
+886346925:glassy('brk_brown',name='CREIGHTON HALL'),301832118:classic('brk_dark',3.2,1.6,(1,1),roof='tile'),970455221:dict(mat='brk_dark',bmat='st_dark',bh=4.,base='wall',band='st_beige',cornice='st_beige',cyc=[('win','brk_dark',3.4,1.7,(1,1),'st_white'),('win','st_beige',3.4,1.7,(1,1),'st_white'),('win','brk_red',3.6,1.7,(1,1),'st_white')]),
+117396624:dict(mat='st_lightgrey',bmat='brk_dark',bh=1.,base='wall',band='st_lightgrey',cornice='st_lightgrey',cyc=[('bay','st_white',3.,3)]),283274991:glassy('brk_red',name='HOCKMEYER HALL'),283274992:glassy('brk_brown',name='HALL FOR DISCOVERY AND LEARNING'),693624339:modern('brk_dark',name='FLEX LAB'),
+301832477:dict(mat='st_grey',bmat='brk_red',bh=6.,base='wall',band='st_grey',cornice='st_grey',cyc=[('pier','st_grey',6.),('bay','st_lightgrey',2.,1)]),864885019:works('st_beige'),945408779:works('brk_tan'),945429103:works('st_beige'),945429104:works('brk_tan'),945408781:works('st_lightgrey'),945408783:works('st_beige'),945408784:works('st_beige'),945408782:works('st_grey'),
+283274993:mid('brk_red'),159752235:mid('brk_red'),1106726513:modern('brk_red',name='VETERINARY HOSPITAL'),1106726514:works('brk_red'),2012710222:mid('brk_dark'),301832121:works('brk_red'),301832276:works('st_beige'),301832273:mid('brk_red')})
+if AREA: LEVEL.update({1106726513:8.,1106726514:7.,2012710222:7.5,1101856208:10.5,1101856213:10.5})
+
 CB=campus_area()
 def mine(id,t,g): return (id in LOOK or (CB.contains(g.centroid) and g.area>260 and t.get('building') in('university','school','dormitory','yes','parking','hotel','public','church','office','commercial','retail','residential','apartments')))
 def red(rgb):

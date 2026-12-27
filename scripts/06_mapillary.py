@@ -10,10 +10,10 @@ def token():
     return m[0]
 if __name__=='__main__':
     T=token();F='id,captured_at,geometry,computed_geometry,computed_compass_angle,compass_angle,is_pano,width,height,creator,sequence,quality_score'
-    out={};step=.004;la=40.4175
-    while la<40.4375:
-        lo=-86.936
-        while lo<-86.896:
+    B=json.load(open('data/area.json'))['latlon'] if os.path.exists('data/area.json') else (40.4175,40.4375,-86.936,-86.896);out={};step=.004;la=B[0]
+    while la<B[1]:
+        lo=B[2]
+        while lo<B[3]:
             u=f'https://graph.mapillary.com/images?fields={F}&bbox={lo:.5f},{la:.5f},{lo+step:.5f},{la+step:.5f}&limit=2000'
             for t in range(3):
                 try:

@@ -27,6 +27,8 @@ def spans():
     return r,o
 def lines(road,most=12.):
     """kerb lines along the road edge, and the area they cover"""
+    import common as _C
+    if _C.AREA: from shapely.geometry import Polygon as _P;return [],_P()                 # a neighbouring area has no lap
     prepare(road);(s,P,h,c,v),sp=spans();n=len(s);E=[]
     for k,side,a,b in sp:
         for i in range(a,b+1):

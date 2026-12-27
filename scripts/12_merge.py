@@ -19,18 +19,25 @@ def span(b):
         for _ in range(k): o+=4+i();o+=4;o+=4+i()
         mt.append(b[a:o])
     return tx,mt,o
+def half(n,raw):
+    """the same picture without its largest size"""
+    h=12+len(n.encode());hd=bytearray(raw[h:h+128]);H_,W_=struct.unpack_from('<II',hd,12);cut=(W_//4)*(H_//4)*(8 if hd[84:88]==b'DXT1' else 16);struct.pack_into('<II',hd,12,H_//2,W_//2);struct.pack_into('<I',hd,28,struct.unpack_from('<I',hd,28)[0]-1);struct.pack_into('<I',hd,20,cut//4);d=bytes(hd)+raw[h+128+cut:];return raw[:h-4]+struct.pack('<i',len(d))+d
 import lod as LOD
 LODF=('houses.kn5','streets.kn5','rails.kn5','props.kn5','trees.kn5');VIS=[];MN={}
+F=[f for f in F if os.path.exists(pick(f))]
 for f in F:
     b=open(pick(f),'rb').read();k=kn5.read(pick(f));tx,mt,o=span(b);base=len(MB)
     for n,raw in tx:
+        if AREA and n.startswith('ground') and struct.unpack_from('<I',raw,12+len(n.encode())+12)[0]==2048: raw=half(n,raw)
         if n in T: assert T[n]==raw or f=='x',('two different textures share a name',n,f)
         T[n]=raw
     MN.update({m[0]:(m,base+i) for i,m in enumerate(k['mats'])} if f=='houses.kn5' else {})
     MB+=mt;z=struct.unpack_from('<i',b,o+4)[0];p=o+8+z+5+64                  # skip the root node
     for d in k['nodes'][1:]:
         if d['cls']==2:
-            e=d['i']+2*d['ni']+16+16+1;mn=k['mats'][d['mat']][0]
+            e=d['i']+2*d['ni']+16+16+1;
+            if AREA and (d['name'].startswith('1WALL_edge') or d['name'][:5]=='block' and d['name'][5:6].isdigit()): p=e;continue
+            mn=k['mats'][d['mat']][0]
             if mn=='wire': d['flags']=(0,)+tuple(d['flags'][1:])                  # power lines: thin wires would throw wide smeared shadows on the road
             if d['rend'] and d['flags'][1] and d['name'][0]!='1' and (d['lout']==0) and f in LODF: VIS.append((f,LOD.M(b,d,d['mat']+base,mn)));p=e;continue          # gets a distance limit below
             q=bytearray(b[p:e]);struct.pack_into('<i',q,d['i']+2*d['ni']-p,d['mat']+base);N.append(bytes(q))
@@ -60,7 +67,21 @@ def lods():
     o+=LOD.merge([m for m in s if m.mname=='farland'],999,'farland')+LOD.merge([m for m in s if m.mname=='background' or m.mname[:3]=='bg_'],3,'bgblock')+LOD.keep([m for m in s if m.mname in('water','bridgeconc','bridgeroad')])+LOD.limit([m for m in s if m.mname in lamp],700.)+LOD.limit([m for m in s if m.mname not in big+lamp],500.)
     s=of('trees.kn5');tf=[m for m in s if m.name[:7]=='treefar'];n,a,b=LOD.tier(tf,4,500.,lambda q:[('',q[0].mat,q[0].flags,[(m.V,m.T) for m in q])],'treeblock');o+=n+LOD.keep([m for m in s if m not in tf]);print('far trees: cells',a,'blocks',b)
     return o
-S_=lambda s:struct.pack('<i',len(s.encode()))+s.encode();n0=len(N);N+=lods();print('visible meshes with a distance setting: in',len(VIS),'out',len(N)-n0)
+S_=lambda s:struct.pack('<i',len(s.encode()))+s.encode()
+if AREA:                                                                    # a neighbouring area: no backdrop, no edge walls; nothing where the first map already stands
+    from scipy.sparse import coo_matrix;from scipy.sparse.csgraph import connected_components;from shapely import contains_xy,prepare
+    SKIPM=('background','farland','bridgeconc','bridgeroad','bg_roof','bg_brick','bg_grey','bg_tan','water');own=pickle.load(open('data/shapes.pkl','rb'))['area'].buffer(.5);prepare(own);V2=[];cut=0
+    for g,m in VIS:
+        if m.mname in SKIPM: continue
+        if g=='props.kn5':
+            n_=len(m.V);T_=m.T.reshape(-1,3);c_=connected_components(coo_matrix((np.ones(2*len(T_)),(np.r_[T_[:,0],T_[:,1]],np.r_[T_[:,1],T_[:,2]])),(n_,n_)),False)[1];k_=np.bincount(c_);cx=np.bincount(c_,m.V[:,0])/k_;cy=-np.bincount(c_,m.V[:,2])/k_;ok_=contains_xy(own,cx,cy)
+            if not ok_.all():
+                keep_=ok_[c_[T_[:,0]]];cut+=int((~ok_).sum());u_=np.unique(T_[keep_]);
+                if not len(u_): continue
+                r_=np.zeros(n_,int);r_[u_]=np.arange(len(u_));m.V=m.V[u_];m.T=r_[T_[keep_]]
+        V2.append((g,m))
+    print('parts left out because the first map has them',cut,'meshes',len(VIS)-len(V2));VIS=V2
+n0=len(N);N+=lods();print('visible meshes with a distance setting: in',len(VIS),'out',len(N)-n0)
 # unseen solid shapes
 road=pickle.load(open('data/shapes.pkl','rb'))['road'];S=lambda s:struct.pack('<i',len(s.encode()))+s.encode();cells={}
 def wall(pts,y0,y1,closed=True):

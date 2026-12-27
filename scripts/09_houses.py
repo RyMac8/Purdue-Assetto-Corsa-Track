@@ -10,7 +10,7 @@ from shapely.affinity import rotate
 from shapely import contains_xy
 OUT='build/west_lafayette';sh=pickle.load(open('data/shapes.pkl','rb'));road,area=sh['road'],sh['area'];S=Surf(np.load('data/surface.npy'));t=np.load('data/terrain.npz');G=t['ground']-Z0;c=np.load('data/canopy.npz');top=c['top']-Z0;multi=c['multi']
 WALLS=json.load(open('scripts/housewalls.json'))                                  # wall colours looked up one by one on Mapillary street photos
-K=KN5();B=Batch();E=GR.osm();HERO=json.load(open('scripts/heroes.json',encoding='utf8')) if os.path.exists('scripts/heroes.json') else {}
+TK=taken()[1] if AREA else set();K=KN5();B=Batch();E=GR.osm();HERO=json.load(open('scripts/heroes.json',encoding='utf8')) if os.path.exists('scripts/heroes.json') else {}
 from stores import STORE
 import campus as CP
 from extra_buildings import EXTRA
@@ -127,6 +127,7 @@ for x in E:
     if x['id'] in RB.GONE: print('torn down, left out',x['id']);continue
     if x['id'] in RB.SHAPE: g=Polygon(RB.SHAPE[x['id']]).buffer(0);print('new footprint',x['id'],round(g.area),'m2')
     if g.geom_type!='Polygon' or g.area<9 or not area.buffer(18).contains(g.centroid) or t_['building'] in('roof','construction'): continue
+    if AREA and (x['id'] in TK or not area.contains(g.centroid)): continue                 # the first map has it already
     if g.intersection(road).area>.25*g.area: print('left out, mostly on the street:',x['id'],t_.get('name'),np.round(g.centroid.coords[0]),round(g.area));continue
     mv=0.                                                               # outlines that stick out into the measured street: slide the building back from the curb
     for _ in range(8):
