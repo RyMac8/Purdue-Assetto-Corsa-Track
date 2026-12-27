@@ -1,5 +1,10 @@
 # CSP driving test for West Lafayette
 
+## Drive of 27 Dec (owner): new roads + CSP "Best looking"
+- Lap layout, one car, morning (10:00), mid clear, laptop screen at 1920x1080: "looks pretty good", lowest single frame 75 fps. CSP log: the track config loaded, no error about the track in it.
+- Not tested yet: 3440x1440 (2.4 times the pixels), free roam, evening, 17:00 low sun.
+
+---
 ## New road surfaces of 22 Dec (about 10 minutes, plain Assetto Corsa, CSP off)
 
 Nothing here has been driven. It was looked at in a preview that is not the game, and checked by scripts. Road shape, bumps and grip are the same as before.
