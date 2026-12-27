@@ -1,12 +1,13 @@
 """Takes trees and small props off the ground of a new building (real.py SHAPE) without replanting the rest: replanting would shuffle every other tree.
 The triangles are folded to nothing in place, so file layout and every other triangle stay byte for byte.   cleartrees.py [write]"""
-import sys,os,pickle;sys.path.insert(0,'scripts')
+import sys,os,json,pickle;sys.path.insert(0,'scripts')
 import numpy as np,kn5,real as RB
 from scipy.spatial import cKDTree
 from shapely import contains_xy,prepare
 from shapely.geometry import Polygon
 from shapely.ops import unary_union
-W=sys.argv[1:]==['write'];Z=unary_union([Polygon(r).buffer(0) for r in RB.SHAPE.values()]);
+W=sys.argv[1:]==['write'];_c='data/buildings/clear.json'                                                             # own terraces and yards outside the map outline: rings per building, kept out of git
+Z=unary_union([Polygon(r).buffer(0) for r in RB.SHAPE.values()]+[Polygon(r).buffer(0) for q in (json.load(open(_c)) if os.path.exists(_c) else {}).values() for r in q]);
 if Z.is_empty: sys.exit('nothing to clear')
 ZT=Z.buffer(2.2);prepare(ZT);ZP=Z.buffer(.2);prepare(ZP);T=pickle.load(open('data/trunks.pkl','rb'));P=np.array([t[:2] for t in T],float);g=contains_xy(ZT,P[:,0],P[:,1]);kd=cKDTree(P);print('trees on the new footprint or against its walls',int(g.sum()),'of',len(T))
 def fold(f,pick):

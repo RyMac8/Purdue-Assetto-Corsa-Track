@@ -46,7 +46,9 @@ def solve(id):
         for a,b in E: r+=[(X[a,2]-X[b,2])/.04]
         for a,b,k in Q: d=X[b,:2]-X[a,:2];r+=[float(d@k)/.03]
         return np.r_[r,z]
-    s=least_squares(F,np.zeros(nc+3*len(pn)),loss='soft_l1',x_scale='jac',max_nfev=400);C=C0+s.x[:nc].reshape(-1,7)*SC;X=X0_+s.x[nc:].reshape(-1,3)*SP;J=np.linalg.pinv(s.jac.T@s.jac);sd=np.sqrt(np.diag(J))[nc:].reshape(-1,3)*SP
+    from scipy.optimize._numdiff import approx_derivative,group_columns   # most entries are zero: columns that share no row are worked out together
+    z0=np.zeros(nc+3*len(pn));g=np.random.default_rng(0);S_=sum(np.abs(approx_derivative(F,z0+g.normal(0,.05,len(z0)),method='2-point')) for _ in(0,1))>0;gr=group_columns(S_);jac=lambda z:approx_derivative(F,z,method='2-point',sparsity=(S_,gr)).toarray()
+    s=least_squares(F,z0,jac,loss='soft_l1',x_scale='jac',max_nfev=400);C=C0+s.x[:nc].reshape(-1,7)*SC;X=X0_+s.x[nc:].reshape(-1,3)*SP;J=np.linalg.pinv(s.jac.T@s.jac);sd=np.sqrt(np.diag(J))[nc:].reshape(-1,3)*SP
     for n,c,c0 in zip(vn,C,C0): print(f"view {n:8s} moved {np.linalg.norm(c[:2]-c0[:2]):.2f} m, height {c[2]-y0:+.2f}, heading {np.degrees(c[3]-c0[3]):+.2f}, tilt {np.degrees(c[4]-c0[4]):+.2f}, roll {np.degrees(c[5]):+.2f}, focal x{np.exp(c[6]-c0[6]):.3f}")
     e=[]
     for c,i,q in o: w=proj(C[c],X[i],V[vn[c]]);d=[w[k]-q[k] if q[k] is not None else 0. for k in(0,1)];e.append(np.hypot(*d));print(f"  {pn[i]:12s} {vn[c]:8s} off {d[0]:+6.1f} {d[1]:+6.1f} px") if np.hypot(*d)>2*N else None
@@ -61,12 +63,16 @@ def read(id):
         print(f'wall {w}: {np.linalg.norm((b-a)[:2]):.2f} m')
         for vn,I in W.items():
             for n,q in I.items():
-                h=[hit(np.array(O['views'][vn]),p,T['views'][vn],a,b) for p in ([q[:2],q[2:]] if len(q)==4 else [q])];s=sorted(z[0] for z in h);y=sorted(z[1]-y0 for z in h);r=dict(s0=round(s[0],2),s1=round(s[-1],2),y0=round(y[0],2),y1=round(y[-1],2),view=vn,cm_per_px=round(h[0][3]/np.exp(O['views'][vn][6])/max(h[0][2],.05)*100,1));by.setdefault((w,n),[]).append(r)
+                hid=[dict(l='s0',r='s1',b='y0',t='y1')[z] for z in q[4]] if len(q)==5 else [];q=q[:4]                    # fifth entry, letters l r b t: this edge is covered in this photo, do not measure it here
+                h=[hit(np.array(O['views'][vn]),p,T['views'][vn],a,b) for p in ([q[:2],q[2:]] if len(q)==4 else [q])];s=sorted(z[0] for z in h);y=sorted(z[1]-y0 for z in h);r=dict(s0=round(s[0],2),s1=round(s[-1],2),y0=round(y[0],2),y1=round(y[-1],2),view=vn,cm_per_px=round(h[0][3]/np.exp(O['views'][vn][6])/max(h[0][2],.05)*100,1),hid=hid);by.setdefault((w,n),[]).append(r)
         for (w_,n),L in by.items():
             if w_!=w: continue
-            L.sort(key=lambda r:r['cm_per_px']);r=L[0];t='' if len(L)<2 else ' | other view off '+', '.join(f"{q['s0']-r['s0']:+.2f} {q['s1']-r['s1']:+.2f} {q['y0']-r['y0']:+.2f} {q['y1']-r['y1']:+.2f}" for q in L[1:])
+            L.sort(key=lambda r:r['cm_per_px']);r=dict(L[0]);D4=('s0','s1','y0','y1');r.update({k:next((q[k] for q in L if k not in q['hid']),r[k]) for k in r.pop('hid')});t='' if len(L)<2 else ' | other view off '+', '.join(' '.join('hidden' if k in q['hid'] else f'{q[k]-r[k]:+.2f}' for k in D4) for q in L[1:])
             R.setdefault(w,{})[n]=r;print(f"  {n:14s} along {r['s0']:6.2f} - {r['s1']:6.2f}   up {r['y0']:6.2f} - {r['y1']:6.2f}   [{r['view']}, {r['cm_per_px']} cm/px]{t}")
-    x=[abs(q[k]-L[0][k]) for L in map(lambda l:sorted(l,key=lambda r:r['cm_per_px']),by.values()) for q in L[1:] for k in('s0','s1','y0','y1')]
+    x=[]
+    for L in by.values():
+        for k in('s0','s1','y0','y1'): e=[q[k] for q in L if k not in q['hid']];x+=[abs(v-e[0]) for v in e[1:]]
+    nh=sum(len(q['hid']) for L in by.values() for q in L);print(f'{nh} edges marked as covered in a photo and left out there') if nh else None
     if x: jsave(f'{D}/views_agree.json',dict(n=len(x),median=float(np.median(x)),q90=float(np.quantile(x,.9)),max=float(max(x))));print(f'{len(x)} edges seen twice: half within {np.median(x):.2f} m, 90% within {np.quantile(x,.9):.2f} m')
     if not x and os.path.exists(f'{D}/views_agree.json'): os.remove(f'{D}/views_agree.json')   # nothing seen twice any more: an old result would be wrong
     jsave(f'{D}/measured.json',R)

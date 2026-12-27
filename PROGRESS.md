@@ -382,6 +382,32 @@ Log:
   Off or assumed: grey corner house: rear and low south part guessed; white cottage: dry stone walls and iron handrail in the bank left out, rear guessed; tan corner house: north and west side guessed, main roof simplified; navy house with brick piers: porch windows and north side guessed, roof window only seen in a 2016 picture; mint bungalow: south side and rear guessed; navy colonial and brick bungalow: side windows guessed. One house of this street was dropped: its only picture is from 2016 and shows another building.
 - 22 Dec 09:05 **Night build installed** on the owner's word, game closed (batches 1 to 7 and the shader steps, both layouts). Four files changed: `west_lafayette.kn5`, `buildings.kn5`, `freeroam.kn5`, `extension/ext_config.ini`; the installed folder is identical to the build. `lap.kn5` and the data of both layouts (AI line too) are unchanged. CSP is still off, no preset switched on. Backup: `backup/track_before_night_20261222`. Not driven yet: `csp/DRIVE_TEST.md`.
 
+## Greek houses along River Road (27 Dec 2026)
+
+Asked for by the owner: the five Greek houses seen from River Road, for free roam and the lap. **Built and checked, not installed yet**: that waits for the owner's own yes. Kept as `backup/greek_1`.
+
+- **New detailed models:** 955677968, 955677969, 970743900 (60,000 triangle budget each, 10,700 to 17,000 used up close). They replace plain boxes with made-up roofs.
+- **Already done on 22 Dec:** 955677971 and 955677973. Looked at again from River Road, nothing to redo.
+- **Building checks:** ALL PASS for all three. Roof heights within 0.07 m of the scan (median), traced windows and doors within 0.27 m, 90 % of the edges seen in two photos agree within 0.20 m.
+  - Own outline limits, reason in the specs: the map outline of 955677968 takes in terraces and a yard (walls at most 0.74 m outside it), 955677969 a deck, 970743900 the roof overhang.
+- **Solid:** besides the houses, one side terrace wall, one front wall and one fence now stop a car.
+- **Trees:** three taken out that stood on a terrace (`cleartrees.py` now also reads own terraces and yards from `data/buildings/clear.json`).
+- **Old boxes gone** in both layouts, counted in the finished files (`data/tools_hd/oldbox.py`).
+- **Physics** (`05s_same_physics.py` against the installed build): streets, kerbs, spawns, gates, AI line and layout data identical. The only difference is the walls of the three houses.
+- **Load:** busiest view 2.30 M triangles (before 2.30), 1756 meshes (before 1741); folder 2292 MB (before 2270).
+- **Track checks:** all 15 ended without an error, and their full logs match those of the installed build except for what the three houses and three trees change (0 bumps on 55.6 km, 0 walls in driving lines, 0 things on the road, no shortcut on the lap).
+- An install would change two files: `west_lafayette.kn5` and `buildings.kn5`.
+
+Guesses:
+- 955677968: windows on the south side, north end wall, inside of the porch, side walls of the terrace.
+- 955677969: north end wall, north end of the high window strip, windows under the canopies.
+- 970743900: least certain, trees hide much of it. Windows on the back and north side and behind the trees.
+- Left out: small retaining walls on the street side and the letters on the lawn (970743900), flag, small sign and ramp details (955677969).
+
+Not tested in the game: these houses have not been driven past yet.
+
+**Bigger free roam map: nothing built, only a plan** (`data/expand/`). Four areas measured from the map data. South campus is the best first step: 14.9 km of streets, 139 mapped buildings, and it is the only one whose laser scan is already here in full. The hold on new areas of 14 Dec stays until the owner lifts it and picks an area.
+
 ## Road surfaces, whole map (22 Dec 2026, 09:06 to 10:30)
 
 Looks only, both layouts. Built, checked and **installed 22 Dec 11:22** on the owner's word, game closed; not driven yet. Built on the night build; kept as `backup/roads_1`.
@@ -528,6 +554,7 @@ Nothing after batch 8 until the owner says so. Ideas that wait for a yes:
 - Blender 5.3 is installed (since 00:55). It is run scripted in the background (`blender -b -P script.py`), mainly to bake light and shade and to model trees, props and buildings; the Python tools still write the game files.
 
 ## Problems
+- 27 Dec 14:08: a cleanup of the Temp folder took away parts of the Python environment in the middle of the build; the painting step stopped. Nothing in the project or the installed track was touched. Rebuilt in the same versions in a permanent folder outside Temp (path in `data/env.sh`), build continued from the painting step.
 - 14 Dec 12:55: **floating trees in the installed version.** Since batch 5 (09:32) about 640 tree spots outside the east border, toward and beyond River Road, float 23-44 m above the ground. Cause: the tree script looked up ground heights with the old map width (1410 m) after the map had grown. I had not noticed it on the pictures. Fixed for batch 8, and every build is now checked for it.
 - 14 Dec 12:42: the full check of the first batch 8 build found steps of 8 to 17 cm on Stadium Avenue and at the roundabout, caused by the building site in the 2018 scan. A car would have jumped there. Not installed; see In progress.
 - 14 Dec 12:09: painting batch 8 stopped three times with missing textures. Cause: when the map grew west every square got a new number, and the stored pictures were renamed but still had the old name inside. Fixed in `skin.py` (the name now always comes from the square asked for) and everything repainted. The file check stopped it, so nothing wrong was installed. The paint step now prints the real error instead of only "trying again".

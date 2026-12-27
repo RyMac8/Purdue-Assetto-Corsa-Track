@@ -43,6 +43,9 @@ Take each side from two spots when trees, cars or poles hide parts. Views from t
 - Mark the same corner in every view that shows it. This is what fixes the cameras.
 - Do not mark the end of an eave behind a tree: it is easy to mark the trunk. That happened in the pilot and pushed a house 1 m north and made it 10% too small.
 - Only one clear direction? Give `null` for the other.
+- An edge to measure is covered in one photo (branch, sign, pole)? Add a fifth entry to that reading with the covered sides, letters `l r b t`: `[x0, y0, x1, y1, "l"]`. The edge then comes from the photo that shows it, and the count of covered edges is printed. Only for edges that really cannot be seen, never to get rid of a disagreement.
+- Hill houses seen from below: the photos hardly fix the height. Give eave corners the height of the roof plane in the scan, with a small tolerance, or every height can slide by half a metre while the photos still fit.
+- The same shift between two photos on every reading of a bay or recess means its depth is wrong. Try depths until the shift is gone.
 
 ## Solving
 
