@@ -11,6 +11,15 @@ def geo(x): return ll([(p['lat'],p['lon']) for p in x['geometry']])
 def name(w): t=w['tags'];return t.get('name') or t.get('ref') or t['highway']
 OLD=Polygon(BND)
 # road name (or number) -> part of it that is built, as boxes in metres east, north of the origin
+import shapely as _sh
+def unary_union(g):
+    """union that cannot swallow a hole: now and then the library returns a shape far larger than its parts together (it once turned 390 ha between US 231 and Northwestern Avenue into road); then again on a 0.1 mm grid"""
+    g=[q for q in (list(g) if not hasattr(g,'geom_type') else list(getattr(g,'geoms',[g]))) if q is not None];u=_sh.union_all(g);m=sum(q.area for q in g)
+    if u.area>m*1.0001+1.:
+        v=_sh.union_all(g,grid_size=1e-4);print('   union: %.1f ha out of parts of %.1f ha, done again: %.1f ha'%(u.area/1e4,m/1e4,v.area/1e4),flush=True);u=v
+        if u.area>m*1.0001+1.: raise RuntimeError('union larger than its parts')
+    return u
+
 SEL={'bypass':[(lambda t:'US 231' in t.get('ref',''),(-4700,-2760,-1200,4470)),(lambda t:t.get('name')=='Sagamore Parkway West',(-4250,4400,-3990,4480))],
  'country':[(lambda t:t.get('ref')=='SR 26' or t.get('name')=='West 200 North',(-12330,-250,-3040,2120)),(lambda t:t.get('name') in('State Street','Mitch Daniels Boulevard') or t.get('ref')=='SR 26',(-3300,-420,-2440,60)),
   (lambda t:t.get('name')=='Division Road',(-14420,-1500,-4900,-900)),(lambda t:t.get('name')=='South River Road',(-7400,-3400,-560,-1200)),(lambda t:t.get('name') in('Newman Road','South Newman Road'),(-5200,-2600,-3000,100)),

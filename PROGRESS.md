@@ -768,3 +768,12 @@ Second area of the owner's wish for fun roads. New in free roam: Happy Hollow Ro
 - No holes in lanes. Unseen walls: the same two as before (The Ravines, one spot in the store's car park). Curb kinks of 7 to 9 cm at Bexley Road, Wiley Drive and South Salisbury Street. Shader settings, names, trees and buildings file OK.
 - Assumed: the photo shows the start of North River Road as a building site (2023), so its edges and lines on the first 270 m are my readings; it is asphalt here although newer pictures show concrete; where its centre line is dashed was readable on only 17 % of the photo; rails and girders of both bridges are generic; North River Road and Soldiers Home Road stop at the map edge.
 - Not driven in the game yet.
+
+## Installed, a serious fault found, fixed and installed again (28 Dec, night)
+- The owner said yes to installing the evening build and pushing. Track from before is in `backup/track_before_loop_20261228`.
+- Drawing a picture of the whole map then showed a fault in that build: about 390 ha between US 231, Sagamore Parkway, Northwestern Avenue and Lindberg Road were bare asphalt instead of fields, woods and the lake. Cause: the library's union of all road shapes had swallowed the area they enclose (491 ha out of parts of 96 ha). The afternoon build did not have it. None of the checks looked at how much of the map is paved, so "checked" in the entry above was wrong on this point.
+- Fix: `unary_union` in `region.py` compares the result with the sum of its parts, does it again on a 0.1 mm grid if it is too large, and stops if that does not help. New check: paved area of the finished map against the road shapes, and nothing paved more than 60 m from a road line. It fails the faulty build and passes the two before it.
+- Everything rebuilt, all checks repeated. Lap: every file the same byte for byte. Paved: 217 ha of 224 ha of road shapes, none away from roads.
+- Corrected map installed on the owner's word (game closed, all 29 files compared). Not driven in the game yet.
+- Numbers now: 26.8 M triangles in all files; busiest view 2.30 M triangles and 1,754 pieces. Main roads 0.046 g rms at 100 km/h.
+- Still rough: curbs of the grass islands in the store's car park (63 spots over 6 cm on my test lines, up to 2.3 g; they used to be smeared into ramps), one dent of 2 to 3 cm at the outer edge of Sagamore Parkway, and the spots named above.
