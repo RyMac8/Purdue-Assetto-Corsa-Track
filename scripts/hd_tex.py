@@ -79,8 +79,15 @@ def shrub():
 def brickr():
     """red brick with its own grey mortar: same photo, bricks tinted, joints kept"""
     q='data/cc0/Bricks020/Bricks020_2K-JPG_';a=np.asarray(Image.open(q+'Color.jpg').convert('RGB').resize((N,N),Image.LANCZOS),float);m=a.mean(2);d=np.asarray(Image.open(q+'Displacement.jpg').convert('L').resize((N,N),Image.LANCZOS),float);t=np.quantile(d,.30);j=np.clip((d-t+14)/22,0,1);r=noise(41,(18,5));k=(m/np.median(m[j>.9]))**.8;br=k[...,None]*np.array([1.,.60,.50])*.60*(.78+.44*r)[...,None];mo=(m/np.median(m[j<.2]) if (j<.2).any() else k)[...,None]*np.array([.86,.80,.72]);c=br*j[...,None]+mo*(1-j[...,None]);z=np.asarray(Image.open(q+'NormalGL.jpg').convert('RGB').resize((N,N),Image.LANCZOS));put('brickr',c,Image.fromarray(z))
+def gblock():
+    """glass blocks, 8 x 8 per tile: dark joints, soft pillow, slightly different tones, faint waves inside"""
+    k=8;px=N/k;t=(y/N*k)%1;s=(x/N*k)%1;r,c=np.floor(y/N*k).astype(int),np.floor(x/N*k).astype(int);d=np.minimum(np.minimum(t,1-t),np.minimum(s,1-s))*px;g=np.random.default_rng(71);tn=(1+g.normal(0,.028,(k,k)))[r,c];j=np.clip((d-3.5)/2.5,0,1);e=np.exp(-((d-9)/5)**2)
+    w=np.sin((s+.18*np.sin(t*7+r))*2*np.pi*3)*.018+(noise(72,(40,40))-.5)*.04;v=tn*(.80+.16*(1-t))*(1+w)*(1-.20*e);h=np.clip(d/16,0,1)**.5*9+w*18
+    put('gblock',np.where(j<1,.62*(1-j)+v*j,v),normal(G(h,1.,mode='wrap'),.5))
 if __name__=='__main__':
-    J=[siding,shingle,block,paint,lambda:cc('brick','Bricks020',.35,.85,1.),brickr,lambda:cc('conc','Concrete034',.2,.55,1.),windows,shrub]
+    if sys.argv[1:]:                                                                       # only these textures, the others stay as they are
+        R=json.load(open(f'{O}/hd.json'));[globals()[n]() for n in sys.argv[1:]];json.dump(R,open(f'{O}/hd.json','w'),indent=1);print({n:R.get(n) for n in sys.argv[1:]});sys.exit()
+    J=[siding,shingle,block,paint,lambda:cc('brick','Bricks020',.35,.85,1.),brickr,lambda:cc('conc','Concrete034',.2,.55,1.),windows,shrub,gblock]
     with ThreadPoolExecutor(6) as p: [f.result() for f in [p.submit(j) for j in J]]
     w=sum(noise(60+i,(k,2*k),512,1024)*a for i,(k,a) in enumerate(((8,26.),(16,9.))));normal(w,.055).save(f'{O}/glass_n.png');Image.new('RGB',(8,8),(128,128,255)).save(f'{O}/flat_n.png');Image.new('RGB',(8,8),(255,255,255)).save(f'{O}/maps.png');json.dump(R,open(f'{O}/hd.json','w'),indent=1);print(R)
     f=['siding','shingle','block','brickr','brick','conc'];A=Image.new('RGB',(6*340,1050))

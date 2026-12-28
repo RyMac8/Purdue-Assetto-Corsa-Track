@@ -692,3 +692,14 @@ Owner's request (from the side chat): these three at the same level as the Greek
 - All 15 track checks pass. Not driven in the game yet.
 - Guessed: the sides nobody can see from a street, roof equipment details, what is behind the windows.
 - Bigger map packed again with the three halls (`build/expand/west_lafayette`, 5,145 MB) and all its checks repeated: lap files the same byte for byte, no holes, joins closed, no new bumps, shader settings and names OK. Busiest view 2.24 M triangles, 1,660 meshes. Not installed.
+
+## Five more campus halls (28 Dec, night; built and checked in both layouts, not installed)
+Owner's words (from the side chat): keep improving, "pick a street of houses or buildings on campus and just keep going". Chosen: OSM 256639574 (FUSE), 128488701 (Lambert Fieldhouse), 75498144 and 75498147 (Cary Quadrangle South and West), 2012647862 (Owen Hall). Reason: large, close to the road, and still plain generated boxes.
+- Method as for the three halls before. New drawn texture in `scripts/hd_tex.py`: glass blocks.
+- Triangles near / middle / far: FUSE 16,376 / 12,820 / 422, Lambert 15,654 / 13,348 / 556, Cary South 31,060 / 25,496 / 835, Cary West 12,390 / 10,142 / 178, Owen 20,701 / 17,593 / 234.
+- All number checks pass. Outline limits with a written reason: FUSE 2.3 m, Lambert 3.3 m, Cary South 0.7 m (roof overhangs, porches and parts that the map outline draws differently from the photos).
+- Solid parts: only 8 triangles each of the old general wall net at Cary South and Owen are gone (they belonged to the old boxes). Lap and free roam road files unchanged.
+- Load: busiest view 2.29 M triangles (before 2.30 M). Most separate pieces in one view 1,794 (before 1,771); my own guide value is about 1,750, so this is slightly over. Frame rate not measured, the game was not started.
+- All 15 track checks pass. Not driven in the game yet.
+- Guessed: Lambert's east side, annex and yard; Owen's courtyard and the outer side of its east hall (taken from the west hall); roof equipment; everything behind windows.
+- Bigger map packed again with the five halls and all its checks repeated: lap files the same byte for byte, no holes in the lanes, joins as before, no new bumps, shader settings and names OK. Busiest view 2.23 M triangles, 1,683 pieces. Still there as before: four small curb kinks on South Salisbury Street and one wall 183 m before the outer map edge at The Ravines. Not installed.
