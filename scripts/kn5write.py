@@ -32,11 +32,12 @@ class KN5:
     def dummy(s,name,pos,fwd):
         f=np.array([fwd[0],0,fwd[1]],float);f/=np.linalg.norm(f);l=np.cross([0,1,0],f)
         m=[*l,0,0,1,0,0,*f,0,*pos,1];s.nodes.append(struct.pack('<i',1)+S(name)+struct.pack('<iB',0,1)+struct.pack('<16f',*m))
-    def mesh(s,name,v,n,uv,tri,mat,visible=True,near=0.,far=0.,shadow=True,transparent=False):
+    def mesh(s,name,v,n,uv,tri,mat,visible=True,near=0.,far=0.,shadow=True,transparent=False,sphere=None):
         v=np.asarray(v,'<f4');tri=np.asarray(tri,'<u2');assert len(v)<65000 and len(tri),(name,len(v))
         t=np.zeros((len(v),3),'<f4');t[:,0]=1
         a=np.hstack([v,np.asarray(n,'<f4'),np.asarray(uv,'<f4'),t]).astype('<f4')
         c=(v.min(0)+v.max(0))/2;r=float(np.linalg.norm(v-c,axis=1).max())
+        if sphere is not None: c=np.asarray(sphere,'<f4');r=float(np.linalg.norm(v-c,axis=1).max())
         s.nodes.append(struct.pack('<i',2)+S(name)+struct.pack('<iB',0,1)+struct.pack('<BBB',shadow,1,transparent)+struct.pack('<i',len(v))+a.tobytes()
           +struct.pack('<i',tri.size)+tri.tobytes()+struct.pack('<iiff',mat,0,near,far)+struct.pack('<4f',*c,r)+struct.pack('<B',visible))
     def save(s,path,root='track'):

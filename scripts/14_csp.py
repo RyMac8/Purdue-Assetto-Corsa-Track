@@ -5,20 +5,22 @@ Material names are read from the finished track files (12_merge.py, buildings.kn
 Every setting is marked UNTESTED until the owner has driven it in the game."""
 import os,re,sys
 sys.path.insert(0,'scripts');import kn5
-OUT='build/final/west_lafayette';F=f'{OUT}/extension/ext_config.ini'
+OUT=sys.argv[1] if len(sys.argv)>1 else 'build/final/west_lafayette';F=f'{OUT}/extension/ext_config.ini'
 M=[m[0] for m in kn5.read(f'{OUT}/west_lafayette.kn5')['mats']]
 if os.path.exists(f'{OUT}/buildings.kn5'): M+=[m[0] for m in kn5.read(f'{OUT}/buildings.kn5')['mats']]
 for f in('lap','freeroam'):                                    # the layouts' own copies (13b_lapcut.py: lk_kerb, fr_ground_..., fr_curb ...)
     if os.path.exists(f'{OUT}/{f}.kn5'): M+=[m[0] for m in kn5.read(f'{OUT}/{f}.kn5')['mats'] if m[0].startswith(('fr_','lk_'))]
-has=set(M)
+for f in('south','bypass','country'):                          # the bigger free roam map (16_expand.py), if it is there
+    if os.path.exists(f'{OUT}/{f}.kn5'): M+=[m[0] for m in kn5.read(f'{OUT}/{f}.kn5')['mats'] if m[0] not in M]
+has=set(M);LANDROAD=r'road_(?:conc|shoulder|asph|asph2|lanes|chip|minor|path)'
 def pick(*pat):
     """material names that match any of the regular expressions, in build order"""
     r=[m for m in M if any(re.fullmatch(r'(?:fr_|lk_)?'+p,m) for p in pat)];return ', '.join(dict.fromkeys(r))
-ROAD=pick(r'road_\d+_\d+','asphalt','bridgeroad');GROUND=pick(r'ground_\d+_\d+')
-PAVED=pick(r'road_\d+_\d+','asphalt','bridgeroad','curb','curb_yellow','kerb','sidewalk',r'paint_\w+',r'dc_\w+','concrete','gravel','rampconc','bridgeconc','found','water','retaining','stonewall')
+ROAD=pick(r'road_\d+_\d+','asphalt','bridgeroad',LANDROAD);GROUND=pick(r'ground_\d+_\d+',r'land_-?\d+_-?\d+')
+PAVED=pick(LANDROAD,'road_gravel',r'ln_\w+','la_water',r'road_\d+_\d+','asphalt','bridgeroad','curb','curb_yellow','kerb','sidewalk',r'paint_\w+',r'dc_\w+','concrete','gravel','rampconc','bridgeconc','found','water','retaining','stonewall')
 GLASS=pick(r'rb\d+_glass');WALLS=pick(r'rb\d+')
 MASONRY=pick(r'brk_\w+','bg_brick',r'st_\w+','stone','stonewall','found','retaining',r'blk_\w+','bridgeconc','concrete')
-SMOOTH=pick(r'rb\d+_glass',r'hd_gl\w*','galvanised','steel','metalroof','metalwall');LINES=pick(r'paint_\w+');ROUGH=pick('sidewalk','concrete','curb','curb_yellow','kerb','rampconc','bridgeconc')
+SMOOTH=pick(r'rb\d+_glass',r'hd_gl\w*','galvanised','steel','metalroof','metalwall');LINES=pick(r'paint_\w+',r'ln_(?:white|yellow|arrow)');ROUGH=pick('sidewalk','concrete','curb','curb_yellow','kerb','rampconc','bridgeconc')
 for name,v in dict(ROAD=ROAD,GROUND=GROUND,GLASS=GLASS,LAMPS='lampglass' in has).items(): assert v,f'no {name} materials in the build'
 S=[]
 add=lambda t:S.append(t.strip('\n')+'\n')

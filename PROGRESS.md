@@ -542,7 +542,7 @@ For a red-green colour-blind driver; which kind (protan or deutan, full or weak)
 
 ## Next
 Nothing after batch 8 until the owner says so. Ideas that wait for a yes:
-- South campus, still outside the map: Discovery Park south of State Street (Birck, Bindley, Mann, Jischke Hall), food and animal science (Nelson, Creighton, Lyles-Porter), the vet school. About 40 university buildings within 450 m of the border.
+- Bigger free roam map (last section): built, waits for the owner to install and drive it.
 - Grant St and Northwestern north to Cherry Lane.
 - Campus buildings no street photo shows are a local-style guess; more houses along the main roads where photos exist.
 - One-way time trials between the boathouse and the two houses.
@@ -605,7 +605,13 @@ Nothing after batch 8 until the owner says so. Ideas that wait for a yes:
 ## Bigger free roam map to the south and west (started 27 Dec 2026)
 Asked for: South campus, the US 52 / US 231 bypass, and the country roads out to The Ravines golf course. Free roam only: the lap never loads any of it. Not installed, not pushed. Map of the plan: `data/expand/plan_map.jpg` (kept on this computer).
 
-How it is put together: three extra model files next to the existing ones, `south.kn5`, `bypass.kn5`, `country.kn5`, listed only in the free roam layout.
+**State (27 Dec, night): all three areas are built and checked, ready in `build/expand/west_lafayette`. Not installed, not driven.**
+
+How it is put together: the free roam layout loads its own copy of the town (`town.kn5`, with distance limits and without the old outer wall where the map goes on) plus `south.kn5`, `bypass.kn5` and `country.kn5`. The lap still loads exactly the files it had: all of them are the same byte for byte (`05t_lap_same.py`). The only shared file that changes is `extension/ext_config.ini`, where the material lists got longer. Price: about 1.7 GB more disk for the second town copy.
+
+Order of the scripts: `region.py`, `land_roads.py`, `land_mesh.py`, `land_class.py`, then the pieces (`land_ground`, `land_lines`, `land_crops`, `land_woods`, `land_posts`, `land_houses`, `land_town`), `land_solid.py`, `land_merge.py`, `16_expand.py` (puts the folder together), `15_materials.py`, `14_csp.py`.
+
+To install: close the game, copy everything in `build/expand/west_lafayette` over the installed track folder. To go back: delete `town.kn5`, `south.kn5`, `bypass.kn5`, `country.kn5` there and copy `build/final/west_lafayette` over it.
 
 ### Area 1, South campus (built and checked, not installed)
 - Built with the town's own scripts in a working copy (`x/south`, switched by `data/area.json`): 1.95 km², 17.4 km of streets, 131 buildings, 4,900 trees, real signs, street lamps, sidewalks, road wear.
@@ -614,3 +620,43 @@ How it is put together: three extra model files next to the existing ones, `sout
 - Williams Street was a building site when the scan was made: a heap of earth lay where the road is now. The road now climbs evenly between good heights on both sides, the heap is gone (`02c_newroads.py`). Same for South River Road under the railway bridge.
 - Checks: 27 km of lanes followed every 0.5 m (`land_check.py`): no holes, no unseen walls across a lane, no steps except 7 to 9 cm at the curb of narrow South Salisbury Street. Nothing solid on the road, every tree on the ground.
 - Ground pictures at half size (1024 px for 208 m) to save graphics memory; the close-up grain on top is unchanged.
+
+### Areas 2 and 3, the bypass and the country roads (built and checked, not installed)
+One landscape generator makes both (`scripts/land*.py`); the files are split about 5.2 km west of the origin.
+- Size: 48.3 km2 of new ground, 63.7 km of main roads (each direction of a divided road counted), 237 side streets, 228 drives, 37 foot paths. Farthest point 14.7 km west.
+- Bypass: concrete, 4 lanes with turn lanes, paved then grass median, 8 junctions with signals, 3 railway bridges and 3 level crossings (whole new area), guard rails, signs.
+- Loops: Division Road or State Road 26 out, N 575/550 W or Kerber Road, W 125 N and N 750 W between them; McCormick, Lindberg, Newman and South River Road close the loop back to town.
+- Landscape: 18.3 km2 of woods, 472 ha corn, 577 ha soy, 9 ha wheat, 119 water areas, about 4,800 full trees with solid trunks near the roads and 94,600 lighter ones, bushes, tall grass, mown verges, field edges, 9.3 km of fence, 576 power poles, 120 mailboxes.
+- Buildings: 2,781 in the countryside, 728 of them level B, the rest level C or plain.
+- The Ravines: road past the entrance, sign, drive, car park, clubhouse, and the holes inside the border.
+
+| Load, free roam | before | after |
+|---|---|---|
+| triangles in the files | 13.78 M | 24.21 M |
+| busiest view, triangles | 2.30 M | 2.24 M |
+| busiest view, meshes | 1,756 | 1,645 |
+| usual view in town (median) | 0.87 M / 810 | 1.03 M / 916 |
+| usual view on campus (median) | 1.05 M / 715 | 1.40 M / 920 |
+| usual view on the bypass (median) | - | 0.61 M / 404 |
+| usual view on the country roads (median) | - | 0.52 M / 327 |
+| graphics memory for models and pictures, counted from the files | 2.27 GB | 3.44 GB |
+| track folder | 2292 MB | 5124 MB |
+
+The new graphics memory (1.17 GB) is above the 0.6 to 0.9 GB planned; it still fits in 6 GB on paper, not tried in the game.
+
+Checks on the finished files: 369.7 km of new lanes followed every 0.5 m: no holes and no unseen walls except behind the barricades at the map edge and the clubhouse beside its own car park; 4 small kinks of 6 to 9 cm on side roads. South campus 27.2 km: no holes, no walls, two curb kinks of 7 to 9 cm. All 12 joins with the old roads are asphalt to asphalt. Shader settings and names OK.
+
+Measured: ground (1 m height model from the 2017 scan), building outlines, roof shapes and heights, tree positions and heights, road centre lines, edges, lane lines, medians and turn lanes (2023 aerial photo), field crops (USDA map 2023), roof colours, golf holes and bunkers.
+Seen on street photos: signals on span wires, bypass surface, which roads have painted lines.
+Guessed, by rule or by kind of building: wall colours, windows, doors and porches in the countryside, exact signal pole spots, speed limits and most sign spots, guard rails, wires, fences, mailboxes, turn arrows and stop bars, look of the golf sign and clubhouse, road wear, verge widths in woods, the look of the paving seam at the joins.
+
+Assumptions:
+- Late June: corn 0.8 m, wheat ripe, trees in leaf (the aerial photo is from early spring).
+- The bypass stops before the Wabash bridge in the south and at the US 52 junction in the north, with short stubs. Barricades close every road at the map edge, a wire fence marks the edge 260 m from the roads.
+- McCormick, Lindberg and Newman roads were added so there are several ways back to town. N 725 W and Klondike Road are left out.
+- Branches over streets are cut to 4.6 m. Small creek bridges are solid underneath.
+- Old backdrop trees and the flat backdrop outside the old border are gone where real ground lies now.
+- Countryside windows and the new street lamps stay dark at night.
+- Heights of buildings newer than the scan are guessed.
+
+Still to be tried in the game: frame rate and graphics memory at 3440x1440, load time, the joins, trembling at the far west end (numbers there step in 1 mm), the switch distances of ground (1.3 and 2.6 km) and trees (190 m), branches at the road edge, thin wires, low sun, night.

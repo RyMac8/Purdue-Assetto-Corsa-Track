@@ -4,6 +4,7 @@ from land import *
 import pickle,urllib.request,re
 from scipy.ndimage import maximum_filter as XF,minimum_filter as NF,binary_opening as BO,binary_closing as BC,label as LB,distance_transform_edt as EDT,zoom
 from PIL import ImageDraw
+from shapely import affinity
 FB=(-18900,-6900,3900,8900)
 def crops():
     f=f'{PH}/cdl_far.tif'
@@ -37,7 +38,8 @@ if __name__=='__main__':
     dens_=GF(tr.astype('f4'),4.);wood=(dens_>.50);wood=BO(BC(wood,iterations=2),iterations=2);xs=W[0]+(np.arange(w)+.5)*c;ys=W[2]+(np.arange(h)+.5)*c;C=crops();cd=np.zeros((h,w),'u1')
     for j in range(0,h,400): X,Y=np.meshgrid(xs,ys[j:j+400]);cd[j:j+400]=crop_at(np.column_stack([X.ravel(),Y.ravel()]),C).reshape(X.shape)
     lut=np.full(256,6,'u1');[lut.__setitem__(a,v) for a,v in CDL.items()];cd=lut[cd]
-    L=np.stack([GF((cd==v).astype('f4'),7.) for v in(2,3,4,13,5,6)]);L[4]+=.0;own=np.array([2,3,4,13,5,6],'u1')[L.argmax(0)];mx=L.max(0);field=np.isin(own,(2,3,4))&(mx>.42)
+    db_=EDT(~bld)*c;rng=np.random.default_rng(2);nz_=GF(rng.normal(size=(h//4+1,w//4+1)),3);nz_=zoom(nz_/nz_.std(),4,order=1)[:h,:w];gc_=P.new();[gc_.poly(Polygon(geo(x)).buffer(0)) for x in osm() if x['type']=='way' and x.get('tags',{}).get('leisure') in('golf_course','park','pitch','sports_centre') and len(x['geometry'])>3];gc_=gc_.get()>0                     # the crop map calls whole road strips 'developed': lawn only near houses
+    L=np.stack([GF((cd==v).astype('f4'),7.) for v in(2,3,4,13,5,6)]);L[4]*=(db_<44+7*nz_)|gc_;own=np.array([2,3,4,13,5,6],'u1')[L.argmax(0)];mx=L.max(0);field=np.isin(own,(2,3,4))&(mx>.42)
     U=S['U'];rd=P.new().poly(S['allr'].buffer(.3)).get()>0;mr=P.new().poly(U['main']).get()>0;dr=EDT(~rd)*c;dm=EDT(~mr)*c;db=EDT(~bld)*c;dw=EDT(~wood)*c
     wa=P.new();[wa.poly(p) for p,_ in S['water']];wa=wa.get()>0;st=P.new()
     for x in osm():
@@ -45,18 +47,21 @@ if __name__=='__main__':
         if x['type']=='way' and q.get('waterway') in('stream','ditch','river') and q.get('tunnel') is None: st.line(geo(x),3.5 if q['waterway']=='stream' else 2.)
     st=st.get()>0;ds=EDT(~st)*c;rng=np.random.default_rng(1);nz=GF(rng.normal(size=(h//4+1,w//4+1)),3);nz=zoom(nz/nz.std(),4,order=1)[:h,:w]
     field&=(dr>7.5+1.2*nz)&(db>24+3*nz)&(dw>4+1.5*nz)&(ds>6+nz)&~wa;field=BO(field,iterations=4);lb,k=LB(field);sz=np.bincount(lb.ravel());small=sz<900;small[0]=False;field&=~small[lb]
-    cls=np.where(own==13,13,6).astype('u1');lawn=((own==5)&(mx>.3))|(db<26+4*nz);cls[lawn]=5;cls[(dm<6.5+1.1*nz)]=5                                     # mown strip beside the road
+    cls=np.where(own==13,13,6).astype('u1');lawn=((own==5)&(mx>.05))|(db<26+4*nz);cls[lawn]=5;cls[(dm<6.5+1.1*nz)]=5                                     # mown strip beside the road
     cls[(dm>=6.5+1.1*nz)&(dm<13+3*nz)&~lawn]=6;cls[field]=own[field];cls[(ds<5+nz)&~wa&(cls!=5)]=6
     gf=lambda *k_:[Polygon(geo(x)).buffer(0) for x in osm() if x['type']=='way' and x.get('tags',{}).get('golf') in k_ and len(x['geometry'])>3];gc=P.new();[gc.poly(Polygon(geo(x)).buffer(0)) for x in osm() if x['type']=='way' and x.get('tags',{}).get('leisure')=='golf_course' and len(x['geometry'])>3];gc=gc.get()>0;cls[gc]=np.where((nz>.9)[gc],6,5)
     for v,ks in((10,('fairway',)),(11,('green','tee')),(12,('bunker',))): m=P.new();[m.poly(q) for q in gf(*ks)];cls[m.get()>0]=v
-    cls[wood]=1;sm=P.new()
+    G=golf();ell=lambda e:affinity.translate(affinity.scale(Point(0,0).buffer(1.),e['rx'],e['ry']),*e['at'])                       # The Ravines: read off the aerial photo, the map has no holes there
+    for v,L in((10,[LineString(f['line']).buffer(f['width']/2) for f in G.get('fairway',[])]),(11,[ell(e) for k_ in('green','tee') for e in G.get(k_,[])]),(12,[ell(e) for e in G.get('bunker',[])])): m=P.new();[m.poly(q) for q in L];cls[m.get()>0]=v
+    cls[wood]=1;cls[wood&(dr<2.6+1.3*nz)]=6;sm=P.new();sl=P.new()                                  # a ragged grass verge between the asphalt and the woods
     for x in osm():                                                              # parking lots, drives, farm yards: pavement on the map, drives as lines
         q=x.get('tags',{})
         if x['type']=='way' and len(x['geometry'])>3 and q.get('amenity')=='parking' and q.get('highway') is None: sm.poly(Polygon(geo(x)).buffer(0))
-        if x['type']=='way' and q.get('highway') in('service','track'): sm.line(geo(x),6. if q.get('service') in(None,'parking_aisle') and q['highway']=='service' else 3.4)
+        if x['type']=='way' and q.get('highway') in('service','track'): sl.line(geo(x),6. if q.get('service') in(None,'parking_aisle') and q['highway']=='service' else 3.4)
         if x['type']=='way' and q.get('aeroway') in('runway','taxiway'): sm.line(geo(x),40. if q['aeroway']=='runway' else 16.)
         if x['type']=='way' and q.get('aeroway')=='apron' and len(x['geometry'])>3: sm.poly(Polygon(geo(x)).buffer(0))
-    cls[(sm.get()>0)&~wood|rd]=9;cls[bld]=8;cls[wa]=7;fid=LB(np.isin(cls,(2,3,4)))[0].astype('i4')
+    cls[((sm.get()>0)|((sl.get()>0)&(dr>3.5)))&~wood]=9;cls[bld]=8;cls[wa]=7;isl=P.new();[isl.poly(q) for r_ in pickle.load(open(f'{D}/roads.pkl','rb'))['main'] for q in (r_.get('isl') or [])];isl=isl.get()>0;cls[isl]=5
+    fid=LB(np.isin(cls,(2,3,4))&~rd)[0].astype('i4');src=(rd&~isl);ii=EDT(src,return_distances=False,return_indices=True);cls=cls[ii[0],ii[1]]                       # under the roads: what lies beside them, so no grey rim shows
     np.save(f'{D}/cls.npy',cls);np.save(f'{D}/canopy.npy',np.where(tr|(tall&wood),np.clip(can*5,0,255),0).astype('u1'));np.save(f'{D}/field.npy',fid)
     R=P.new().poly(S['R']).get()>0;N='- woods corn soybeans wheat lawn tall_grass water building paved fairway green bunker pasture'.split();q=np.bincount(cls[R],minlength=14);print({N[i]:round(q[i]*4/1e6,2) for i in range(1,14)},'km2, fields',fid.max())
     pal=np.array([(0,0,0),(38,78,36),(92,132,48),(120,160,70),(190,175,110),(120,170,90),(140,150,90),(70,95,110),(180,60,50),(150,150,150),(90,180,90),(60,220,120),(230,220,170),(150,165,100)],'u1');v=pal[cls][::-1];v[~R[::-1]]=v[~R[::-1]]//2;Image.fromarray(v[::3,::3]).save('data/expand/v_cls.jpg',quality=88)

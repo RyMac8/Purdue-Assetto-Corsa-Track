@@ -3,7 +3,7 @@ Runs last, on the finished files. Only the numbers and shader names of materials
 Values are absolute, so running it twice gives the same file. The lap file (barriers, kerbs, cones) is left alone.
 How the numbers were found: the game's own street and country tracks light a surface about 0.25 in shade and 0.20 in sun; this track had 0.40 and 0.40,
 which made sunlit walls and lawns glare and shade look black next to them.
-usage: 15_materials.py [track folder] [--groups a,b,...] [--out folder]"""
+usage: 15_materials.py [track folder] [--groups a,b,...] [--out folder] [--files west_lafayette,buildings,freeroam]   (bigger free roam map: --files south,bypass,country)"""
 import sys,os,re,struct
 A,D,S,E='ksAmbient','ksDiffuse','ksSpecular','ksSpecularEXP'
 RB=r'rb\d+\w*'
@@ -15,6 +15,7 @@ T={
  'walls':[(r'(sid|brk|st|blk|roof|shg|trim|bg|stuc|wd)_\w+|stone|stonewall|found|retaining|far_build|background|trim|trimdark|panel|wood|baydoor|metalroof|metalwall|whitefence|polewood',None,{A:.47,D:.31},None),(r'rb\d+(_far)?','ksPerPixel',{A:.47,D:.31},None),
           (RB,'ksPerPixelMultiMap_NMDetail',{A:.47,D:.31,'detailNormalBlend':.7},None)],
  'glass':[(r'rb\d+_glass','ksPerPixel',{A:.37,D:.26,S:.45,E:120.,'fresnelC':.13,'fresnelEXP':4.,'fresnelMaxLevel':.42,'isAdditive':0.},'ksPerPixelReflection'),(r'atlas',None,{A:.42,D:.31,S:.25,E:60.},None),(r'hd_gl\w*','ksPerPixelMultiMap_NMDetail',{A:.38,D:.22,S:.9,E:220.,'fresnelC':.17,'fresnelEXP':4.,'fresnelMaxLevel':.55},None)],
+ 'land':[(r'land_m?\d+_m?\d+|land_-?\d+_-?\d+|far_land|town_far',None,{A:.335,D:.295},None),(r'road_(conc|shoulder|asph|asph2|lanes|chip|minor|path)',None,{A:.385,D:.355,S:.07,E:14.},None),(r'road_gravel|ln_edge',None,{A:.36,D:.325,S:0.},None),(r'ln_\w+',None,{A:.38,D:.34},None),(r'cw_(pic2?|lod|low|leaf|line)',None,{A:.345,D:.20},None),(r'cw_bark',None,{A:.35,D:.29},None),(r'cr_\w+_[sr]|cr_grass',None,{A:.345,D:.21},None),(r'cr_\w+',None,{A:.335,D:.295},None),(r'ho_(wall|roof)',None,{A:.47,D:.31},None),(r'ho_atlas',None,{A:.42,D:.31,S:.25,E:60.},None),(r'po_(conc|board|wood|white|red|yellow|track)|so_(block|post)',None,{A:.42,D:.33},None),(r'po_(steel|rail|railtop|far|lattice|black|wire|hv)|so_wire',None,{A:.38,D:.31},None),(r'po_sign',None,{A:.42,D:.35},None)],
  'metal':[(r'blackmetal|steel|blackrail|ironfence|galvanised',None,{A:.38,D:.31,S:.16,E:30.},None),(r'signs|trafficsigns|streetnames|signback|letters',None,{A:.42,D:.35},None)],
 }
 def rule(name,shader,groups):
@@ -47,4 +48,4 @@ def patch(src,dst,groups):
     os.replace(dst+'.new',dst);return n,k
 if __name__=='__main__':
     a=sys.argv[1:];opt=lambda k,d:a[a.index(k)+1] if k in a else d;g=opt('--groups',','.join(T)).split(',');F=a[0] if a and a[0][:2]!='--' else 'build/final/west_lafayette';O=opt('--out',F)
-    for f in('west_lafayette','buildings','freeroam'): n,k=patch(f'{F}/{f}.kn5',f'{O}/{f}.kn5',g);print(f'{f}: {k} of {n} materials set | groups',','.join(g))
+    for f in [q for q in opt('--files','west_lafayette,buildings,freeroam').split(',') if os.path.exists(f'{F}/{q}.kn5')]: n,k=patch(f'{F}/{f}.kn5',f'{O}/{f}.kn5',g);print(f'{f}: {k} of {n} materials set | groups',','.join(g))

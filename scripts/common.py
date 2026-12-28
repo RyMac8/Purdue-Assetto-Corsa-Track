@@ -31,7 +31,10 @@ def area_shape(r=70.,m=5):
     """ground that is built: the border plus r metres, inside the window, without what the first map already covers"""
     from shapely.geometry import Polygon,box
     g=Polygon(BND).buffer(r).intersection(box(X0+m,Y0+m,X1-m,Y1-m))
-    return g.difference(Polygon(AREA['old'])) if AREA else g
+    if not AREA: return g
+    g=g.difference(Polygon(AREA['old']))
+    if 'cut' in AREA: g=max(getattr(g:=g.difference(Polygon(AREA['cut'])),'geoms',[g]),key=lambda q:q.area)          # ground another builder covers (the bypass)
+    return g
 if os.path.exists('data/lap.json') and not AREA: LOOP=np.array(json.load(open('data/lap.json'))['points'])   # the lap the driver drew (route.py)
 PLAZA={283273597,283273596,779491569,283273614,860684558}
 OK='motorway trunk primary secondary tertiary residential unclassified living_street'.split();OK+=[o+'_link' for o in OK[:5]]

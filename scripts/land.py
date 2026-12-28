@@ -51,3 +51,6 @@ if __name__=='__main__':
     with PP(int(os.environ.get('JOBS',4))) as ex:
         for x,y,h,q in ex.map(_block,todo): miss+=int(np.isnan(h).sum());g[y-W[2]:y-W[2]+h.shape[0],x-W[0]:x-W[0]+h.shape[1]]=np.nan_to_num(h);c[y-W[2]:y-W[2]+h.shape[0],x-W[0]:x-W[0]+h.shape[1]]=q
     g.flush();c.flush();v=g[::7,::7];v=v[v!=0];print('cells without height',miss,'heights',round(float(v.min()),1),'to',round(float(v.max()),1))
+def golf():
+    '''holes, car park and drive of the golf course at the end of the map, read off the aerial photo (data/expand/ravines.py)'''
+    p=f'{D}/golf.json';return json.load(open(p)) if os.path.exists(p) else {}

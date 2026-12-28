@@ -1,0 +1,41 @@
+"""Proof for the bigger free roam map: the lap is untouched.   05t_lap_same.py <track folder before> <track folder after>
+1. every file the lap loads (models_lap.ini and what it lists, lap/ with surfaces, AI line and timing data, its menu files) is the same byte for byte
+2. free roam: everything solid of the old map is still there with the same shape; only the old outer wall and barricades may be gone (they are listed)"""
+import sys,os,re,hashlib;sys.path.insert(0,'scripts')
+import importlib.util
+import numpy as np
+sp=importlib.util.spec_from_file_location('ex','scripts/16_expand.py');EX=importlib.util.module_from_spec(sp);sp.loader.exec_module(EX)
+A,B=sys.argv[1:3];bad=0
+def sha(p):
+    h=hashlib.sha256()
+    with open(p,'rb') as f:
+        while b:=f.read(1<<24): h.update(b)
+    return h.hexdigest()
+def files(D):
+    o=['models_lap.ini']+[l[5:].strip() for l in open(f'{D}/models_lap.ini') if l.startswith('FILE=')]
+    for d in('lap','ui/lap'): o+=[os.path.relpath(os.path.join(r,f),D).replace(os.sep,'/') for r,_,q in os.walk(f'{D}/{d}') for f in q]
+    return o
+a,b=files(A),files(B);print('files of the lap layout:',len(a),'before,',len(b),'after');bad+=sorted(a)!=sorted(b)
+for f in a:
+    s=os.path.exists(f'{B}/{f}') and sha(f'{A}/{f}')==sha(f'{B}/{f}');bad+=not s;print('  ','same' if s else 'DIFFERENT',f,os.path.getsize(f'{A}/{f}'))
+print('LAP: EVERY FILE THE SAME, BYTE FOR BYTE' if not bad else 'LAP CHANGED')
+TR={};CE={}
+def solid(p):
+    F=EX.File(p);o={}
+    for d in F.nodes:
+        if d['cls']==1: o[d['name']]=hashlib.sha1(F.b[d['a']:d['e']]).hexdigest()
+        elif d['name'].startswith('1WALL_solid'): v,t=F.VT(d);TR[p,d['name']]=np.sort(np.array([hashlib.sha1(w.tobytes()).digest() for w in np.round(v[t][:,:,:3],3)+0.])) if len(t) else [];CE[p,d['name']]=v[t][:,:,:3].mean(1);o[d['name']]=hashlib.sha1(v[:,:6].tobytes()+t.tobytes()).hexdigest()
+        elif d['name'][:1].isdigit(): v,t=F.VT(d);o[d['name']]=hashlib.sha1(v[:,:6].tobytes()+t.tobytes()).hexdigest()
+    return o
+if os.path.exists(f'{B}/town.kn5'):
+    x,y=solid(f'{A}/west_lafayette.kn5'),solid(f'{B}/town.kn5');gone=[k for k in x if k not in y];new=[k for k in y if k not in x];ch=[k for k in x if k in y and x[k]!=y[k]];wrong=[k for k in gone if not k.startswith('1WALL_edge')];cut=[k for k in ch if k.startswith('1WALL_edge')];ch=[k for k in ch if k not in cut]
+    from shapely import contains_xy
+    import pickle
+    pa,pb=f'{A}/west_lafayette.kn5',f'{B}/town.kn5';area=pickle.load(open('data/shapes.pkl','rb'))['area'].buffer(0).buffer(.8);less=[]                # solid trunks of the old backdrop trees outside the old border may go, nothing may move or come new
+    for k in [k for k in x if k.startswith('1WALL_solid') and x[k]!=y.get(k)]:
+        c=CE[pa,k];ins=contains_xy(area,c[:,0],-c[:,2]);s=set(TR[pb,k]) if k in y else set()
+        import hashlib as _h
+        if s<=set(TR[pa,k]) and (len(TR[pa,k])-(len(TR[pb,k]) if k in y else 0))<=int((~ins).sum()): less.append(k)
+    ch=[k for k in ch if k not in less];wrong=[k for k in wrong if k not in less];print('solid pieces that lost only trunks of backdrop trees outside the old border:',len(less))
+    print('old town in free roam: solid parts',len(x),'| same',sum(x[k]==y.get(k) for k in x),'| old outer wall shortened',len(cut),'| changed',len(ch),ch[:5],'| new',len(new),'| left out',len(gone),'(old outer wall)' if not wrong else wrong[:8]);bad+=len(ch)+len(new)+len(wrong)
+print('OK' if not bad else 'FAULT');sys.exit(bool(bad))

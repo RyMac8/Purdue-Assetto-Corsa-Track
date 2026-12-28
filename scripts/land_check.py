@@ -40,7 +40,7 @@ def walk(files,L,step=.5,quiet=False):
     print('lines',len(own),'| %.1f km checked every %.1f m |'%(len(p)*step/1e3,step),'holes',int(hole.sum()),'| steps over 3 cm in a kink',int(np.nansum(d2>.06)),'| largest climb per half metre %.1f cm'%(100*np.nanmax(dz)))
     for nm,m in(('hole',hole),('kink',np.nan_to_num(d2)>.06)):
         k=np.where(m)[0]
-        for g in np.split(k,np.where(np.diff(k)>20)[0]+1)[:25]:
+        for g in np.split(k,np.where(np.diff(k)>20)[0]+1)[:int(__import__('os').environ.get('MAXG',25))]:
             if len(g): rep.append((nm,own[I[g[0]]]['name'],[round(float(v),1) for v in p[g[0]]],len(g),round(float(np.nan_to_num(d2)[g].max()),2)))
     if WL:
         B=np.vstack([a for a,_ in WL]);bn=np.repeat([n for _,n in WL],[len(a) for a,_ in WL]);i,k=cells(B);mid=(p[1:]+p[:-1])/2;kp=np.floor(np.column_stack([mid[:,0],-mid[:,1]])/C).astype(int);a,b=join(np.where(same&~hole[1:]&~hole[:-1],kp[:,0]*1000003+kp[:,1],-7),k);t=B[i[b]];h=z[a]+.55
@@ -50,7 +50,7 @@ def walk(files,L,step=.5,quiet=False):
         if len(t):
             cn=np.stack([q[0] for q in e],1);pt=np.stack([q[1] for q in e],1);f1=cn.argmax(1);f2=2-cn[:,::-1].argmax(1);A1,A2=pt[n,f1],pt[n,f2];q=np.column_stack([p[:,0],-p[:,1]]);q1,q2=q[a],q[a+1];cr=lambda o,u,v:(u[:,0]-o[:,0])*(v[:,1]-o[:,1])-(u[:,1]-o[:,1])*(v[:,0]-o[:,0]);x=(cr(q1,q2,A1)*cr(q1,q2,A2)<0)&(cr(A1,A2,q1)*cr(A1,A2,q2)<0);hit=sorted({(own[I[j]]['name'],bn[i[m]],round(float(p[j][0])),round(float(p[j][1]))) for j,m in zip(a[x],b[x])})
         else: hit=[]
-        print('unseen walls across a lane:',len(hit));rep+=[('wall',*h) for h in hit[:20]]
+        print('unseen walls across a lane:',len(hit));rep+=[('wall',*h) for h in hit[:int(__import__('os').environ.get('MAXW',20))]]
     if not quiet: [print('  ',*r) for r in rep]
     print('%.0f s'%(time.time()-t0));return rep,p,z,w,kind,I,own
 if __name__=='__main__': walk(sys.argv[1].split(','),json.load(open(sys.argv[2])))
