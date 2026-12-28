@@ -5,7 +5,7 @@ import pickle
 from land_strips import DS,DO,HALF,SO
 from scipy.ndimage import median_filter as MF
 ST=3.;OFF=np.arange(-HALF+DO/2,HALF,DO);NC=len(OFF)
-LINED={1,2,3,5,*range(9,42)}               # Kerber Road, 550 West, Division Road, 750 West and 125 North carry no paint on the photo
+LINED={1,2,3,5,*range(9,43),46}               # Kerber Road, 550 West, Division Road, 750 West and 125 North carry no paint on the photo
 def path(E,lo,hi,stiff=1.,step=2,c0=None,pull=0.):
     """best continuous line through a score picture; lo, hi = allowed columns per row"""
     n,m=E.shape;C=np.arange(m);big=1e5;lo=np.clip(np.asarray(lo,float),1,m-3);hi=np.clip(np.maximum(hi,lo+1),2,m-2);ok=(C[None]>=lo[:,None])&(C[None]<=hi[:,None]);e=np.where(ok,E-(0 if c0 is None else pull*abs(C[None]-c0[:,None])*DO),-big);S_=e[0].copy();B=np.zeros((n,m),'i2')

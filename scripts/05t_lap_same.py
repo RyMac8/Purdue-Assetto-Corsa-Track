@@ -36,6 +36,7 @@ if os.path.exists(f'{B}/town.kn5'):
         c=CE[pa,k];ins=contains_xy(area,c[:,0],-c[:,2]);s=set(TR[pb,k]) if k in y else set()
         import hashlib as _h
         if s<=set(TR[pa,k]) and (len(TR[pa,k])-(len(TR[pb,k]) if k in y else 0))<=int((~ins).sum()): less.append(k)
+    caps=np.array(json.load(open('data/expand/land/caps.json')) if os.path.exists('data/expand/land/caps.json') else []).reshape(-1,2)          # an old road end that a new bridge now covers: its end curb goes under the deck, at most 25 cm, only within 9 m of that point, only in the free roam copy
     lips=json.load(open('data/expand/land/lips.json')) if os.path.exists('data/expand/land/lips.json') else [];soft=[]          # pieces at a join that land_lip.py evened out: same corners and triangles, only heights, at most 7 cm and only right at the join
     if lips:
         Fa,Fb=EX.File(pa),EX.File(pb);na,nb=[{d['name']:d for d in F.nodes if d['cls']!=1} for F in(Fa,Fb)]
@@ -44,7 +45,8 @@ if os.path.exists(f'{B}/town.kn5'):
             (v,t),(w,u)=Fa.VT(na[k]),Fb.VT(nb[k])
             if v.shape!=w.shape or t.tobytes()!=u.tobytes() or not np.array_equal(v[:,[0,2]],w[:,[0,2]]): continue
             m=abs(v[:,1]-w[:,1])>1e-5;q=np.column_stack([v[m,0],-v[m,2]]);d=np.min([np.hypot(*(q-c).T) for c in lips],0) if m.any() else np.zeros(1)
-            if abs(v[:,1]-w[:,1]).max()<=.0701 and d.max()<20: soft.append(k)
+            dy=v[m,1]-w[m,1];capped=(np.min([np.hypot(*(q-c).T) for c in caps],0)<9.)&(dy>0)&(dy<=.2501) if m.any() and len(caps) else np.zeros(len(dy),bool)
+            if (abs(dy[~capped])<=.0701).all() and d.max()<20: soft.append(k);len(caps) and capped.any() and print('   old road end under a new bridge:',k,'lowered by up to %.0f cm'%(100*dy[capped].max()))
         print('pieces evened out right at a join (heights only, at most 7 cm):',len(soft),soft)
     ch=[k for k in ch if k not in less and k not in soft];wrong=[k for k in wrong if k not in less];print('solid pieces that lost only trunks of backdrop trees outside the old border:',len(less))
     print('old town in free roam: solid parts',len(x),'| same',sum(x[k]==y.get(k) for k in x),'| old outer wall shortened',len(cut),'| changed',len(ch),ch[:5],'| new',len(new),'| left out',len(gone),'(old outer wall)' if not wrong else wrong[:8]);bad+=len(ch)+len(new)+len(wrong)

@@ -755,3 +755,16 @@ New in free roam: Northwestern Avenue from campus north to the store, Sagamore P
 - Assumed: curbs 13 cm high; 13 generated houses that the map puts on a street are left out; shop fronts and wall colours are guesses, with the shop name in plain letters; which islands of the car park carry the lamps; back and sides of the store; length of the walls under the bridge.
 - Sagamore Parkway ends at the map edge before Soldiers Home Road. Going on to the east needs a second bridge and new scan data.
 - Not driven in the game yet.
+
+## The Happy Hollow loop and North River Road (28 Dec, evening; built and checked in the bigger map, not installed)
+Second area of the owner's wish for fun roads. New in free roam: Happy Hollow Road up the ravine from River Road (1.9 km), the rest of Sagamore Parkway east to just past Soldiers Home Road, the bridge over it with the ramps and a piece of Soldiers Home Road (0.5 km), and North River Road along the Wabash (1.2 km). With the roads from the afternoon this makes a loop: campus, River Road, Happy Hollow, Sagamore Parkway, Walmart, Northwestern Avenue, campus. Built in `x/north`, then merged.
+- Two more bridges (`land_over.py`): Soldiers Home Road over Sagamore Parkway with 7.8 m of room below and a raised walkway, and River Road over the creek at the old map edge. Deck heights are a middle line through the 2017 scan, without cars and trees. The first version followed a ridge in the scan and had a 0.5 m hump.
+- Concrete barrier and median on Sagamore Parkway, speed signs from the map data.
+- Fixed on the way: the foot of the curbs was lifted together with the curb in places, which made bumps along the edge (`land_mesh.py`, also better on Northwestern Avenue). Lines that start on a bridge were measured against the ground below it.
+- Lap: every file the same byte for byte.
+- One new exception in the lap check (`05t_lap_same.py`), free roam copy of the town only: the rounded end curb of the old River Road goes under the new bridge, 24.5 cm lower at most, allowed only within 9 m of that point. Everything else at a join keeps the 7 cm limit.
+- Smoothness: main roads 0.044 g rms at 100 km/h (before 0.047). Strongest bumps on the new roads: 1.4 g where the outermost test line climbs the ends of the bridge's walkway, 1.2 g in the right lane at the join on River Road. Side streets: up to 1.9 g on East Leslie Avenue, 2 to 4 cm at the outer edge where it straddles the old map border.
+- Load: 26.2 M triangles in all files. Busiest view 2.29 M triangles and 1,754 pieces (afternoon build 2.13 M and 1,766), so right at my own limit of about 2.3 M and 1,750. Frame rate not measured, the game was not started.
+- No holes in lanes. Unseen walls: the same two as before (The Ravines, one spot in the store's car park). Curb kinks of 7 to 9 cm at Bexley Road, Wiley Drive and South Salisbury Street. Shader settings, names, trees and buildings file OK.
+- Assumed: the photo shows the start of North River Road as a building site (2023), so its edges and lines on the first 270 m are my readings; it is asphalt here although newer pictures show concrete; where its centre line is dashed was readable on only 17 % of the photo; rails and girders of both bridges are generic; North River Road and Soldiers Home Road stop at the map edge.
+- Not driven in the game yet.

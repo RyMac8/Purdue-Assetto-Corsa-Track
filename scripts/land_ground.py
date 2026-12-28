@@ -164,6 +164,7 @@ def main():
         if len(k): h=contains_xy(PO[i].buffer(.03),c_[k,0],c_[k,1]);own[rs[k[h]]]=i
     left=rs[own[rs]<0]
     if len(left): kd=cKDTree(np.vstack([r['P'] for r in A]));wh=np.repeat(np.arange(len(A)),[len(r['P']) for r in A]);own[left]=wh[kd.query(cen[left])[1]]
+    HP_=json.load(open(f'{D}/hand.json')) if os.path.exists(f'{D}/hand.json') else {};SURF_={k for k,v in HP_.get('surface',{}).items() if v=='conc'};SURF_I=set(HP_.get('concrete_ids',[]))
     say('road triangles',len(rs),'without own road',len(left));area_={}
     for i,r in enumerate(A):
         t_=np.where(own==i)[0]
@@ -177,6 +178,7 @@ def main():
         else:                                                                                # drives: light on the photo = concrete, dark = asphalt, brownish = gravel
             c0=at('photo',r['P']).mean(0);lot=r['tags'][0].get('half');kind=np.full(len(t_),'conc' if r['tags'][0]['surface']=='concrete' else 'asph2') if lot else np.full(len(t_),'gravel' if c0[0]-c0[2]>14 or r['tags'][0].get('surface') in('gravel','unpaved','dirt') or r['tags'][0]['highway']=='track' else 'minor' if c0.mean()>165 else 'asph2')
         if r['group']=='main' and not by: jc=kd.query(cen[t_])[1];kind=np.where((r['h'][jc]*2>11.2)|(r.get('more') is not None),'lanes',kind)                       # wide town-like stretches: one picture per lane, counted from the middle line
+        if str(i) in SURF_ or set(np.atleast_1d(r['ids']).ravel().tolist())&SURF_I: kind=np.full(len(t_),'conc')                                         # concrete slabs seen on the photo (hand.json)
         cel=(cx[t_]+500)*10000+cy[t_]+500
         for kn in np.unique(kind):
             wtex=3.66 if kn in('conc','shoulder','lanes') else None

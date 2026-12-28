@@ -233,7 +233,7 @@ if __name__=='__main__':
                 if j: print('join',r['name'][:24],r['group'],'left/right edge moved by',j)
     import land_over as OV
     for k,(s0,s1) in DECK.items():                                                              # bridges over another road: heights from the scan again, the gap in the ground
-        if k<len(main): r=main[k];a,b=np.searchsorted(r['s'],[s0,s1]);OV.heights(r,a,b);r['deck']=[(int(a),int(b))];r['bridge']=[]
+        if k<len(main): r=main[k];a,b=np.searchsorted(r['s'],[s0,s1]);OV.heights(r,a,b,low=0. if str(k) in _H.get('oldend',{}) else .04);r['deck']=[(int(a),int(b))];r['bridge']=[];str(k) in _H.get('oldend',{}) and OV.start_on_old(r)
     for k,q in _H.get('open',{}).items():
         if int(k)<len(main): main[int(k)]['more']=[Polygon(v) for v in q]                          # the open middle of a junction, paved all over on the photo
     IS=[Polygon(q).buffer(0) for q in golf().get('islands',[])]                                 # grass islands of the car parks

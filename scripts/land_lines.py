@@ -52,6 +52,7 @@ def main():
     def cross(i,grow=0.,only=None):
         """pavement of all other public roads that touch road i"""
         q=[big[j] for j in T.query(PO[i])];q=[j for j in q if j!=i and not pair(i,j) and (only is None or A[j]['group'] in only)];return unary_union([PO[j].buffer(grow) for j in q]) if q else Polygon()
+    HP=json.load(open(f'{D}/hand.json')) if os.path.exists(f'{D}/hand.json') else {}       # centre lines and single lines read by eye off the photos
     bays=0;R=S['R'];prepare(R);km=dict(white=0.,yellow=0.)
     for k,r in enumerate(ra):
         e=E.get(k)
@@ -72,12 +73,20 @@ def main():
                 draw(bl+.1,'ln_white',.12,sel=bl-fl>2.4);draw(br-.1,'ln_white',.12,sel=fr-br>2.4)
                 if k==31: draw((bl+br)/2,'ln_white',.12,sel=s<62)
                 continue
-            if r['one'] and r['h'].max()<6 and k in range(14,26): oy,ow=e['l']*0-np.interp(s,r['s'],r['h'])+.35,np.interp(s,r['s'],r['h'])-.35;draw(oy,'ln_yellow',.12);draw(ow,'ln_white',.12)
+            if r['one'] and r['h'].max()<6 and k in(*range(14,26),44,45): oy,ow=e['l']*0-np.interp(s,r['s'],r['h'])+.35,np.interp(s,r['s'],r['h'])-.35;draw(oy,'ln_yellow',.12);draw(ow,'ln_white',.12)
             continue
         if 'd' in L:                                                              # bypass, one direction
             d,w,tg=L['d'],L['w'],r['tags'];ix=np.clip(np.searchsorted(r['s'],s),0,len(tg)-1);left=np.array([(tg[i].get('turn:lanes','|').split('|')[0]).startswith('left') for i in ix])
             if k in(11,26):                                                       # 3-4 lanes each way at the north end
-                y=L['y'];nl=np.maximum(np.round((w-y)/3.55),2);draw(y,'ln_yellow',.15);draw(y-.28,'ln_yellow',.12);draw(w,'ln_white',.15)
+                y=np.array(L['y'],float);w=np.array(w,float)
+                for h_ in HP.get('hand',{}).get(str(k),[]):                          # edges read by eye: lines just inside them, a shoulder beside the concrete barrier
+                    h_=np.array(h_,float);m=(s>=h_[0,0])&(s<=h_[-1,0]);b_=HP.get('barrier',{}).get('11') or [(1e9,0)];b_=np.array(b_,float)
+                    if k==11: sh=(s>b_[0,0]+8)&(s<b_[-1,0]-4)
+                    else: q_=at_line(r,s,0*s);c_=at_line(ra[11],b_[:,0],b_[:,1]);sh=np.array([LineString(c_).distance(Point(*v))<14 for v in q_])
+                    y[m]=np.interp(s[m],h_[:,0],h_[:,1])+.45+1.6*GF1(sh.astype(float),4.)[m];w[m]=np.interp(s[m],h_[:,0],h_[:,2])-.4
+                nl=np.maximum(np.round((w-y)/3.55),2);draw(y,'ln_yellow',.15);draw(w,'ln_white',.15);read=np.zeros(len(s),bool)
+                for h_ in HP.get('hand',{}).get(str(k),[]): read|=(s>=h_[0][0])&(s<=h_[-1][0])
+                draw(y-.28,'ln_yellow',.12,sel=~read)
                 for j in range(1,int(nl.max())): draw(y+(w-y)/nl*j,'ln_white',.12,DASH,sel=nl>j)
                 continue
             g=np.where(left)[0];lf=np.zeros(len(s))                                # 0 .. 1: the yellow line swings out over 45 m before the bay begins
@@ -96,16 +105,18 @@ def main():
             if k==10: y2=y+4.9*(1-smooth((s-780)/90))
             if k==15: y2=y+3.8*(1-smooth((s-930)/40))
             if k==13: y=np.interp(s,[0,60,122,160,215,330,360,400,440,480,550,600,640],[4.2,2.6,.9,1.2,.3,-.2,-.3,1.5,2,-.7,-.8,2.5,2.2]);y2=y
+            if str(k) in HP.get('yellow',{}): q=np.array(HP['yellow'][str(k)],float);m=(s>=q[0,0])&(s<=q[-1,0]);y=np.array(y,float);y[m]=np.interp(s[m],*q.T);y=GF1(y,2.);y2=y
+            if str(k) in HP.get('white',{}): q=np.array(HP['white'][str(k)],float);m=(s>=q[0,0])&(s<=q[-1,0]);a,b=np.array(a,float),np.array(b,float);a[m]=np.interp(s[m],q[:,0],q[:,1]);b[m]=np.interp(s[m],q[:,0],q[:,2]);a,b=GF1(a,2.),GF1(b,2.)
             wide=y2-y>1.;yq=GF1(L['q'][0],5.) if k!=13 else np.ones(len(s))
             kv=np.zeros(len(s));p=at_line(r,s,y);t=np.gradient(p,axis=0);a_=np.unwrap(np.arctan2(t[:,1],t[:,0]));kv=GF1(abs(np.gradient(GF1(a_,3)))/3.,8);z=np.interp(s,r['s'],r['z']);cv=np.gradient(np.gradient(GF1(z,8)))/9.;near_x=np.zeros(len(s),bool)
             if not XM.is_empty:
                 Xf=XM.buffer(70);near_x=inside(Xf,p)
-            solid=GF1(((kv>1/420.)|(cv<-.00042)|near_x|(k in(13,))).astype(float),14)>.18        # no passing: bends, crests, junctions, River Road (double line on the photo)
-            if k in DS: solid=DS[k]|(GF1(near_x.astype(float),14)>.18)                                      # read from the photo (land_dash.py)
+            solid=GF1(((kv>1/420.)|(cv<-.00042)|near_x|(k in(13,42))).astype(float),14)>.18        # no passing: bends, crests, junctions, River Road (double line on the photo)
+            if k in DS and k!=42: solid=DS[k]|(GF1(near_x.astype(float),14)>.18)                                      # read from the photo (land_dash.py)
             draw(y-.10,'ln_yellow',.10,sel=solid|wide);draw(y+.10,'ln_yellow',.10,sel=solid&~wide,);draw(y+.10,'ln_yellow',.10,DASH,sel=wide);draw(y,'ln_yellow',.11,DASH,sel=~solid&~wide)
             if wide.any(): draw(y2+.10,'ln_yellow',.10,sel=wide);draw(y2-.10,'ln_yellow',.10,DASH,sel=wide)
             if k==13: draw(a+3.6,'ln_white',.11,DASH);draw(b-3.6,'ln_white',.11,DASH)
-            elif k in(32,33): pass                                                # curbs, no edge lines
+            elif k in(32,33,42): pass                                                # curbs, no edge lines
             else: draw(a,'ln_white',.11,gap=X);draw(b,'ln_white',.11,gap=X)
             for u,v,sg in((y,a,-1),(y2,b,1)):                                       # more than one lane on a side
                 wd=(v-u)*sg;nl=np.round(wd/3.55)
@@ -114,6 +125,10 @@ def main():
                     f=nl>j
                     if f.sum()*3<25: continue
                     draw(u+sg*(wd-3.55*(nl-j)*0-0)*0+u*0+sg*3.45*j,'ln_white',.11,DASH,sel=GF1(f.astype(float),3)>.6)
+    for k,L in HP.get('paint',{}).items():                                           # single lines read off the photo: colour, width, [(metres along, offset), ...]
+        r=main[int(k)];surf.on(r)
+        for m,w,q in L:
+            q=np.array(q,float);n=max(3,int(np.hypot(*np.diff(q,axis=0).T).sum()/1.));u=np.interp(np.linspace(0,1,n),np.linspace(0,1,len(q)),np.arange(len(q)));v=np.column_stack([np.interp(u,np.arange(len(q)),q[:,c]) for c in(0,1)]);P.line(at_line(ra[int(k)],v[:,0],v[:,1]),m,w,np.ones(n,bool),None)
     surf.on(None)
     say('lines',round(P.n),'m2 paint, arrows',bays)
     # stop bars: public side roads that end on a main road; at signals also on the main road

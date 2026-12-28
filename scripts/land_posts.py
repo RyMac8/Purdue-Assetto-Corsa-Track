@@ -335,12 +335,16 @@ def main():
         if not np.isfinite(z): continue
         b=np.array([c[0],z,-c[1]]);tube(O,'po_conc',b-[0,.3,0],b+[0,.75,0],.28,.28,8,at=c);tube(O,'po_steel',b+[0,.7,0],b+[0,10.6,0],.10,.07,6,at=c);X.box(c,z,.28,3.);cnt['car park lamps']+=1
         for s_ in(-1,1): tube(O,'po_steel',b+[0,10.5,0],b+[.95*s_,10.6,.35*s_],.04,.04,4,at=c);boxy(O,'po_black',b+[1.2*s_,10.6,.44*s_],(s_,0),.32,.18,.09,at=c)
+    # speed limits: own list for the first roads, the map data for the rest
     lim={'bypass':'s50'};own={0:'s35',1:'s45',2:'s35',3:'s55',4:'s45',5:'s45',6:'s35',7:'s45',8:'s45',10:'s45',13:'s30',15:'s30',27:'s35',29:'s40',32:'s40',33:'s30',34:'s35',36:'s35',37:'s30'}
+    def limit(q,k,sp):
+        """speed limit of the map data at this spot"""
+        v='s'+str(q['tags'][min(k,len(q['tags'])-1)].get('maxspeed','')).split(' ')[0];return v if v in('s30','s35','s40','s45','s50','s55') else sp
     for i,q in enumerate(mainr):
         if q['s'][-1]<300 or q['ring']: continue
         sp=lim['bypass'] if q['part']=='bypass' else own.get(i,'s45');nn=len(q['P'])
         for sg in((1,) if q['one'] else (1,-1)):
-            for k in np.arange(130,nn-60,900)+(0 if sg>0 else 210): sign(q,int(k),sg,sp,2.4 if q['part']=='bypass' else 1.9)
+            for k in np.arange(130,nn-60,900)+(0 if sg>0 else 210): sign(q,int(k),sg,sp if i in own and q['part']!='bypass' else limit(q,int(k),sp),2.4 if q['part']=='bypass' else 1.9)
             rt=('r52','r231') if q['part']=='bypass' else ('r26',) if i==3 else ()
             if rt:
                 for k in np.arange(260,nn-60,1300)+(0 if sg>0 else 330): sign(q,int(k),sg,rt[0],2.4,rt[1:])

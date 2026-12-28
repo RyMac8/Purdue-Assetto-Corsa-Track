@@ -4,7 +4,7 @@ import pickle
 from scipy.ndimage import median_filter as MF
 E=pickle.load(open(f'{D}/edges.pkl','rb'));o={}
 R=pickle.load(open(f'{D}/roads_a.pkl','rb'))['main']
-for k in(1,2,3,5,10,15,27,32,33,37):
+for k in(1,2,3,5,10,15,27,32,33,37,42,46):
     e=E.get(k);L=(e or {}).get('L')
     if not L or 'a' not in L: print(k,'no line');continue
     A=np.load(f'{D}/strips/{k}.npy',mmap_mode='r');n=len(A);s=np.arange(n)*.25;y=np.interp(s,e['s'],L['y']);c=(y+20)/.1;a=np.asarray(A,'f4');Y=(a[...,0]+a[...,1])/2-a[...,2]
