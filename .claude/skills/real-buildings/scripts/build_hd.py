@@ -93,7 +93,7 @@ for j,w in enumerate(g.far):
     c=C[f'far{j}'];p=PK[list(C).index(f'far{j}')];d=(c['hi']-c['lo'])*FP;W,H=max(2,math.ceil(d[0]))+2*PAD,max(2,math.ceil(d[1]))+2*PAD;S=np.full((H*Q_,W*Q_,5),-1.);n=Vector(w['n'])
     for b in range(H*Q_):
         for a in range(W*Q_):
-            q=w['o']+w['u']*np.clip(((a+.5)/Q_-PAD)/FP,.02,w['L']-.02);r=(q[0]+n[0]*2.2,q[1]+n[1]*2.2,float(np.clip(w['y0']+((b+.5)/Q_-PAD)/FP,w['y0']+.02,w['y1']-.02)));h=bv.ray_cast(r,-n,5.)
+            q=w['o']+w['u']*np.clip(((a+.5)/Q_-PAD)/FP,.02,w['L']-.02);r=(q[0]+n[0]*2.2,q[1]+n[1]*2.2,float(np.clip(w['y0']+((b+.5)/Q_-PAD)/FP,w['y0']+.02,w['y1']-.02)));h=bv.ray_cast(r,-n,SP.get('far_reach',5.))
             if h[0] is None or abs(nn[h[2]][2])>.9: continue
             t=T[h[2]];x=np.array(h[0]);A_,B_,C_=V[t];v0,v1,v2=B_-A_,C_-A_,x-A_;d00,d01,d11,d20,d21=v0@v0,v0@v1,v1@v1,v2@v0,v2@v1;de=d00*d11-d01*d01;s=(d11*d20-d01*d21)/de;s2=(d00*d21-d01*d20)/de;g_=names[MI[h[2]]].startswith('glass');U=GU if g_ else UA;uv=U[t[0]]*(1-s-s2)+U[t[1]]*s+U[t[2]]*s2;S[b,a]=(*uv,MI[h[2]],float(g_),1.)
     FR.append((p,W,H,S));P=np.array(w['P']);uv=place(c,p,np.c_[(P-w['o'])@w['u'],P[:,2]]);o=sum(map(len,FV));FV.append(P);FU.append(uv);FN.append(np.tile(w['n'],(len(P),1)));FT+=[[o,o+i,o+i+1] for i in range(1,len(P)-1)]

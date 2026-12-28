@@ -79,6 +79,15 @@ def shrub():
 def brickr():
     """red brick with its own grey mortar: same photo, bricks tinted, joints kept"""
     q='data/cc0/Bricks020/Bricks020_2K-JPG_';a=np.asarray(Image.open(q+'Color.jpg').convert('RGB').resize((N,N),Image.LANCZOS),float);m=a.mean(2);d=np.asarray(Image.open(q+'Displacement.jpg').convert('L').resize((N,N),Image.LANCZOS),float);t=np.quantile(d,.30);j=np.clip((d-t+14)/22,0,1);r=noise(41,(18,5));k=(m/np.median(m[j>.9]))**.8;br=k[...,None]*np.array([1.,.60,.50])*.60*(.78+.44*r)[...,None];mo=(m/np.median(m[j<.2]) if (j<.2).any() else k)[...,None]*np.array([.86,.80,.72]);c=br*j[...,None]+mo*(1-j[...,None]);z=np.asarray(Image.open(q+'NormalGL.jpg').convert('RGB').resize((N,N),Image.LANCZOS));put('brickr',c,Image.fromarray(z))
+def brickk():
+    """red brick with scattered burnt, nearly black bricks: four small copies of 'brickr' (one tile = 2.44 m), about every 30th brick darkened"""
+    from scipy.ndimage import label,find_objects
+    q='data/cc0/Bricks020/Bricks020_2K-JPG_';two=lambda im:np.tile(np.asarray(im.resize((N//2,N//2),Image.LANCZOS),float),(2,2,1) if im.mode=='RGB' else (2,2));c=two(Image.open(f'{O}/brickr.png').convert('RGB'));d=two(Image.open(q+'Displacement.jpg').convert('L'));l,n=label(G(d,.6)>np.quantile(d,.36))
+    B=[(i+1,z) for i,z in enumerate(find_objects(l)) if 14<z[0].stop-z[0].start<34 and 60<z[1].stop-z[1].start<150 and min(z[0].start,z[1].start)>2 and max(z[0].stop,z[1].stop)<N-2];g=np.random.default_rng(83);D=[];m=np.zeros((N,N))
+    for k in g.permutation(len(B)):
+        i,z=B[k];u=np.array([z[0].start,z[1].start])
+        if len(D)<len(B)//20+1 and all(np.hypot(*(u-v))>90 for v in D): D.append(u);m[z]=g.uniform(.62,.78)
+    c*=1-G(m,.7)[...,None];put('brickk',c/255,Image.fromarray(two(Image.open(f'{O}/brickr_n.png').convert('RGB')).round().astype('u1')));print('bricks',len(B),'dark',len(D))
 def gblock():
     """glass blocks, 8 x 8 per tile: dark joints, soft pillow, slightly different tones, faint waves inside"""
     k=8;px=N/k;t=(y/N*k)%1;s=(x/N*k)%1;r,c=np.floor(y/N*k).astype(int),np.floor(x/N*k).astype(int);d=np.minimum(np.minimum(t,1-t),np.minimum(s,1-s))*px;g=np.random.default_rng(71);tn=(1+g.normal(0,.028,(k,k)))[r,c];j=np.clip((d-3.5)/2.5,0,1);e=np.exp(-((d-9)/5)**2)

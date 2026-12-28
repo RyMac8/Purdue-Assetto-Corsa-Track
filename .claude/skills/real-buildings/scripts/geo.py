@@ -21,6 +21,8 @@ class Geo:
     def wall(s,w):
         a,b=np.array(w['a'],float),np.array(w['b'],float);L=np.linalg.norm(b-a);u=(b-a)/L;n=np.array([u[1],-u[0]]);top=w['top'];top=[[0,top[0]],[L,top[1]]] if np.ndim(top[0])==0 else top;tx,ty=np.array(top,float).T;th=lambda x:np.interp(x,tx,ty);y0=w.get('y0',0.);dep=w.get('d',0.)
         pt=lambda x,y,d=0.:np.array([*(a+u*x+n*(d+dep)),y]);W=dict(w=w,pt=pt,L=L,u=u,n=n,th=th,id=w.get('id',s.key()));N3=np.array([*n,0]);O=[o for o in w.get('openings',[])];R=w.get('regions',[]);flush=[r for r in R if not r.get('d')]
+        if w.get('only_far'):                                                        # a side the spec builds from single parts: this outline only serves the far version and the outline check
+            s.far.append(dict(id=W['id'],P=[pt(0,y0),pt(L,y0)]+[pt(x,h) for x,h in zip(tx[::-1],ty[::-1])],o=pt(0,0),u=np.array([*u,0.]),n=N3,L=float(L),y0=float(y0),y1=float(ty.max())));return W
         X=sorted({0.,L,*[float(x) for x in tx if 0<x<L],*[float(np.clip(x,0,L)) for o in O+flush for x in o['r'][:2]]});X=[x for i,x in enumerate(X) if i==0 or x-X[i-1]>1e-4];cols=[]
         for x0,x1 in zip(X[:-1],X[1:]):
             m=(x0+x1)/2;Y={y0};t=min(th(x0),th(x1))
@@ -77,6 +79,11 @@ class Geo:
     def opening(s,W,o):
         """window, door or plain recess, with real depth: reveal, casing, sill, frame, sashes, bars, glass"""
         p=W['pt'];x0,x1,y0,y1=o['r'];rc=o.get('recess',.10);fr=o.get('frame','white');fw=o.get('fw',.06);n=np.array([*W['n'],0]);u=np.array([*W['u'],0]);rv=o.get('reveal',fr);st=o.get('style','fixed');gl=o.get('glass','glass0')
+        if st=='hole':                                                              # open bay (parking deck): only the thickness of the wall on the named sides, the spec builds what is behind it
+            q=o.get('sides','lrtb');ys=y1-o.get('arch',0.)
+            for k,P,d in(('l',[p(x0,y0,0),p(x0,y0,-rc),p(x0,ys,-rc),p(x0,ys,0)],u),('r',[p(x1,y0,-rc),p(x1,y0,0),p(x1,ys,0),p(x1,ys,-rc)],-u),('t',[p(x0,y1,-rc),p(x1,y1,-rc),p(x1,y1,0),p(x0,y1,0)],-Z),('b',[p(x0,y0,0),p(x1,y0,0),p(x1,y0,-rc),p(x0,y0,-rc)],Z)):
+                if k in q: s.poly(P,rv,1,d)
+            s.archtop(W,o,rc) if o.get('arch') else None;return
         s.poly([p(x0,y0,0),p(x0,y0,-rc),p(x0,y1,-rc),p(x0,y1,0)],rv,1,u);s.poly([p(x1,y0,-rc),p(x1,y0,0),p(x1,y1,0),p(x1,y1,-rc)],rv,1,-u);s.poly([p(x0,y1,-rc),p(x1,y1,-rc),p(x1,y1,0),p(x0,y1,0)],rv,1,-Z);s.poly([p(x0,y0,0),p(x1,y0,0),p(x1,y0,-rc),p(x0,y0,-rc)],rv,1,Z)
         if o.get('casing'):
             w,m=o['casing'][:2];t=o['casing'][2] if len(o['casing'])>2 else .025

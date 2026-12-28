@@ -3,6 +3,7 @@
  points: name -> {xyz:[east, north, height above the reference ground or null], s:[sigma_xy, sigma_h] or [sigma_x, sigma_y, sigma_h] (how far it may move, m), obs:{view:[px, py]}}        px from the left, py from the top; py or px may be null when only one is clear
  lines : [[p, q], ...] points that stand exactly above each other (same east/north)      level: [[p, q], ...] points at the same height
  azimuth + square: {along:[[p,q],...], across:[[p,q],...]}: a house with right angles. azimuth = compass direction of its long axis; the points of an 'along' pair lie on one line in that direction, 'across' at right angles to it
+ slant : [[p, q, degrees], ...] both points on one straight wall that is not at right angles to the rest; degrees = compass direction the wall faces
  walls : name -> [p_left, p_right]  (seen from outside)
  read  : wall -> view -> {label: [x0, y0, x1, y1] or [px, py]}         things to measure
 trace.py solve <id>   cameras and points together (least squares); prints the error of every point; writes trace_out.json
@@ -30,13 +31,27 @@ def load(id):
     for v in T['views'].values():
         if 'photo' in v: v['k']=list((jload(f'{D}/photos.json')[v['photo']]['camera']['camera_parameters'] or [0,0,0])[1:3])
     return D,T
+def lm(F,z,jac,n=200):
+    """same task as least_squares(loss='soft_l1'), but with normal equations: many times faster when there are over 700 unknowns"""
+    from types import SimpleNamespace
+    cost=lambda r:float((2*(np.sqrt(1+r*r)-1)).sum())/2;mu=1e-3;r=F(z);c=cost(r);k=0
+    while k<n:
+        k+=1;J=jac(z);w=1/np.sqrt(1+r*r);A=(J*w[:,None]).T@J;g=J.T@(w*r);d=np.diag(A).copy();ok=False
+        for _ in range(12):
+            st=np.linalg.solve(A+np.diag(mu*d+1e-12),-g);r2=F(z+st);c2=cost(r2)
+            if c2<c: ok=True;break
+            mu*=5
+        if not ok: break
+        dc=c-c2;z=z+st;r=r2;c=c2;mu=max(mu/8,1e-9)
+        if dc<1e-9*c+1e-10 or np.abs(st).max()<1e-7: break
+    J=jac(z);w=(1+r*r)**-.75;print(f'solved with normal equations: {k} rounds, cost {c:.3f}');return SimpleNamespace(x=z,jac=J*w[:,None])
 def solve(id):
     D,T=load(id);gz=surf();V=T['views'];P=T['points'];vn=list(V);pn=list(P);pr=[cam_prior(V[n],D,gz) for n in vn];C0=np.array([p[0] for p in pr]);SC=np.array([p[1] for p in pr])*np.array([[V[n].get('loose',1.)]*6+[1.] for n in vn]);y0=jload(f'{D}/facts.json')['ground']['reference']
     SC=np.where([[V[n].get('pin',False)]*7 for n in vn],1e-4,SC);X0_=np.array([[*P[n]['xyz'][:2],y0+(P[n]['xyz'][2] if P[n]['xyz'][2] is not None else 3.)] for n in pn],float);SP=np.array([[P[n].get('s',[.5,.5])[0],P[n].get('s',[.5,.5])[-2]]+[P[n].get('s',[.5,.5])[-1] if P[n]['xyz'][2] is not None else 30.] for n in pn]);o=[(vn.index(a),i,q) for i,n in enumerate(pn) for a,q in P[n].get('obs',{}).items()];nc=len(vn)*7
     for a in V:                                                          # views taken from the same spot share their position
         pass
     same=[(i,j) for i in range(len(vn)) for j in range(i) if 'lat' in V[vn[i]] and 'lat' in V[vn[j]] and (V[vn[i]]['lat'],V[vn[i]]['lon'])==(V[vn[j]]['lat'],V[vn[j]]['lon'])];L=[(pn.index(a),pn.index(b)) for a,b in T.get('lines',[])];E=[(pn.index(a),pn.index(b)) for a,b in T.get('level',[])];N=T.get('noise_px',1.5)
-    az=np.radians(T.get('azimuth',0.));ax=dict(across=np.array([np.sin(az),np.cos(az)]),along=np.array([np.cos(az),-np.sin(az)]));Q=[(pn.index(a),pn.index(b),ax['along' if w=='along' else 'across']) for w in('along','across') for a,b in T.get('square',{}).get(w,[])]
+    az=np.radians(T.get('azimuth',0.));ax=dict(across=np.array([np.sin(az),np.cos(az)]),along=np.array([np.cos(az),-np.sin(az)]));Q=[(pn.index(a),pn.index(b),ax['along' if w=='along' else 'across']) for w in('along','across') for a,b in T.get('square',{}).get(w,[])]+[(pn.index(a),pn.index(b),np.array([np.sin(np.radians(q)),np.cos(np.radians(q))])) for a,b,q in T.get('slant',[])]
     def F(z):
         C=C0+z[:nc].reshape(-1,7)*SC;X=X0_+z[nc:].reshape(-1,3)*SP;r=[]
         for c,i,q in o:
@@ -48,7 +63,7 @@ def solve(id):
         return np.r_[r,z]
     from scipy.optimize._numdiff import approx_derivative,group_columns   # most entries are zero: columns that share no row are worked out together
     z0=np.zeros(nc+3*len(pn));g=np.random.default_rng(0);S_=sum(np.abs(approx_derivative(F,z0+g.normal(0,.05,len(z0)),method='2-point')) for _ in(0,1))>0;gr=group_columns(S_);jac=lambda z:approx_derivative(F,z,method='2-point',sparsity=(S_,gr)).toarray()
-    s=least_squares(F,z0,jac,loss='soft_l1',x_scale='jac',max_nfev=400);C=C0+s.x[:nc].reshape(-1,7)*SC;X=X0_+s.x[nc:].reshape(-1,3)*SP;J=np.linalg.pinv(s.jac.T@s.jac);sd=np.sqrt(np.diag(J))[nc:].reshape(-1,3)*SP
+    s=least_squares(F,z0,jac,loss='soft_l1',x_scale='jac',max_nfev=400) if len(z0)<700 or os.environ.get('SVD') else lm(F,z0,jac);C=C0+s.x[:nc].reshape(-1,7)*SC;X=X0_+s.x[nc:].reshape(-1,3)*SP;J=np.linalg.pinv(s.jac.T@s.jac);sd=np.sqrt(np.diag(J))[nc:].reshape(-1,3)*SP
     for n,c,c0 in zip(vn,C,C0): print(f"view {n:8s} moved {np.linalg.norm(c[:2]-c0[:2]):.2f} m, height {c[2]-y0:+.2f}, heading {np.degrees(c[3]-c0[3]):+.2f}, tilt {np.degrees(c[4]-c0[4]):+.2f}, roll {np.degrees(c[5]):+.2f}, focal x{np.exp(c[6]-c0[6]):.3f}")
     e=[]
     for c,i,q in o: w=proj(C[c],X[i],V[vn[c]]);d=[w[k]-q[k] if q[k] is not None else 0. for k in(0,1)];e.append(np.hypot(*d));print(f"  {pn[i]:12s} {vn[c]:8s} off {d[0]:+6.1f} {d[1]:+6.1f} px") if np.hypot(*d)>2*N else None

@@ -703,3 +703,14 @@ Owner's words (from the side chat): keep improving, "pick a street of houses or 
 - All 15 track checks pass. Not driven in the game yet.
 - Guessed: Lambert's east side, annex and yard; Owen's courtyard and the outer side of its east hall (taken from the west hall); roof equipment; everything behind windows.
 - Bigger map packed again with the five halls and all its checks repeated: lap files the same byte for byte, no holes in the lanes, joins as before, no new bumps, shader settings and names OK. Busiest view 2.23 M triangles, 1,683 pieces. Still there as before: four small curb kinks on South Salisbury Street and one wall 183 m before the outer map edge at The Ravines. Not installed.
+
+## University Street: Armory, parking garage, Beering Hall (28 Dec, early morning; built and checked in both layouts, not installed)
+Chosen under the same words of the owner ("pick a street of houses or buildings on campus and just keep going"): OSM 117147171 (Armory), 75498205 (University Street Garage), 117147176 (Beering Hall). Reason: one street, all large and close to the road, all still plain generated boxes.
+- New in the tools: open bays without a window (`hole`, also with an arch) for parking decks, walls that only serve the far version (`only_far`), a faster solver for traces with many marks, straight walls at any angle (`slant`), a drawn brick with scattered dark bricks (`brickk` in `scripts/hd_tex.py`, from the CC0 brick already in use).
+- Triangles near / middle / far: Armory 10,122 / 7,350 / 432, garage 12,384 / 8,346 / 616, Beering 15,164 / 11,320 / 242.
+- All number checks pass. Outline limits with a written reason: Armory 0.6 m, garage 0.7 m, Beering 1.25 m (the map outline follows its wide eave).
+- Solid parts: only the general walls next to the three buildings and the garage's own outline changed; its entrances are open. Lap and free roam road files unchanged.
+- Load: busiest view 2.28 M triangles (before 2.29 M), most separate pieces in one view 1,812 (before 1,794; my own guide value is about 1,750). Frame rate not measured, the game was not started.
+- All 15 track checks pass. Not driven in the game yet.
+- Guessed: Armory: portal in the middle, east half of the south front mirrored, some parts from a 2007 view, banners redrawn without faces, roof boxes. Garage: inside is a dark picture about 9 m behind the openings, tower backs and doors. Beering: windows of the east end, back of the street wing, doors in recesses, shrubs.
+- Bigger map packed again with these three and all its checks repeated: lap files the same byte for byte, no holes in the lanes, no new bumps, shader settings, names, trees and buildings file OK. Busiest view 2.22 M triangles, 1,701 pieces. Still there as before: four small curb kinks on South Salisbury Street and one wall 183 m before the outer map edge at The Ravines. Not installed.
