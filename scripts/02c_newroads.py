@@ -6,7 +6,7 @@ from shapely.geometry import LineString,Point
 from scipy.ndimage import gaussian_filter1d as G1
 # middle line (map ways averaged by hand from their nodes), (metres along, height), half width kept flat, blend width, how far heaps are cut
 FIX=[dict(name='Williams Street, rebuilt after the scan',line=[(-572,-1000.5),(-588,-999.5),(-610,-998.5),(-627,-995.5),(-644,-989),(-659,-978),(-670,-965),(-694,-934.5),(-717,-905),(-749,-863),(-778,-828)],z=[(0,28.35),(48,28.8),(72,29.65),(205,33.6),(245,34.3),(275,34.65)],w=15.,b=10.,cut=75.),
- dict(name='South River Road under the railway',line=[(-300,-1108),(-343,-1150),(-385,-1195)],z=None,w=11.5,b=1.2,cut=0.)]
+ dict(name='South River Road under the railway',line=[(-308.8,-1110),(-334.7,-1150),(-358.2,-1186.7),(-370.8,-1206.7)],z=None,w=12.6,b=1.2,cut=0.)]
 if AREA:
     t=dict(np.load('data/terrain.npz'))
     if not os.path.exists('data/terrain_scan.npz'): shutil.copy('data/terrain.npz','data/terrain_scan.npz')

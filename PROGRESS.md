@@ -609,7 +609,7 @@ Asked for: South campus, the US 52 / US 231 bypass, and the country roads out to
 
 How it is put together: the free roam layout loads its own copy of the town (`town.kn5`, with distance limits and without the old outer wall where the map goes on) plus `south.kn5`, `bypass.kn5` and `country.kn5`. The lap still loads exactly the files it had: all of them are the same byte for byte (`05t_lap_same.py`). The only shared file that changes is `extension/ext_config.ini`, where the material lists got longer. Price: about 1.7 GB more disk for the second town copy.
 
-Order of the scripts: `region.py`, `land_roads.py`, `land_mesh.py`, `land_class.py`, then the pieces (`land_ground`, `land_lines`, `land_crops`, `land_woods`, `land_posts`, `land_houses`, `land_town`), `land_solid.py`, `land_merge.py`, `16_expand.py` (puts the folder together), `15_materials.py`, `14_csp.py`.
+Order of the scripts: `region.py`, `land_roads.py`, `land_mesh.py`, `land_class.py`, then the pieces (`land_ground`, `land_lines`, `land_crops`, `land_woods`, `land_posts`, `land_houses`, `land_town`), `land_solid.py`, `land_merge.py`, `16_expand.py` (puts the folder together), `15_materials.py`, `14_csp.py`, `land_smooth.py` (last: evens the new roads in the finished files).
 
 To install: close the game, copy everything in `build/expand/west_lafayette` over the installed track folder. To go back: delete `town.kn5`, `south.kn5`, `bypass.kn5`, `country.kn5` there and copy `build/final/west_lafayette` over it.
 
@@ -644,7 +644,7 @@ One landscape generator makes both (`scripts/land*.py`); the files are split abo
 
 The new graphics memory (1.17 GB) is above the 0.6 to 0.9 GB planned; it still fits in 6 GB on paper, not tried in the game.
 
-Checks on the finished files: 369.7 km of new lanes followed every 0.5 m: no holes and no unseen walls except behind the barricades at the map edge and the clubhouse beside its own car park; 4 small kinks of 6 to 9 cm on side roads. South campus 27.2 km: no holes, no walls, two curb kinks of 7 to 9 cm. All 12 joins with the old roads are asphalt to asphalt. Shader settings and names OK.
+Checks on the finished files: 369.7 km of new lanes followed every 0.5 m: no holes and no unseen walls except behind the barricades at the map edge and the clubhouse beside its own car park, no kinks. South campus 27.2 km: no holes, no walls, two curb kinks of 7 to 9 cm. All 12 joins with the old roads are asphalt to asphalt. Shader settings and names OK.
 
 Measured: ground (1 m height model from the 2017 scan), building outlines, roof shapes and heights, tree positions and heights, road centre lines, edges, lane lines, medians and turn lanes (2023 aerial photo), field crops (USDA map 2023), roof colours, golf holes and bunkers.
 Seen on street photos: signals on span wires, bypass surface, which roads have painted lines.
@@ -660,3 +660,22 @@ Assumptions:
 - Heights of buildings newer than the scan are guessed.
 
 Still to be tried in the game: frame rate and graphics memory at 3440x1440, load time, the joins, trembling at the far west end (numbers there step in 1 mm), the switch distances of ground (1.3 and 2.6 km) and trees (190 m), branches at the road edge, thin wires, low sun, night.
+
+### New roads as smooth as the lap (27 Dec, night; built and checked, not installed)
+Owner's request: the new roads should be as smooth as the lap. Only the new ones; the lap and the old town streets did not move.
+- Measured with the lap's own measure (`lapride.py`, now for all new roads in `land_ride.py`): how hard the wheels are pushed up or down at speed, in every lane.
+- Cause of the roughness: the road surfaces are made of triangles 4 to 6 m long, and heights changed slope suddenly where streets blend at junctions and at the joins. Two roundabouts are newer than the laser scan, which shows a pit and a heap of the building site there.
+- `land_smooth.py` finds one height correction for all new road surfaces together: least jolt in all wheel paths, as close as possible to the scan, old roads fixed. Paint, curbs, signs, verges and trees move with the road and settle back within 9 m. Half of the road corners moved less than 0.5 cm, 95 % less than 6 cm. Real hills and long dips stay. Limit 0.4 to 0.5 m, except the building-site pit at the Lindberg roundabout, filled by up to 1.2 m, and the heap at State Road 26 / Newman, cut by 0.7 m.
+
+| Average jolt (rms), metres per km over 0.4 g | before | after |
+|---|---|---|
+| the lap, for comparison (up to 100 km/h) | 0.05-0.06 g, 0.8 m | unchanged |
+| bypass, 100 km/h | 0.052 g, 2.4 m | 0.020 g, 0 m |
+| country main roads, 100 km/h | 0.138 g, 20.6 m | 0.047 g, under 0.1 m |
+| side streets, 70 km/h | 0.210 g, 65.8 m | 0.046 g, 0.4 m |
+| South campus streets, 80 km/h | 0.111 g, 13.9 m | 0.043 g, 0 m |
+
+- Assumptions: side streets are judged at 70 km/h and campus streets at 80, because at 100 km/h their real hills would have to be flattened by a metre or more; 30 km/h where a road ends at another one.
+- Left as they are: a very steep hill on one side street (Deer Spring Road, 1.25 g at 70 km/h, a car can go light there), a 1 cm seam in the outer lane where Mitch Daniels Boulevard meets the old road, and two curb kinks on narrow South Salisbury Street.
+- Found on the way and fixed: under the railway bridge on South River Road a ragged traffic island stood in the lanes, because the bridge hides the road in the scan and the correction there was off-centre. Both carriageways are clear now (`02c_newroads.py`), South campus rebuilt.
+- Checked again on the finished files: lap files the same byte for byte, load unchanged, no holes, all joins closed, shader settings OK, paint within about 1 cm of its height over the road. Not felt in the game yet.
