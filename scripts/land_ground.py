@@ -90,8 +90,34 @@ def edge_strip(n=512,h=2048,w=1.5,L_=12.):
     r=np.random.default_rng(8);g=np.asarray(Image.open('data/cc0/Gravel041/'+next(f for f in os.listdir('data/cc0/Gravel041') if f.endswith('_Color.jpg'))).convert('RGB').resize((n,n))).astype('f4');g=np.tile(g,(h//n,1,1));g=g/g.mean((0,1))*np.array((122,114,94),'f4');x=(np.arange(n)+.5)/n*2-1
     def nz(sx,sy): a=GF(r.normal(size=(h//2,n//2)).astype('f4'),(sy,sx),mode='wrap');return zoom(a/a.std(),2,order=1)
     lim=.34+.13*nz(400,26)+.09*nz(9,7);a=np.clip((lim-np.where(x<0,abs(x)*1.9,abs(x))+.12*nz(2,2))*5,0,1);return dds(Image.fromarray(np.dstack([g.clip(0,255),a*235]).astype('u1'),'RGBA'))
+def seams(q,z,tri,lab,A,PO,snap=.12):
+    """cuts the road triangles along the edge of the more important road, so two surfaces meet in a clean line; the ground keeps its shape and neighbours share the new corners"""
+    import shapely as sh
+    q=q.copy();z=z.copy();tri=tri.copy();lab=lab.copy();done=lab<=0;n0=len(tri)
+    for i in np.argsort([-r['rank'] for r in A],kind='stable'):
+        g=PO[i]
+        if g.is_empty: continue
+        b=g.bounds;c=q[tri].mean(1);k=np.where(~done&(c[:,0]>b[0]-20)&(c[:,0]<b[2]+20)&(c[:,1]>b[1]-20)&(c[:,1]<b[3]+20))[0]
+        if not len(k): continue
+        u=np.unique(tri[k]);P=sh.points(q[u]);sh.prepare(g);d=sh.distance(P,g.boundary);d=np.where(d<snap,0,np.where(sh.contains(g,P),d,-d));f=np.zeros(len(q));f[u]=d
+        e=np.sort(np.vstack([tri[k][:,[0,1]],tri[k][:,[1,2]],tri[k][:,[2,0]]]),axis=1);e=e[f[e[:,0]]*f[e[:,1]]<0]
+        if len(e):
+            e=np.unique(e,axis=0);t=(f[e[:,0]]/(f[e[:,0]]-f[e[:,1]]))[:,None];new=len(q)+np.arange(len(e));q=np.vstack([q,q[e[:,0]]*(1-t)+q[e[:,1]]*t]);z=np.r_[z,z[e[:,0]]*(1-t[:,0])+z[e[:,1]]*t[:,0]]
+            B=10**8;key=e[:,0].astype('i8')*B+e[:,1];o=np.argsort(key);key=key[o];new=new[o];x=np.sort(np.stack([tri[:,[0,1]],tri[:,[1,2]],tri[:,[2,0]]],1),axis=2);kk=x[...,0].astype('i8')*B+x[...,1];j=np.searchsorted(key,kk).clip(0,len(key)-1);m=np.where(key[j]==kk,new[j],-1);w=np.where((m>=0).any(1))[0];add=[];al=[];ad=[];keep=np.ones(len(tri),bool);keep[w]=False
+            for a in w:
+                T=tri[a];h=m[a];r=[]                                                          # walk round the triangle with the new corners put in; cut into triangles without thin ones
+                for s_ in range(3): r+=[int(T[s_])]+([int(h[s_])] if h[s_]>=0 else [])
+                nw={v for v in h if v>=0};out=[]
+                if len(nw)==1: v=next(iter(nw));y=r.index(v);r=r[y:]+r[:y];out=[(r[0],r[1],r[2]),(r[0],r[2],r[3])]
+                elif len(nw)==2:
+                    y=next(y for y in range(5) if r[y] in nw and r[(y+2)%5] in nw);r=r[y:]+r[:y];out=[(r[0],r[1],r[2])];L=lambda a_,b_:np.hypot(*(q[a_]-q[b_]));out+=[(r[0],r[2],r[3]),(r[0],r[3],r[4])] if L(r[0],r[3])<L(r[2],r[4]) else [(r[2],r[3],r[4]),(r[2],r[4],r[0])]
+                else: out=[(r[0],r[1],r[5]),(r[1],r[2],r[3]),(r[3],r[4],r[5]),(r[1],r[3],r[5])]
+                add+=out;al+=[lab[a]]*len(out);ad+=[done[a]]*len(out)
+            tri=np.vstack([tri[keep],np.array(add,tri.dtype)]);lab=np.r_[lab[keep],np.array(al,lab.dtype)];done=np.r_[done[keep],np.array(ad,bool)]
+        c=q[tri].mean(1);k=np.where(~done&(c[:,0]>b[0])&(c[:,0]<b[2])&(c[:,1]>b[1])&(c[:,1]<b[3]))[0];done[k[contains_xy(g.buffer(.03),c[k,0],c[k,1])]]=True
+    say('seams: triangles',n0,'->',len(tri));return q,z,tri,lab
 def main():
-    M=np.load(f'{D}/mesh.npz');S=pickle.load(open(f'{D}/shapes.pkl','rb'));rd=pickle.load(open(f'{D}/roads.pkl','rb'));q,z,tri,lab=M['q'],M['z'],M['tri'],M['lab'];V=np.column_stack([q[:,0],z,-q[:,1]]);A=rd['main']+rd['side'];say('loaded')
+    M=np.load(f'{D}/mesh.npz');S=pickle.load(open(f'{D}/shapes.pkl','rb'));rd=pickle.load(open(f'{D}/roads.pkl','rb'));A=rd['main']+rd['side'];say('loaded');q,z,tri,lab=seams(M['q'],M['z'],M['tri'],M['lab'],A,S['P']);V=np.column_stack([q[:,0],z,-q[:,1]])
     fn=np.cross(V[tri[:,1]]-V[tri[:,0]],V[tri[:,2]]-V[tri[:,0]]);N=np.zeros_like(V);[np.add.at(N,tri[:,i],fn) for i in range(3)];N/=np.linalg.norm(N,axis=1)[:,None]+1e-12;cen=q[tri].mean(1);cx,cy=np.floor(cen[:,0]/CL).astype(int),np.floor(cen[:,1]/CL).astype(int)
     os.makedirs(OUTL,exist_ok=True);T={'bypass':{},'country':{}};MT={'bypass':{},'country':{}};ME={'bypass':[],'country':[]}
     none=dds(Image.new('RGB',(16,16),(0,0,0)));det={'d_grass.dds':SK.cc('Grass004'),'d_pave.dds':None};gd=lambda a,k,hp,col,**kw:RM.grain(a,k,hp,col,**kw);D_={'d_grass.dds':gd('Grass004',1.1,.08,.5,sharp=.4),'d_gravel.dds':gd('Gravel041',1.2,.06,.4,sharp=.4),'d_rough.dds':gd('Ground037',1.35,.07,.55,sharp=.5),**{k:v for k,v in RM.details().items()}}
