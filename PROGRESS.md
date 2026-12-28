@@ -730,3 +730,15 @@ Chosen under the owner's words "just pick a street of houses or buildings on cam
 - All 15 track checks pass (the shader settings check stopped once on a file read error while large files were being copied; repeated alone: OK).
 - Guessed: insides of the garages (dark pictures), tower backs, gates and planters at Grant Street, the student center's south wall.
 - The bigger free roam map does not have these four yet; it gets them with the next batch.
+
+## The houses on ZBT's street (28 Dec, midday; built and checked in the normal map and in the bigger map, not installed)
+Owner's words (from the side chat): "do all the houses on the same street as ZBT". All 13 houses on David Ross Road that were still generated boxes: OSM 301841329, 301841331, 301841602, 301841603, 301841607, 301841328, 301841257, 220568267, 301841332 (ZBT's bedroom wing), 301841600, 301841609, 301841605, 301841608. Same detail level as the Greek houses before.
+- Method as before: street photos marked and turned into metres, plan and roof heights from the laser scan, letters and signs redrawn, textures CC0 or drawn by script.
+- All number checks pass. The outline check needed a wider limit with a written reason at every house (1.0 to 6.0 m): the map outlines here are up to several metres off, and the scan agrees with the models, not with the map. Each case was tested against the scan (example: 5.8 % of the model's outline without a roof above it, 21 % of the map's).
+- Fault found in the building check itself: height was compared after a shift, so points that miss the model counted as hits. Corrected in `check.py`; it does not loosen the check.
+- Solid parts: only the walls of these 13 houses changed. Lap and free roam road files unchanged.
+- Load, normal map: busiest view 2.27 M triangles (before 2.28 M), most separate pieces in one view 1,891 (before 1,833; my own guide value is about 1,750, so this is over it). Frame rate not measured, the game was not started.
+- All 15 track checks pass.
+- Bigger map packed again with these 13 and the four garage buildings, all its checks repeated: lap files the same byte for byte, no holes in the lanes, no unseen walls apart from the known one at The Ravines, shader settings, names, trees and buildings file OK. Busiest view 2.22 M triangles, 1,780 pieces. Still there as before: four small curb kinks on South Salisbury Street.
+- Guessed: the backs of nearly all houses, some side walls and roof equipment, windows behind trees. One house has an extension under construction since spring 2026; it is left out.
+- Not driven in the game yet.
