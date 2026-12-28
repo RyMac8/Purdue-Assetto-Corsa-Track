@@ -29,7 +29,7 @@ class Paint:
     def line(s,p,w,v=1): s.d.line(s.px(p),fill=v,width=max(1,int(round(w/s.c))),joint='curve');return s
     def get(s): return np.asarray(s.im)
 if __name__=='__main__':
-    S=pickle.load(open(f'{D}/shapes.pkl','rb'));c=2;b=(W[0],W[2],W[1],W[3]);h,w=NY//c,NX//c;g=grid('ground');t=grid('top');can=np.zeros((h,w),'f4');n=500                         # canopy height
+    S=pickle.load(open(f'{D}/shapes.pkl','rb'));S['allr']=S['allr'].union(S['deck'].buffer(1.5));c=2;b=(W[0],W[2],W[1],W[3]);h,w=NY//c,NX//c;g=grid('ground');t=grid('top');can=np.zeros((h,w),'f4');n=500                         # canopy height
     for j in range(0,h,n): a=t[j*c:(j+n)*c][:len(g[j*c:(j+n)*c])//c*c]-g[j*c:(j+n)*c];a=np.where(g[j*c:(j+n)*c]!=0,a,0)[:,:w*c];a=np.clip(a,0,45);can[j:j+n]=a.reshape(len(a)//c,c,w,c).max((1,3))[:h-j]
     P=Paint(b,c);bld=P.new()
     for x in osm():
@@ -60,7 +60,7 @@ if __name__=='__main__':
         if x['type']=='way' and q.get('highway') in('service','track'): sl.line(geo(x),6. if q.get('service') in(None,'parking_aisle') and q['highway']=='service' else 3.4)
         if x['type']=='way' and q.get('aeroway') in('runway','taxiway'): sm.line(geo(x),40. if q['aeroway']=='runway' else 16.)
         if x['type']=='way' and q.get('aeroway')=='apron' and len(x['geometry'])>3: sm.poly(Polygon(geo(x)).buffer(0))
-    cls[((sm.get()>0)|((sl.get()>0)&(dr>3.5)))&~wood]=9;cls[bld]=8;cls[wa]=7;isl=P.new();[isl.poly(q) for r_ in pickle.load(open(f'{D}/roads.pkl','rb'))['main'] for q in (r_.get('isl') or [])];isl=isl.get()>0;cls[isl]=5
+    cls[((sm.get()>0)|((sl.get()>0)&(dr>3.5)))&~wood]=9;cls[bld]=8;cls[wa]=7;isl=P.new();[isl.poly(q) for L_ in [pickle.load(open(f'{D}/roads.pkl','rb'))] for r_ in L_['main']+L_['side'] for q in (r_.get('isl') or [])];isl=isl.get()>0;cls[isl]=5
     fid=LB(np.isin(cls,(2,3,4))&~rd)[0].astype('i4');src=(rd&~isl);ii=EDT(src,return_distances=False,return_indices=True);cls=cls[ii[0],ii[1]]                       # under the roads: what lies beside them, so no grey rim shows
     np.save(f'{D}/cls.npy',cls);np.save(f'{D}/canopy.npy',np.where(tr|(tall&wood),np.clip(can*5,0,255),0).astype('u1'));np.save(f'{D}/field.npy',fid)
     R=P.new().poly(S['R']).get()>0;N='- woods corn soybeans wheat lawn tall_grass water building paved fairway green bunker pasture'.split();q=np.bincount(cls[R],minlength=14);print({N[i]:round(q[i]*4/1e6,2) for i in range(1,14)},'km2, fields',fid.max())

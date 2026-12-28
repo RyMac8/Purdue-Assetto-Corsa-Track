@@ -17,8 +17,8 @@ def ride(A,kd,L,top=100.):
         c=G1(pad,4/DX,axis=0)[m:m+len(c)];d=np.gradient(c,axis=0);d/=np.linalg.norm(d,axis=1)[:,None]+1e-9;r=np.column_stack([d[:,1],-d[:,0]]);k=np.linalg.norm(np.gradient(G1(d,3/DX,axis=0,mode='nearest'),DX,axis=0),axis=1);v=np.minimum(np.sqrt(9.81/np.maximum(k,1e-6)),top/3.6)
         for e,x in zip(l.get('stop',(0,0)),(t,t[-1]-t)):                                        # 30 km/h where the road ends at another one, braking 0.8 g
             if e: v=np.minimum(v,np.sqrt(8.3**2+2*.8*9.81*x))
-        for o in l.get('off',[0.]): R.append(dict(name=l['name'],off=o,s=t,p=c+r*o,v=v))
-    p=np.vstack([e['p'] for e in R]);z,w=LC.drop(A,p,near=None);i=0
+        for o in l.get('off',[0.]): R.append(dict(name=l['name'],up=bool(l.get('deck')),off=o,s=t,p=c+r*o,v=v))
+    p=np.vstack([e['p'] for e in R]);z,w=LC.ground(A,kd,p,np.concatenate([np.full(len(e['s']),e['up']) for e in R]));kd=np.array([n[:5] for n in np.unique(kd)])[np.unique(kd,return_inverse=True)[1]];i=0
     for e in R:
         n=len(e['s']);h=z[i:i+n];sf=np.where(w[i:i+n]>=0,kd[w[i:i+n]],'-');i+=n;ok=np.isfinite(h)&np.isin(sf,('1ROAD','1PAVE'));e['ok']=ok
         if ok.sum()<40: e['g']=np.zeros(n);e['crest']=np.zeros(n);e['h']=h;continue
@@ -35,7 +35,7 @@ def spots(R,lim=.4):
         for q in np.split(b,np.where(np.diff(b)>8/DX)[0]+1) if len(b) else []: j=q[abs(e['g'][q]).argmax()];o.append((float(e['g'][j]),e['name'],e['off'],round(float(e['s'][j])),[round(float(x),1) for x in e['p'][j]],round(e['v'][j]*3.6),len(q)*DX))
     return sorted(o,key=lambda a:-abs(a[0]))
 def ground(files):
-    G,_=LC.tris(files);return np.vstack([a for a,_ in G]),np.repeat([n[:5] for _,n in G],[len(a) for a,_ in G])
+    G,_=LC.tris(files);return np.vstack([a for a,_ in G]),np.repeat([n[:5]+('deck' if 'deck' in n else '') for _,n in G],[len(a) for a,_ in G])
 if __name__=='__main__':
     # land_ride.py <folder with town, south, bypass, country .kn5>: all new roads by kind, with stops at junctions as on the lap's speed estimate
     import land_smooth as S;from scipy.spatial import cKDTree

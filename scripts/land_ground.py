@@ -93,19 +93,19 @@ def edge_strip(n=512,h=2048,w=1.5,L_=12.):
 def seams(q,z,tri,lab,A,PO,snap=.12):
     """cuts the road triangles along the edge of the more important road, so two surfaces meet in a clean line; the ground keeps its shape and neighbours share the new corners"""
     import shapely as sh
-    q=q.copy();z=z.copy();tri=tri.copy();lab=lab.copy();done=lab<=0;n0=len(tri)
+    q=q.copy();z=z.copy();tri=tri.copy();lab=lab.copy();done=lab<=0;n0=len(tri);C=q[tri].mean(1);RM_=float(np.hypot(*(q[tri]-C[:,None]).transpose(2,0,1)).max());say('largest triangle %.1f m'%RM_)
     for i in np.argsort([-r['rank'] for r in A],kind='stable'):
         g=PO[i]
         if g.is_empty: continue
-        b=g.bounds;c=q[tri].mean(1);k=np.where(~done&(c[:,0]>b[0]-20)&(c[:,0]<b[2]+20)&(c[:,1]>b[1]-20)&(c[:,1]<b[3]+20))[0]
+        b=g.bounds;c=C;k=np.where(~done&(c[:,0]>b[0]-20)&(c[:,0]<b[2]+20)&(c[:,1]>b[1]-20)&(c[:,1]<b[3]+20))[0]
         if not len(k): continue
         u=np.unique(tri[k]);P=sh.points(q[u]);sh.prepare(g);d=sh.distance(P,g.boundary);d=np.where(d<snap,0,np.where(sh.contains(g,P),d,-d));f=np.zeros(len(q));f[u]=d
         e=np.sort(np.vstack([tri[k][:,[0,1]],tri[k][:,[1,2]],tri[k][:,[2,0]]]),axis=1);e=e[f[e[:,0]]*f[e[:,1]]<0]
         if len(e):
             e=np.unique(e,axis=0);t=(f[e[:,0]]/(f[e[:,0]]-f[e[:,1]]))[:,None];new=len(q)+np.arange(len(e));q=np.vstack([q,q[e[:,0]]*(1-t)+q[e[:,1]]*t]);z=np.r_[z,z[e[:,0]]*(1-t[:,0])+z[e[:,1]]*t[:,0]]
-            B=10**8;key=e[:,0].astype('i8')*B+e[:,1];o=np.argsort(key);key=key[o];new=new[o];x=np.sort(np.stack([tri[:,[0,1]],tri[:,[1,2]],tri[:,[2,0]]],1),axis=2);kk=x[...,0].astype('i8')*B+x[...,1];j=np.searchsorted(key,kk).clip(0,len(key)-1);m=np.where(key[j]==kk,new[j],-1);w=np.where((m>=0).any(1))[0];add=[];al=[];ad=[];keep=np.ones(len(tri),bool);keep[w]=False
-            for a in w:
-                T=tri[a];h=m[a];r=[]                                                          # walk round the triangle with the new corners put in; cut into triangles without thin ones
+            B=10**8;key=e[:,0].astype('i8')*B+e[:,1];o=np.argsort(key);key=key[o];new=new[o];mg=21+3*RM_;nb=np.where((c[:,0]>b[0]-mg)&(c[:,0]<b[2]+mg)&(c[:,1]>b[1]-mg)&(c[:,1]<b[3]+mg))[0];tn=tri[nb];x=np.sort(np.stack([tn[:,[0,1]],tn[:,[1,2]],tn[:,[2,0]]],1),axis=2);kk=x[...,0].astype('i8')*B+x[...,1];j=np.searchsorted(key,kk).clip(0,len(key)-1);m=np.where(key[j]==kk,new[j],-1);wi=np.where((m>=0).any(1))[0];w=nb[wi];m=m[wi];add=[];al=[];ad=[];keep=np.ones(len(tri),bool);keep[w]=False
+            for a,h in zip(w,m):
+                T=tri[a];r=[]                                                          # walk round the triangle with the new corners put in; cut into triangles without thin ones
                 for s_ in range(3): r+=[int(T[s_])]+([int(h[s_])] if h[s_]>=0 else [])
                 nw={v for v in h if v>=0};out=[]
                 if len(nw)==1: v=next(iter(nw));y=r.index(v);r=r[y:]+r[:y];out=[(r[0],r[1],r[2]),(r[0],r[2],r[3])]
@@ -113,8 +113,8 @@ def seams(q,z,tri,lab,A,PO,snap=.12):
                     y=next(y for y in range(5) if r[y] in nw and r[(y+2)%5] in nw);r=r[y:]+r[:y];out=[(r[0],r[1],r[2])];L=lambda a_,b_:np.hypot(*(q[a_]-q[b_]));out+=[(r[0],r[2],r[3]),(r[0],r[3],r[4])] if L(r[0],r[3])<L(r[2],r[4]) else [(r[2],r[3],r[4]),(r[2],r[4],r[0])]
                 else: out=[(r[0],r[1],r[5]),(r[1],r[2],r[3]),(r[3],r[4],r[5]),(r[1],r[3],r[5])]
                 add+=out;al+=[lab[a]]*len(out);ad+=[done[a]]*len(out)
-            tri=np.vstack([tri[keep],np.array(add,tri.dtype)]);lab=np.r_[lab[keep],np.array(al,lab.dtype)];done=np.r_[done[keep],np.array(ad,bool)]
-        c=q[tri].mean(1);k=np.where(~done&(c[:,0]>b[0])&(c[:,0]<b[2])&(c[:,1]>b[1])&(c[:,1]<b[3]))[0];done[k[contains_xy(g.buffer(.03),c[k,0],c[k,1])]]=True
+            ad_=np.array(add,tri.dtype);tri=np.vstack([tri[keep],ad_]);C=np.vstack([C[keep],q[ad_].mean(1)]);lab=np.r_[lab[keep],np.array(al,lab.dtype)];done=np.r_[done[keep],np.array(ad,bool)]
+        c=C;k=np.where(~done&(c[:,0]>b[0])&(c[:,0]<b[2])&(c[:,1]>b[1])&(c[:,1]<b[3]))[0];done[k[contains_xy(g.buffer(.03),c[k,0],c[k,1])]]=True
     say('seams: triangles',n0,'->',len(tri));return q,z,tri,lab
 def main():
     M=np.load(f'{D}/mesh.npz');S=pickle.load(open(f'{D}/shapes.pkl','rb'));rd=pickle.load(open(f'{D}/roads.pkl','rb'));A=rd['main']+rd['side'];say('loaded');q,z,tri,lab=seams(M['q'],M['z'],M['tri'],M['lab'],A,S['P']);V=np.column_stack([q[:,0],z,-q[:,1]])
@@ -173,10 +173,10 @@ def main():
             jc=kd.query(cen[t_])[1];oc=((cen[t_]-r['P'][jc])*r['n'][jc]).sum(1);kind=np.where((r['h'][jc]>5.6)&((oc>r['h'][jc]-3.05)|(oc<-r['h'][jc]+1.2)),'shoulder','conc')
         elif r['group']=='main': kind=np.full(len(t_),'asph2' if hw=='primary' else 'chip' if hw in('unclassified','residential') else 'asph')
         elif r['group']=='minor': kind=np.full(len(t_),'minor' if hw=='residential' else 'asph2')
-        elif r['group']=='path': kind=np.full(len(t_),'path')
+        elif r['group']=='path': kind=np.full(len(t_),'conc' if r['tags'][0].get('footway')=='sidewalk' else 'path')
         else:                                                                                # drives: light on the photo = concrete, dark = asphalt, brownish = gravel
             c0=at('photo',r['P']).mean(0);lot=r['tags'][0].get('half');kind=np.full(len(t_),'conc' if r['tags'][0]['surface']=='concrete' else 'asph2') if lot else np.full(len(t_),'gravel' if c0[0]-c0[2]>14 or r['tags'][0].get('surface') in('gravel','unpaved','dirt') or r['tags'][0]['highway']=='track' else 'minor' if c0.mean()>165 else 'asph2')
-        if r['group']=='main' and not by: jc=kd.query(cen[t_])[1];kind=np.where(r['h'][jc]*2>11.2,'lanes',kind)                       # wide town-like stretches: one picture per lane, counted from the middle line
+        if r['group']=='main' and not by: jc=kd.query(cen[t_])[1];kind=np.where((r['h'][jc]*2>11.2)|(r.get('more') is not None),'lanes',kind)                       # wide town-like stretches: one picture per lane, counted from the middle line
         cel=(cx[t_]+500)*10000+cy[t_]+500
         for kn in np.unique(kind):
             wtex=3.66 if kn in('conc','shoulder','lanes') else None

@@ -125,15 +125,26 @@ def finish(c,P,h,tg,ln,hw,ids,by,got):
     if by: cr=np.clip(cr,.0,.022)
     nk=5. if c['group']=='main' else 6.;zk=np.array(zk).T;dk=GF1(MED(zk-z0[:,None],(9,1),mode='nearest'),nk,axis=0,mode='nearest');lin=np.clip(np.gradient(dk,axis=1)/(np.maximum(h,1)[:,None]*.33),-.10,.10);dk=np.cumsum(np.column_stack([np.zeros(len(P)),(lin[:,1:]+lin[:,:-1])/2*h[:,None]*.333]),1);dk-=dk[:,[3]]                   # slope across never above 10 %
     return dict(c,P=P,s=s,k=dk,t=t,n=n,h=GF1(h,3,mode='nearest'),z=z,e=GF1(e,3,mode='nearest'),c=GF1(cr,6,mode='nearest'),tags=tg,lanes=ln,ids=ids,hw=hw[len(hw)//2],bridge=spans,got=got,rank=RANK.get(hw[len(hw)//2],1)+(20 if c['group']=='main' else 10 if c['group']=='minor' else 0)+(3 if c['part']=='bypass' and c['group']=='main' else 0)-(.5 if c['ring'] else 0))
+# what was read by eye on the unrolled aerial photos stays with the other traces in data/expand/land/hand.json (not in the repository):
+# hand = lane edges (metres along, left, right), two = divided streets: through lanes and the whole pavement with its turn lanes, deck = bridges (metres along), open = paved junction middles
+_H=json.load(open(f'{D}/hand.json')) if os.path.exists(f'{D}/hand.json') else {};HAND,TWO,DECK=({int(k):v for k,v in _H.get(q,{}).items()} for q in('hand','two','deck'))
+def two(k,r):
+    B,F=(np.array(q,float) for q in TWO[k]);s=r['s'];f=lambda q,i:GF1(np.interp(s,q[:,0],q[:,i]),4,mode='nearest');bl,br=f(B,1),f(B,2);g=np.arange(0,s[-1],1.);fl,fr=np.interp(g,F[:,0],F[:,1]),np.interp(g,F[:,0],F[:,2]);il,ir=np.interp(g,s,bl),np.interp(g,s,br);more=[]
+    for a,b in((np.minimum(fl,il),il+.6),(ir-.6,np.maximum(fr,ir))):
+        q=Polygon(np.vstack([at_line(r,g,a),at_line(r,g,b)[::-1]])).buffer(0).buffer(-.02);more.append(q)
+    base={q:v for q,v in r.items() if q not in('P','s','t','n','h','z','e','c','k','tags','lanes','ids','hw','bridge','got','rank')};o=finish(base,r['P']+r['n']*((bl+br)/2)[:,None],(br-bl)/2,r['tags'],r['lanes'],[r['hw']]*len(s),r['ids'],False,r['got']);o['more']=more;o['two']=dict(s=g,bl=il,br=ir,fl=np.minimum(fl,il),fr=np.maximum(fr,ir));o['edge']='0.15 m photo';return o
 def refine(k,r,E,opp):
     """second pass: pavement edges measured on the 0.15 m photo (land_marks.py)"""
+    if k in TWO: return two(k,r)
+    if k==35: r['h'][:]=4.15                                                      # two lanes round the roundabout
     e=E.get(k)
-    if e is None or r['ring'] or (r['one'] and r['part']!='bypass'): return r
+    if e is None or r['ring'] or (r['one'] and r['part']!='bypass' and k not in(28,29)): return r
     by=r['part']=='bypass' and r['one'];l,b,ql,qr=e['l'].copy(),e['r'].copy(),e['ql'],e['qr'];S_=e['s'];L=e.get('L')
     if L:                                                                          # the white lines are the surer guide where trees cover the edge
         w=L['w'];g=float(np.median(np.clip(b-w,.1,4.)[qr>.35])) if (qr>.35).any() else .4;b=np.where(qr>.22,np.maximum(b,w+.15),w+g)
         if 'a' in L: w=L['a'];g=float(np.median(np.clip(w-l,.1,4.)[ql>.35])) if (ql>.35).any() else .4;l=np.where(ql>.22,np.minimum(l,w-.15),w-g)
         elif 'y' in L: l=np.minimum(l,L['d']-3.75-.9)
+    elif k in(28,29): l,b=(GF1(MED(v,21,mode='nearest'),4,mode='nearest') for v in(l,b))
     else:
         for v,q in((l,ql),(b,qr)): m=np.median(v[q>.35]);bad=(q<.2)|(abs(v-m)>max(1.1,.3*abs(m)));v[bad]=np.nan;v[:]=fill(v,m)
         l,b=GF1(l,2.,mode='nearest'),GF1(b,2.,mode='nearest')
@@ -142,6 +153,7 @@ def refine(k,r,E,opp):
         for o in opp:
             d,i=cKD(o['P']).query(P);v=o['P'][i]-P;lat=(v*N).sum(1);f=(lat<-8)&(lat>-45)&(d<45)&((o['t'][i]*np.column_stack([-N[:,1],N[:,0]])).sum(1)<-.7);D_=np.where(f,np.minimum(D_,-lat),D_)
         o_=np.arange(e['T'].shape[1])*.1-e['T'].shape[1]*.05+.05;pv=np.array([np.mean(t[(o_>-max(min(dd/2+1,19),8))&(o_<-5.8)]>.5) if dd<90 else 0 for t,dd in zip(e['T'],D_)]);pv=MED(pv,9)>.62;l=np.where(pv,-D_/2-.6,np.maximum(l,-np.minimum(D_/2-.5,13.)));l=np.minimum(l,-4.6);l=GF1(MED(l,5,mode='nearest'),1.5,mode='nearest');r['paved_median']=pv
+    for q in HAND.get(k,[]): q=np.array(q,float);m=(S_>=q[0,0])&(S_<=q[-1,0]);l[m]=np.interp(S_[m],q[:,0],q[:,1]);b[m]=np.interp(S_[m],q[:,0],q[:,2])
     l,b=np.interp(r['s'],S_,l),np.interp(r['s'],S_,b);mid=GF1((l+b)/2,4,mode='nearest');P=r['P']+r['n']*mid[:,None];P=np.column_stack([soft(P[:,i],2.) for i in(0,1)]);h=GF1((b-l)/2,1.5,mode='nearest');base={q:v for q,v in r.items() if q not in('P','s','t','n','h','z','e','c','k','tags','lanes','ids','hw','bridge','got','rank')};o=finish(base,P,np.maximum(h,1.4),r['tags'],r['lanes'],[r['hw']]*len(P),r['ids'],by,r['got']);o['edge']='0.15 m photo'
     if k in(13,15): o['isl']=[Polygon(np.vstack([at_line(r,g['s'],g['a']),at_line(r,g['s'],g['b'])[::-1]])).buffer(0).buffer(-.05) for g in e['isl'] if np.ptp(g['s'])>25 and not(k==15 and g['s'][0]>1250)]
     return o
@@ -188,7 +200,7 @@ from scipy.spatial import cKDTree as cKD
 def poly(r,more=0.): a=r['P']-r['n']*(r['h']+more)[:,None];b=r['P']+r['n']*(r['h']+more)[:,None];return Polygon(np.vstack([a,b[::-1]])).buffer(0)
 def others(R):
     """the remaining public streets inside the border (minor) and the first metres of drives and lots (drive)"""
-    ids={p['id'] for p in picked()};net=unary_union([p['line'] for p in picked()]);N=net.buffer(75);prepare(R);G=golf();o=[dict(id=-1-i,part='side',name=l['name'],tags=dict(highway='service',surface=l['surface'],half=l['half']),line=LineString(l['line']),group='drive') for i,l in enumerate(G.get('lots',[]))]
+    ids={p['id'] for p in picked()};net=unary_union([p['line'] for p in picked()]);G=golf();N=unary_union([net.buffer(75),*[box(*q) for q in G.get('whole',[])]]);prepare(R);NW=unary_union([p['line'] for p in picked() if p['part']=='north'] or [Point(0,0)]).buffer(22);o=[dict(id=-1-i,part='side',name=l['name'],tags=dict(highway='service',surface=l['surface'],half=l['half']),line=LineString(l['line']),group='drive') for i,l in enumerate(G.get('lots',[]))]
     for x in osm():
         t=x.get('tags',{})
         if x['type']!='way' or 'highway' not in t or x['id'] in ids or len(x['geometry'])<2: continue
@@ -196,6 +208,7 @@ def others(R):
         if h.replace('_link','') in RANK: q=g.intersection(R);gr='minor'
         elif h=='service' or h=='track': q=g.intersection(N).intersection(R) if g.distance(net)<1.5 or t.get('service')!='driveway' else g.intersection(N.intersection(R));gr='drive'
         elif h in('cycleway',) or (h in('path','footway') and t.get('bicycle') in('designated','yes')): q=g.intersection(R);gr='path'
+        elif h=='footway' and t.get('footway')=='sidewalk' and g.intersects(NW): q=g.intersection(NW).intersection(R);gr='path'     # sidewalks along the town streets of the north
         else: continue
         for v in getattr(q,'geoms',[q]):
             if v.geom_type=='LineString' and v.length>4 and x['id'] not in G.get('drop',[]): o.append(dict(id=x['id'],part='side',name=name(x),tags=t if gr!='path' else {**t,'highway':'path'},line=v,group=gr))
@@ -218,6 +231,14 @@ if __name__=='__main__':
                 r=L[k]=reach_in(r,have)
                 L[k],j=fit_join(r,old,have)
                 if j: print('join',r['name'][:24],r['group'],'left/right edge moved by',j)
+    import land_over as OV
+    for k,(s0,s1) in DECK.items():                                                              # bridges over another road: heights from the scan again, the gap in the ground
+        if k<len(main): r=main[k];a,b=np.searchsorted(r['s'],[s0,s1]);OV.heights(r,a,b);r['deck']=[(int(a),int(b))];r['bridge']=[]
+    for k,q in _H.get('open',{}).items():
+        if int(k)<len(main): main[int(k)]['more']=[Polygon(v) for v in q]                          # the open middle of a junction, paved all over on the photo
+    IS=[Polygon(q).buffer(0) for q in golf().get('islands',[])]                                 # grass islands of the car parks
+    for r in side:
+        if r['tags'][0].get('half') and IS: g=poly(r);r['isl']=[q for q in IS if q.intersects(g)]
     pickle.dump(dict(main=main,side=side,region=R,have=have),open(f'{D}/roads.pkl','wb'))
     for r in sorted(main,key=lambda r:-r['s'][-1])[:24]: g=np.degrees(np.arctan(np.gradient(r['z'],r['s'])));print(r['name'][:22],r['hw'],'one' if r['one'] else 'ring' if r['ring'] else '',round(r['s'][-1]),'m, seen %.0f%%'%(100*r['got']),'width',np.round(np.percentile(2*r['h'],[5,50,95]),1),'steepest %.1f%%'%(100*np.tan(np.radians(abs(g).max()))),'bank up to %.1f%%'%(100*abs(r['e']).max()),'crown %.1f%%'%(100*np.median(r['c'])),'bridges',[(round(float(r['P'][(a+b)//2][0])),round(float(r['P'][(a+b)//2][1])),round((b-a)*ST)) for a,b in r['bridge']])
     print(len(main),'main roads',round(sum(r['s'][-1] for r in main)/1e3,1),'km |',{g:(sum(r['group']==g for r in side),round(sum(r['s'][-1] for r in side if r['group']==g)/1e3,1)) for g in('minor','drive','path')})

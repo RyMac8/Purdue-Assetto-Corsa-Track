@@ -70,7 +70,7 @@ def outline(m,x0,y0,c=2.):
         e=np.where(np.diff(np.r_[0,m[j].astype(int),0]))[0].reshape(-1,2);B_+=[box(x0+a*c,y0+j*c,x0+b*c,y0+(j+1)*c+.01) for a,b in e]
     g=unary_union(B_).buffer(1.6,join_style=1).buffer(-2.4).buffer(.8).simplify(.9);return [q for q in getattr(g,'geoms',[g]) if q.geom_type=='Polygon' and q.area>300]
 def main():
-    S=pickle.load(open(f'{D}/shapes.pkl','rb'));cls=np.load(f'{D}/cls.npy');fid=np.load(f'{D}/field.npy');rd=pickle.load(open(f'{D}/roads.pkl','rb'));surf(np.zeros((1,2)));b=(W[0],W[2],W[1],W[3]);P=Paint(b,2);r=np.random.default_rng(11);O=Out(256.);say('loaded')
+    S=pickle.load(open(f'{D}/shapes.pkl','rb'));S['allr']=S['allr'].union(S['deck'].buffer(1.5));cls=np.load(f'{D}/cls.npy');fid=np.load(f'{D}/field.npy');rd=pickle.load(open(f'{D}/roads.pkl','rb'));surf(np.zeros((1,2)));b=(W[0],W[2],W[1],W[3]);P=Paint(b,2);r=np.random.default_rng(11);O=Out(256.);say('loaded')
     lit=dict(ksAmbient=.40,ksDiffuse=.36);at_=dict(shader='ksTree',mk=dict(at=1),ksAmbient=.40,ksDiffuse=.24,ksAlphaRef=.42)
     for k,n in NM.items(): O.mat(f'cr_{n}',O.tex(f'cr_{n}.dds',top_tex(n)),name=f'crop_{n}',cell=512.,mesh=dict(far=2300.,shadow=False),**lit);O.mat(f'cr_{n}_s',O.tex(f'cr_{n}_s.dds',side_tex(n)),name=f'crop_{n}_edge',cell=384.,mesh=dict(far=520.,shadow=False),**at_);O.mat(f'cr_{n}_r',f'cr_{n}_s.dds',name=f'crop_{n}_row',cell=192.,mesh=dict(far=70.,shadow=False),**at_)
     O.mat('cr_grass',O.tex('cr_grass.dds',grass_tex()),name='tallgrass',cell=192.,mesh=dict(far=95.,shadow=False),**at_);say('pictures')

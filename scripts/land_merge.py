@@ -35,7 +35,11 @@ def merge(out,names,parts=('bypass','country')):
         nt=0
         for T,M,ME in P:
             for name,mat,V,N,uv,t,kw in fewer(ME[p]):
-                kw=dict(kw)
+                kw=dict(kw);V,N,t=np.array(V,'f4'),np.array(N,'f4'),np.asarray(t);b=~np.isfinite(V).all(1);bn=~np.isfinite(N).all(1)     # corners without a height (outside the height grid) go, missing directions point up
+                if bn.any(): N[bn]=(0,1,0)
+                if b.any():
+                    t0=len(t);t=t[~b[t].any(1)];u,t=np.unique(t,return_inverse=True);t=t.reshape(-1,3).astype('u2');V,N,uv=V[u],N[u],np.asarray(uv)[u];print('  ',name,'triangles without a height left out:',t0-len(t))
+                    if not len(t): continue
                 if kw.pop('plus',0): kw['far']+=float(np.linalg.norm(V-(V.min(0)+V.max(0))/2,axis=1).max())                 # limits count from the middle of a mesh
                 K.mesh(name,V,N,uv,t,ix[mat],**kw);nt+=len(t)
         K.save(f'{out}/{p}.kn5',p);print(p,'meshes',len(K.nodes),'triangles',nt,'materials',len(K.mat),'pictures',len(K.tex),round(os.path.getsize(f'{out}/{p}.kn5')/2**20),'MB')

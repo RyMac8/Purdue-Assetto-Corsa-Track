@@ -1,5 +1,6 @@
 """One connected ground for the countryside: roads, shoulders, ditches, fields, ravines and the land up to 4 km beyond the border in a single triangulation, so there is no seam anywhere -> data/expand/land/mesh.npz"""
 from land_roads import *
+import land_over as OV
 from scipy.spatial import Delaunay,cKDTree
 from shapely.strtree import STRtree
 import time
@@ -59,6 +60,13 @@ def corners(P,rank,free):
         r=8. if min(rank[i],rank[j])>20 else 5.5 if min(rank[i],rank[j])>10 else 2.5;z=x.buffer(r*2.2+3);u=P[i].union(P[j]).intersection(z);f=u.buffer(r).buffer(-r).difference(u).intersection(x.buffer(r*1.6+1))
         if f.area>.3: out[i if rank[i]<rank[j] else j].append(f)
     return out
+CURBED=('Northwestern Avenue','Cumberland Avenue');LIFT_=.13
+def lift(q,curb,allr,hard,UC,part=False):
+    """share of the curb height (0..1) at points beside a curbed street"""
+    on=[];off=[]
+    for c,f in curb:
+        e=np.roll(c,-1,0);g=np.roll(f,-1);m=np.maximum(np.ceil(np.linalg.norm(e-c,axis=1)/.25).astype(int),1);i=np.repeat(np.arange(len(c)),m);u=(np.arange(m.sum())-np.repeat(np.cumsum(m)-m,m))/m[i];p=c[i]+(e-c)[i]*u[:,None];b=f[i]&g[i];on.append(p[b]);off.append(c[f&~(np.roll(f,1)&g)])
+    o=shp.segmentize(UC.boundary,.5);o=shp.get_coordinates(o);inr=allr.buffer(-.15);prepare(inr);off.append(o[contains_xy(inr,o[:,0],o[:,1])]);on,off=np.vstack(on),np.vstack(off);d=cKDTree(on).query(q,distance_upper_bound=7.,workers=-1)[0];r=np.where(np.isfinite(d),1-smooth((d-2.6)/3.4),0.);k=np.where(r>0)[0];r[k]*=smooth(cKDTree(off).query(q[k],workers=-1)[0]/2.);k=k[contains_xy(hard.buffer(.03),q[k,0],q[k,1])];r[k]=0;return r
 def notch(have,A):
     """the new road starts 1 m inside the old one, under its end, so neither a gap nor grass shows at a join"""
     old=unary_union([pickle.load(open(f,'rb'))['road'].buffer(0) for f in('data/shapes.pkl','x/south/data/shapes.pkl')]);n=unary_union([poly(r) for r in A if r['group'] in('main','minor') and r['h'].mean()>1.5]);w=n.intersection(have).intersection(have.boundary.buffer(1.1)).intersection(old.buffer(.8));w=unary_union([q for q in G1_(w) if q.area>1.]).buffer(.02);h=have.difference(w).buffer(0);h=max(G1_(h),key=lambda q:q.area);print('   roads that start under the old ones:',len(G1_(w)));return h
@@ -74,15 +82,21 @@ def old_height(have):
 if __name__=='__main__':
     d=pickle.load(open(f'{D}/roads.pkl','rb'));main,side,R,have=d['main'],d['side'],d['region'],d['have'];B=border();have=notch(have,main+side);OW=box(X0,Y0,900,Y1).difference(R)          # the first map brings its own backdrop inside its window
     R=B.difference(have).buffer(0);R=unary_union([q for q in G1_(R) if q.area>200]);OW=OW.difference(R).buffer(0);prepare(R);prepare(have);dom=unary_union([B.buffer(FAR),box(X0-500,Y0-FAR,900+FAR,Y1+FAR)]).difference(unary_union([have,OW.buffer(.0)])).buffer(0);dom=max(G1_(dom),key=lambda q:q.area);prepare(dom);say('area %.1f km2, with the distance %.0f km2'%(R.area/1e6,dom.area/1e6))
-    A=main+side;rk=np.array([r['rank'] for r in A]);P=[poly(r) for r in A];pt=[r['part'] for r in A];F=corners(P,rk,lambda i,j:A[i]['one'] and A[j]['one'] and pt[i]==pt[j]=='bypass');P=[unary_union([p,*F[i]]) if i in F else p for i,p in enumerate(P)];P=[p.difference(unary_union(r['isl']).buffer(0)) if r.get('isl') else p for r,p in zip(A,P)];say('corners rounded',len(F))
+    A=main+side;rk=np.array([r['rank'] for r in A]);P=[poly(r).difference(OV.strip(r,.5)) if r.get('deck') else poly(r) for r in A];pt=[r['part'] for r in A];F=corners(P,rk,lambda i,j:A[i]['one'] and A[j]['one'] and pt[i]==pt[j]=='bypass');P=[unary_union([p,*F[i]]) if i in F else p for i,p in enumerate(P)];P=[unary_union([p,*r['more']]).buffer(.02) if r.get('more') else p for r,p in zip(A,P)];P=[p.difference(unary_union(r['isl']).buffer(0)) if r.get('isl') else p for r,p in zip(A,P)];say('corners rounded',len(F))
     grp=np.array([r['group'] for r in A]);U={g:unary_union([p for p,q in zip(P,grp) if q==g]).intersection(R.buffer(1.5)) for g in('main','minor','drive','path')};allr=unary_union(list(U.values())).simplify(.05);allr=unary_union([Polygon(p.exterior,[i for i in p.interiors if Polygon(i).area>3]) for p in G1_(allr)]).difference(have).buffer(0);prepare(allr);big=unary_union([U['main'],U['minor']]).difference(have);say('road polygons, area ha',round(allr.area/1e4,1))
+    CU=[i for i,x in enumerate(A) if (i<len(main) and x['part']=='north' and x['name'] in CURBED and i not in(28,29)) or x['name'].startswith('Walmart') or (i<len(main) and x['part']=='north' and x['ring'])];UC=unary_union([P[i] for i in CU]) if CU else Polygon();hard=unary_union([P[i] for i in range(len(A)) if grp[i] in('main','minor') or i in set(CU)]);prepare(hard)
+    CB=UC.boundary.buffer(.4).union(UC.buffer(6.).intersection(hard.boundary.buffer(.4))) if CU else Polygon();prepare(CB);curb=[]          # edges with a raised curb: the town streets of the north and the Walmart car park, round the corners into the side streets
     seg=[];epts=[];ne=0;PG=[]
     for g_ in G1_(allr):                                                              # the outline is rebuilt from its sampled points, so triangles can follow it exactly
         rr=[]
         for r in (g_.exterior,*g_.interiors):
-            c=shp.get_coordinates(dens(r,3.) if r.length>9 else dens(r,1.5));c=c[np.r_[True,np.linalg.norm(np.diff(c,axis=0),axis=1)>.4]]
+            c=shp.get_coordinates(dens(r,3.) if r.length>9 else dens(r,1.5))
+            if r.intersects(CB): c=shp.get_coordinates(dens(r,1.));f_=contains_xy(CB,c[:,0],c[:,1]);c=c[f_|(np.arange(len(c))%3==0)]
+            c=c[np.r_[True,np.linalg.norm(np.diff(c,axis=0),axis=1)>.4]]
             if len(c)<4: continue
-            i=np.arange(len(c))+ne;seg.append(np.column_stack([i,np.roll(i,-1)]));epts.append(c);ne+=len(c);rr.append(c)
+            i=np.arange(len(c))+ne
+            if r.intersects(CB): curb.append((c,contains_xy(CB,c[:,0],c[:,1])))
+            seg.append(np.column_stack([i,np.roll(i,-1)]));epts.append(c);ne+=len(c);rr.append(c)
         if rr and Polygon(rr[0]).area>.5: PG.append(Polygon(rr[0],rr[1:]))
     allr=unary_union([g.buffer(0) for g in PG]);prepare(allr);edge=np.vstack(epts);sl=[]
     for r in A:                                                                       # edge of the paved shoulders on the bypass
@@ -131,7 +145,10 @@ if __name__=='__main__':
         if len(new)<200: break
         q=np.vstack([q,new]);k=np.r_[k,np.full(len(new),6)]
     # every piece of road edge must be a triangle side: split the ones that are not
-    where=np.full(len(fixed),-1);i_=np.where(tag>=0)[0];where[tag[i_]]=i_;sg=where[seg];sg=sg[(sg>=0).all(1)];q=np.vstack([q,skirt]);k=np.r_[k,np.full(len(skirt),9)]
+    where=np.full(len(fixed),-1);i_=np.where(tag>=0)[0];where[tag[i_]]=i_;sg=where[seg];sg=sg[(sg>=0).all(1)];q=np.vstack([q,skirt]);k=np.r_[k,np.full(len(skirt),9)];cr_=[]
+    for c,f in curb:                                                                  # the top of the curb: a row of points 16 cm outside the edge
+        v=np.roll(c,-1,0)-np.roll(c,1,0);v/=np.linalg.norm(v,axis=1)[:,None]+1e-9;n_=np.column_stack([v[:,1],-v[:,0]]);g=c+n_*.16;w_=contains_xy(allr,g[:,0],g[:,1]);g[w_]=(c-n_*.16)[w_];f&=~contains_xy(allr,g[:,0],g[:,1])&contains_xy(R,g[:,0],g[:,1]);cr_.append(g[f])
+    if curb: g=np.vstack(cr_);dq=cKDTree(q).query(g)[0];g=g[dq>.09];q=np.vstack([q,g]);k=np.r_[k,np.full(len(g),8)];say('curb points',len(g))
     i_=np.where(k==0)[0];sj=i_[cKDTree(q[i_]).query(join_)[1]][js];sj=sj[sj[:,0]!=sj[:,1]];sk_=np.r_[np.ones(len(sg),k.dtype),np.zeros(len(sj),k.dtype)];sg=np.vstack([sg,sj]);say('rim points',len(join_),'kept',len(i_))
     for it in range(9):
         t=Delaunay(q).simplices;n_=len(q);key=lambda a,b:np.minimum(a,b).astype('i8')*n_+np.maximum(a,b);E_=np.unique(np.concatenate([key(t[:,a],t[:,b]) for a,b in((0,1),(1,2),(2,0))]));miss=~np.isin(key(sg[:,0],sg[:,1]),E_);ln=np.linalg.norm(q[sg[:,0]]-q[sg[:,1]],axis=1);miss&=ln>.16
@@ -139,10 +156,15 @@ if __name__=='__main__':
         if not miss.any(): break
         b_=sg[miss];md=(q[b_[:,0]]+q[b_[:,1]])/2;i_=np.arange(len(md))+len(q);q=np.vstack([q,md]);k=np.r_[k,sk_[miss]];sk_=np.r_[sk_[~miss],sk_[miss],sk_[miss]];sg=np.vstack([sg[~miss],np.column_stack([b_[:,0],i_]),np.column_stack([i_,b_[:,1]])])
     # heights
-    Z=Roads(main,side);z0=bare(q);inr=contains_xy(allr.buffer(.05),q[:,0],q[:,1]);z,near_=Z.height(q,z0,np.where(inr,11.,4.2));v=(~inr)&(near_<1.3);rng=np.random.default_rng(3);z[v]-=(.035+.03*rng.random(v.sum()))*smooth(near_[v]/.5)
+    Z=Roads([q for r in main for q in OV.cut(r)],side);z0=bare(q);inr=contains_xy(allr.buffer(.05),q[:,0],q[:,1]);z,near_=Z.height(q,z0,np.where(inr,11.,4.2));v=(~inr)&(near_<1.3);rng=np.random.default_rng(3);z[v]-=(.035+.03*rng.random(v.sum()))*smooth(near_[v]/.5)
     H=old_height(have);i0=np.where(k==0)[0];jn=q[i0];c=np.array([shp.get_coordinates(have.buffer(-.12).boundary.interpolate(have.buffer(-.12).boundary.project(shp.points(p))))[0] for p in jn[:0]]) if 0 else None
     inn=have.buffer(-.15);bd=inn.boundary;in0=contains_xy(d['have'].buffer(-.2),jn[:,0],jn[:,1]);pp=shp.get_coordinates(shp.shortest_line(shp.points(jn),bd))[1::2];pp[in0]=jn[in0];hz=H(pp);ok=np.isfinite(hz)&(abs(np.nan_to_num(hz,nan=1e4)-bare(jn))<2.5);say('join points',len(jn),'without old ground',int((~ok).sum()));hz=np.where(ok,hz,hz[ok][cKDTree(jn[ok]).query(jn)[1]]);dl=hz-z[i0];say('step to the old ground before blending: median %.2f, 95%% %.2f, most %.2f m'%(np.median(abs(dl)),np.percentile(abs(dl),95),abs(dl).max()))
     jt=cKDTree(jn);dj,ij=jt.query(q,k=4,distance_upper_bound=30.);w=1/np.maximum(dj,.05)**2*np.isfinite(dj);ij=np.minimum(ij,len(jn)-1);cor=(dl[ij]*w).sum(1)/np.maximum(w.sum(1),1e-12);z=z+np.where(np.isfinite(dj[:,0]),cor*(1-smooth(np.where(np.isfinite(dj[:,0]),dj[:,0],30)/28.)),0);z[i0]=hz-.004-.008*contains_xy(d['have'].buffer(-.2),jn[:,0],jn[:,1]);sk=k==9;z[sk]=H(q[sk])-.14;ns_=cKDTree(jn).query(q[sk])[1];z[sk]=np.where(np.isfinite(z[sk]),z[sk],hz[ns_]-.03)
+    if curb:                                                                          # ground behind a curb lies 13 cm higher, down to nothing at driveways and where the curb ends
+        z=z+LIFT_*lift(q,curb,allr,hard,UC)
+    for r in A:                                                                       # ground under a bridge deck stays clear of it
+        if r.get('deck'):
+            g=OV.strip(r,.9);en=unary_union([LineString([r['P'][e]-r['n'][e]*9,r['P'][e]+r['n'][e]*9]) for ab in r['deck'] for e in ab]).buffer(.12);i=np.where(contains_xy(g,q[:,0],q[:,1])&~contains_xy(en,q[:,0],q[:,1])&~contains_xy(allr.buffer(.03),q[:,0],q[:,1]))[0];zd=OV.zat(r,q[i])-.75;say('ground under the deck of',r['name'],'points',len(i),'lowered',int((z[i]>zd).sum()));z[i]=np.minimum(z[i],zd)
     # water lies a little deeper than its surface
     wt=[]
     for x in osm():
@@ -166,4 +188,4 @@ if __name__=='__main__':
     lab[contains_xy(allr,cen[:,0],cen[:,1])&(lab==0)]=2;far=~contains_xy(B,cen[:,0],cen[:,1])&~contains_xy(have.buffer(3),cen[:,0],cen[:,1]);lab[far]=-1
     a_,b_,c_=q[tri[:,0]],q[tri[:,1]],q[tri[:,2]];cr=(b_[:,0]-a_[:,0])*(c_[:,1]-a_[:,1])-(b_[:,1]-a_[:,1])*(c_[:,0]-a_[:,0]);tri[cr<0]=tri[cr<0][:,::-1]
     ar=abs(cr)/2;say('triangles',len(tri),'| road by label ha',{int(n):round(ar[lab==n].sum()/1e4,1) for n in(1,2,3,4)},'polygons ha',{g:round(U[g].intersection(R).area/1e4,1) for g in U},'| ground km2 %.1f, distance %.0f'%(ar[lab==0].sum()/1e6,ar[lab==-1].sum()/1e6))
-    np.savez(f'{D}/mesh.npz',q=q.astype('f8'),z=z,k=k.astype('i1'),tri=tri.astype('i4'),lab=lab);pickle.dump(dict(U=U,allr=allr,B=B,have=have,R=R,dom=dom,OW=OW,water=WT,P=P),open(f'{D}/shapes.pkl','wb'));say('done')
+    np.savez(f'{D}/mesh.npz',q=q.astype('f8'),z=z,k=k.astype('i1'),tri=tri.astype('i4'),lab=lab);pickle.dump(dict(U=U,allr=allr,B=B,have=have,R=R,dom=dom,OW=OW,water=WT,P=P,curb=curb,hard=hard,UC=UC,deck=unary_union([OV.strip(r) for r in A if r.get('deck')])),open(f'{D}/shapes.pkl','wb'));say('done')

@@ -1,5 +1,7 @@
 """Paint of the new roads, laid on the finished surface: measured lines (land_marks.py), stop bars, turn arrows, gravel and dust along the edges -> build/land/lines.pkl"""
 from land_kit import *
+import land_over as OV
+surf=OV.Over(surf)
 from land_roads import at_line,poly
 from land_roads import poly as r_poly
 from land_mesh import old_height
@@ -54,12 +56,22 @@ def main():
     for k,r in enumerate(ra):
         e=E.get(k)
         if e is None or r['ring']: continue
-        s=e['s'];L=e.get('L');X=cross(k,.3);Xb=cross(k,1.2,('main',));XM=cross(k,4.,('main',));[prepare(g) for g in(X,Xb,XM)];own=PO[k].buffer(-.06);prepare(own);sm=lambda o,q=1.2:GF1(o,q,mode='nearest')
+        s=e['s'];L=e.get('L');X=cross(k,.3);Xb=cross(k,1.2,('main',));XM=cross(k,4.,('main',));[prepare(g) for g in(X,Xb,XM)];surf.on(main[k]);own=PO[k].buffer(-.06)
+        if surf.r: sk=OV.strip(main[k],.3);own=own.union(sk.buffer(-.36)).buffer(.6).buffer(-.6);X,Xb,XM=[g.difference(sk.buffer(3.)) for g in(X,Xb,XM)]
+        prepare(own);sm=lambda o,q=1.2:GF1(o,q,mode='nearest')
         def draw(o,m,w,dash=None,gap=Xb,sel=None):
             q,oo=smooth_line(s,o);p=at_line(r,q,oo);kp=inside(own,p)&~inside(gap,p)&inside(R,p)
             if sel is not None: kp&=np.interp(q,s,sel.astype(float))>.5
             P.line(p,m,w,kp,dash)
         if L is None:
+            if r['one'] and k in(28,29):                                          # one lane with paved shoulders
+                hh=np.interp(s,r['s'],r['h']);draw(-hh+1.0,'ln_yellow',.12);draw(np.maximum(hh-1.9,-hh+4.6),'ln_white',.12);continue
+            if r['one'] and k in(30,31,34,36):                                    # town street between curbs: lanes counted from the right, the third one is a turn lane
+                q=main[k]['two'];f=lambda v:np.interp(s,q['s'],q[v]);bl,br,fl,fr=f('bl'),f('br'),f('fl'),f('fr')
+                if k!=31: draw((bl+br)/2,'ln_white',.12,DASH)
+                draw(bl+.1,'ln_white',.12,sel=bl-fl>2.4);draw(br-.1,'ln_white',.12,sel=fr-br>2.4)
+                if k==31: draw((bl+br)/2,'ln_white',.12,sel=s<62)
+                continue
             if r['one'] and r['h'].max()<6 and k in range(14,26): oy,ow=e['l']*0-np.interp(s,r['s'],r['h'])+.35,np.interp(s,r['s'],r['h'])-.35;draw(oy,'ln_yellow',.12);draw(ow,'ln_white',.12)
             continue
         if 'd' in L:                                                              # bypass, one direction
@@ -93,6 +105,7 @@ def main():
             draw(y-.10,'ln_yellow',.10,sel=solid|wide);draw(y+.10,'ln_yellow',.10,sel=solid&~wide,);draw(y+.10,'ln_yellow',.10,DASH,sel=wide);draw(y,'ln_yellow',.11,DASH,sel=~solid&~wide)
             if wide.any(): draw(y2+.10,'ln_yellow',.10,sel=wide);draw(y2-.10,'ln_yellow',.10,DASH,sel=wide)
             if k==13: draw(a+3.6,'ln_white',.11,DASH);draw(b-3.6,'ln_white',.11,DASH)
+            elif k in(32,33): pass                                                # curbs, no edge lines
             else: draw(a,'ln_white',.11,gap=X);draw(b,'ln_white',.11,gap=X)
             for u,v,sg in((y,a,-1),(y2,b,1)):                                       # more than one lane on a side
                 wd=(v-u)*sg;nl=np.round(wd/3.55)
@@ -101,6 +114,7 @@ def main():
                     f=nl>j
                     if f.sum()*3<25: continue
                     draw(u+sg*(wd-3.55*(nl-j)*0-0)*0+u*0+sg*3.45*j,'ln_white',.11,DASH,sel=GF1(f.astype(float),3)>.6)
+    surf.on(None)
     say('lines',round(P.n),'m2 paint, arrows',bays)
     # stop bars: public side roads that end on a main road; at signals also on the main road
     sig=[ll([(x['lat'],x['lon'])])[0] for x in osm() if x['type']=='node' and x.get('tags',{}).get('highway')=='traffic_signals'];sig=np.array([p for p in sig if R.contains(Point(*p))]).reshape(-1,2);MU=unary_union([PO[i] for i in range(len(main))]);prepare(MU);stops=[];nb=0
@@ -173,5 +187,26 @@ def main():
         a_,b_=np.array(b['a'],float),np.array(b['b'],float)
         for i in range(b['n']+1): c=a_+(b_-a_)*i/b['n'];P.line(np.array([c,c+[0,-b['depth']]]),'ln_yellow',.10)
         if b.get('line'): P.line(np.array([a_,b_]),'ln_yellow',.10)
+    isl_=unary_union([Polygon(q).buffer(0) for q in golf().get('islands',[])]).buffer(.22)                    # bay lines stop at the curbs of the islands
+    for a_,b_ in golf().get('bays',[]):
+        g_=LineString([a_,b_]).difference(isl_)
+        for q_ in getattr(g_,'geoms',[g_]):
+            if q_.length>.4: a_,b_=np.array(q_.coords[0]),np.array(q_.coords[-1]);P.line(np.linspace(a_,b_,max(2,int(np.hypot(b_[0]-a_[0],b_[1]-a_[1])/2)+1)),'ln_yellow',.10)
+    # ---- curbs of the town streets and the car park: gutter, face and top in concrete on the raised edge of the ground (land_mesh.py)
+    O.mat('ln_curb',O.tex('ln_curb.dds',noise_tex((151,148,140),.07,seed=31)),mesh=dict(far=520.,shadow=False),cell=192.,ksAmbient=.40,ksDiffuse=.37,ksSpecular=.03,ksSpecularEXP=12.);ar=S['allr'];prepare(ar);kc=0.
+    for c,f in S.get('curb') or []:
+        v=np.roll(c,-1,0)-np.roll(c,1,0);v/=np.linalg.norm(v,axis=1)[:,None]+1e-9;n_=np.column_stack([v[:,1],-v[:,0]]);w_=inside(ar,c+n_*.16);n_[w_]*=-1;f=f&~inside(ar,c+n_*.16)&inside(R,c)
+        if f.all(): c,n_,f=[np.concatenate([x,x[:1]]) for x in(c,n_,f)]
+        elif f.any(): k=int(np.where(~f)[0][0]);c,n_,f=np.roll(c,-k,0),np.roll(n_,-k,0),np.roll(f,-k)
+        else: continue
+        for a,b in np.where(np.diff(np.r_[0,f.astype(int),0]))[0].reshape(-1,2):
+            for a0 in range(a,b-1,30):
+                j=slice(a0,min(a0+31,b));p,q=c[j],n_[j]
+                if len(p)<2: continue
+                zi,ze,zt=surf(p-q*.30),surf(p-q*.01),surf(p+q*.165)
+                if not(np.isfinite(zi).all() and np.isfinite(ze).all() and np.isfinite(zt).all()): continue
+                zt=np.maximum(zt,ze)+.012;u=np.r_[0,np.cumsum(np.linalg.norm(np.diff(p,axis=0),axis=1))]/1.5;A_,B_,C_,D_,E_=g3(p-q*.30,zi+.008),g3(p,ze+.010),g3(p+q*.035,zt),g3(p+q*.175,zt),g3(p+q*.20,zt-.10);fc=np.column_stack([-q[:,0],np.full(len(p),.25),q[:,1]]);fc/=np.linalg.norm(fc,axis=1)[:,None];m_=p.mean(0);kc+=u[-1]*1.5
+                ribbon(O,'ln_curb',A_,B_,u,0.,.2,at=m_);ribbon(O,'ln_curb',B_,C_,u,.2,.3,N=fc,at=m_);ribbon(O,'ln_curb',C_,D_,u,.3,.4,at=m_);ribbon(O,'ln_curb',D_,E_,u,.4,.47,N=-fc*[1,-1,1],at=m_)
+    say('curbs %.1f km'%(kc/1e3))
     say('edge pieces',n);O.save('lines')
 if __name__=='__main__': main()

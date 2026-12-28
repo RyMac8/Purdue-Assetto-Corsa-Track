@@ -1,7 +1,7 @@
 """Proof for the bigger free roam map: the lap is untouched.   05t_lap_same.py <track folder before> <track folder after>
 1. every file the lap loads (models_lap.ini and what it lists, lap/ with surfaces, AI line and timing data, its menu files) is the same byte for byte
 2. free roam: everything solid of the old map is still there with the same shape; only the old outer wall and barricades may be gone (they are listed)"""
-import sys,os,re,hashlib;sys.path.insert(0,'scripts')
+import sys,os,re,hashlib,json;sys.path.insert(0,'scripts')
 import importlib.util
 import numpy as np
 sp=importlib.util.spec_from_file_location('ex','scripts/16_expand.py');EX=importlib.util.module_from_spec(sp);sp.loader.exec_module(EX)
@@ -36,6 +36,16 @@ if os.path.exists(f'{B}/town.kn5'):
         c=CE[pa,k];ins=contains_xy(area,c[:,0],-c[:,2]);s=set(TR[pb,k]) if k in y else set()
         import hashlib as _h
         if s<=set(TR[pa,k]) and (len(TR[pa,k])-(len(TR[pb,k]) if k in y else 0))<=int((~ins).sum()): less.append(k)
-    ch=[k for k in ch if k not in less];wrong=[k for k in wrong if k not in less];print('solid pieces that lost only trunks of backdrop trees outside the old border:',len(less))
+    lips=json.load(open('data/expand/land/lips.json')) if os.path.exists('data/expand/land/lips.json') else [];soft=[]          # pieces at a join that land_lip.py evened out: same corners and triangles, only heights, at most 7 cm and only right at the join
+    if lips:
+        Fa,Fb=EX.File(pa),EX.File(pb);na,nb=[{d['name']:d for d in F.nodes if d['cls']!=1} for F in(Fa,Fb)]
+        for k in ch:
+            if k in less or k.startswith('1WALL'): continue
+            (v,t),(w,u)=Fa.VT(na[k]),Fb.VT(nb[k])
+            if v.shape!=w.shape or t.tobytes()!=u.tobytes() or not np.array_equal(v[:,[0,2]],w[:,[0,2]]): continue
+            m=abs(v[:,1]-w[:,1])>1e-5;q=np.column_stack([v[m,0],-v[m,2]]);d=np.min([np.hypot(*(q-c).T) for c in lips],0) if m.any() else np.zeros(1)
+            if abs(v[:,1]-w[:,1]).max()<=.0701 and d.max()<20: soft.append(k)
+        print('pieces evened out right at a join (heights only, at most 7 cm):',len(soft),soft)
+    ch=[k for k in ch if k not in less and k not in soft];wrong=[k for k in wrong if k not in less];print('solid pieces that lost only trunks of backdrop trees outside the old border:',len(less))
     print('old town in free roam: solid parts',len(x),'| same',sum(x[k]==y.get(k) for k in x),'| old outer wall shortened',len(cut),'| changed',len(ch),ch[:5],'| new',len(new),'| left out',len(gone),'(old outer wall)' if not wrong else wrong[:8]);bad+=len(ch)+len(new)+len(wrong)
 print('OK' if not bad else 'FAULT');sys.exit(bool(bad))

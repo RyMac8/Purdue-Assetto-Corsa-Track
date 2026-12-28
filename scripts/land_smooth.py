@@ -11,6 +11,7 @@ from scipy.sparse.linalg import splu
 from scipy.sparse.csgraph import connected_components
 from scipy.ndimage import gaussian_filter1d as G1
 # TOP: top speeds on the bypass, country main roads, side streets, campus streets; CAP: largest move; PITS: roundabouts newer than the scan, which shows a building site there
+import land_over as OV
 NEW=('south','bypass','country');OUT='data/expand/land/smooth.npz';FADE=9.;TOP=(130.,100.,70.,80.);CAP=.4;PITS=((-4900,2024,110),(-3190,-330,90))
 DX=.5;GV=9.81;t0=time.time()
 say=lambda *a:print('%4.0f s'%(time.time()-t0),*a,flush=True);smooth=lambda u:np.clip(u,0,1)**2*(3-2*np.clip(u,0,1))
@@ -18,7 +19,9 @@ def surfaces(folder,files):
     A=[];K=[];F=[]
     for i,f in enumerate(files):
         g,_=LC.tris([f'{folder}/{f}.kn5'])
-        for t,n in g: A.append(t);K+=[n[:5]]*len(t);F+=[i]*len(t)
+        for t,n in g:
+            if 'deck' in n: continue
+            A.append(t);K+=[n[:5]]*len(t);F+=[i]*len(t)
     return np.vstack(A),np.array(K),np.array(F)
 def lines():
     """every new road: line, wheel paths across it, and at which ends one has to stop or turn off"""
@@ -26,6 +29,9 @@ def lines():
     for g in('main','side'):
         for i,r in enumerate(R[g]):
             if r['group'] not in('main','minor') and not r['tags'][0].get('half'): continue
+            if r.get('deck'):                                                             # a bridge deck is not part of the solution, it follows the road at both its ends
+                for q in OV.cut(r): f=(-.75,-.5,-.25,0,.25,.5,.75);L.append(dict(name=f"{g[0]}{i} {r['name'][:18]}",pts=q['P'],paths=[q['n']*(q['h']*v)[:,None] for v in f],top=TOP[1],go=[bool(np.linalg.norm(q['P'][e]-r['P'][e])>1) for e in(0,-1)]))
+                continue
             f=(-.82,-.6,-.4,-.2,0,.2,.4,.6,.82) if r['h'].mean()>5 else (-.75,-.5,-.25,0,.25,.5,.75);L.append(dict(name=f"{g[0]}{i} {r['name'][:18]}",pts=r['P'],paths=[r['n']*(r['h']*v)[:,None] for v in f],top=TOP[0] if r['part']=='bypass' and g=='main' else TOP[1] if g=='main' else TOP[2]))
     for l in json.load(open('x/south/data/lines.json')): L.append(dict(name=l['name'],pts=np.array(l['pts'],float),paths=[float(o) for o in np.arange(-6,6.1,1.)],top=TOP[1] if any(q in l['name'] for q in('primary','River Road')) else TOP[3]))
     return L,R['have']
@@ -40,7 +46,7 @@ def stops(L,free):
     for i,l in enumerate(L):
         q=np.asarray(l['pts'],float);l['stop']=[]
         for e,b in((0,min(3,len(q)-1)),(-1,-min(4,len(q)))):
-            d=q[e]-q[b];d/=np.linalg.norm(d)+1e-9;n=np.array(k.query_ball_point(q[e],5.),int);n=n[I[n]!=i];go=len(n)>0 and (abs(T[n]@d)>.82).any() and any((((P[k.query_ball_point(q[e],14.)]-q[e])@d)>5)) ;l['stop'].append(not(go or free(q[e])))
+            d=q[e]-q[b];d/=np.linalg.norm(d)+1e-9;n=np.array(k.query_ball_point(q[e],5.),int);n=n[I[n]!=i];go=len(n)>0 and (abs(T[n]@d)>.82).any() and any((((P[k.query_ball_point(q[e],14.)]-q[e])@d)>5)) ;l['stop'].append(not(go or free(q[e]) or l.get('go',(0,0))[e]))
 def speed(l,s,c,top):
     """what a quick car carries: 1 g sideways in bends, 30 km/h at a stop end with 0.8 g before and after it, never more than top"""
     d=np.gradient(c,axis=0);d/=np.linalg.norm(d,axis=1)[:,None]+1e-9;dx=s[1]-s[0];k=np.linalg.norm(np.gradient(G1(d,3/dx,axis=0,mode='nearest'),dx,axis=0),axis=1);v=np.minimum(np.sqrt(GV/np.maximum(k,1e-6)),top/3.6)
@@ -114,10 +120,22 @@ class Shift:
             P=np.column_stack([p[q,0],-p[q,1]]);_,w=LC.drop(s.A,P);h=w>=0
             if h.any(): b=bary(s.A,w[h],P[h]);o[q[h]]=(s.y[s.T[w[h]]]*b).sum(1)
         d,i=s.kd.query(p,distance_upper_bound=.006,workers=-1);h=np.isfinite(d);o[h]=s.y[i[h]];return o
+    def decks(s,p,y,o):
+        """everything on or in a bridge deck moves with the road at its two ends"""
+        R=pickle.load(open('data/expand/land/roads.pkl','rb'));o=o.copy()
+        for r in R['main']+R['side']:
+            for a,b in r.get('deck',[]):
+                g=OV.strip(r,1.);q=np.column_stack([p[:,0],-p[:,1]]);k=np.where(OV.contains_xy(g.buffer(.6),q[:,0],q[:,1]))[0]
+                if not len(k): continue
+                k=k[y[k]>OV.zat(r,q[k])-1.75];v=q[k]-r['P'][a];e=[]
+                _,i=cKDTree(r['P']).query(q[k]);off=np.clip(((q[k]-r['P'][i])*r['n'][i]).sum(1)/r['h'][i],-.9,.9);f=smooth((r['s'][i]-r['s'][a])/(r['s'][b]-r['s'][a]))
+                for c,sg in((a,-1),(b,1)): u=np.linspace(-.9,.9,13);w=r['P'][c]+r['t'][c]*sg*1.2+r['n'][c]*(u*r['h'][c])[:,None];e.append(np.interp(off,u,s(np.column_stack([w[:,0],-w[:,1]]))))
+                o[k]=e[0]*(1-f)+e[1]*f;say('deck of',r['name'],'moves by %.1f cm at one end, %.1f at the other'%(100*np.median(e[0]),100*np.median(e[1])))
+        return o
 def apply(src,dst):
     S=Shift(f'{src}/town.kn5');say('road surface ready')
     for f in NEW:
-        k=kn5.read(f'{src}/{f}.kn5');raw=np.frombuffer(k['raw'],'u1').copy();ns=[n for n in k['nodes'] if n['cls']==2 and n['nv']];off=np.concatenate([n['v']+44*np.arange(n['nv']) for n in ns]);x,y,z=(raw[off[:,None]+np.arange(4*a,4*a+4)].copy().view('<f4').ravel() for a in(0,1,2));o=S(np.column_stack([x,z]).astype(float));new=(y+o).astype('<f4');raw[off[:,None]+np.arange(4,8)]=new.view('u1').reshape(-1,4);open(f'{dst}/{f}.kn5','wb').write(raw.tobytes());say(f,'corners',len(x),'moved',int((abs(o)>5e-4).sum()),'most %.2f m'%abs(o).max())
+        k=kn5.read(f'{src}/{f}.kn5');raw=np.frombuffer(k['raw'],'u1').copy();ns=[n for n in k['nodes'] if n['cls']==2 and n['nv']];off=np.concatenate([n['v']+44*np.arange(n['nv']) for n in ns]);x,y,z=(raw[off[:,None]+np.arange(4*a,4*a+4)].copy().view('<f4').ravel() for a in(0,1,2));pp=np.column_stack([x,z]).astype(float);o=S.decks(pp,y,S(pp));new=(y+o).astype('<f4');raw[off[:,None]+np.arange(4,8)]=new.view('u1').reshape(-1,4);open(f'{dst}/{f}.kn5','wb').write(raw.tobytes());say(f,'corners',len(x),'moved',int((abs(o)>5e-4).sum()),'most %.2f m'%abs(o).max())
 if __name__=='__main__':
     if sys.argv[1]=='solve': solve(sys.argv[2])
     else: apply(sys.argv[2],sys.argv[3])

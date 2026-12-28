@@ -9,12 +9,12 @@ def sign_sheet(names):
     """faces: the town's own, plus higher speed limits, route shields, street names and railway crossing signs -> picture, cells"""
     import signs as SG
     for v in('45','50','55'): SG.F['s'+v]=SG.F['s40']
-    A=Image.new('RGB',(2048,2048),(150,154,156));U={};x=y=m=0;W_,K_,G_,B_,R_,Y_=(240,240,236),(24,24,24),(18,98,62),(20,60,130),(182,24,34),(247,196,30)
+    A=Image.new('RGB',(2048,4096),(150,154,156));U={};x=y=m=0;W_,K_,G_,B_,R_,Y_=(240,240,236),(24,24,24),(18,98,62),(20,60,130),(182,24,34),(247,196,30)
     def put(n,im,size,shape=None,low=2.1):
         nonlocal x,y,m
         w,h=im.size
         if x+w+6>2048: x=0;y+=m+6;m=0
-        assert y+h<2048,n;b=Image.new('RGB',(w+4,h+4),im.getpixel((w//2,2)));A.paste(im,(x+2,y+2));U[n]=(((x+2.5)/2048,(y+2.5)/2048,(x+w+1.5)/2048,(y+h+1.5)/2048),size,shape,low);x+=w+6;m=max(m,h)
+        assert y+h<4096,n;b=Image.new('RGB',(w+4,h+4),im.getpixel((w//2,2)));A.paste(im,(x+2,y+2));U[n]=(((x+2.5)/2048,(y+2.5)/4096,(x+w+1.5)/2048,(y+h+1.5)/4096),size,shape,low);x+=w+6;m=max(m,h)
     for n in('stop','yield_','allway','s30','s35','s40','s45','s50','s55','rab','curve','curver','chevl','chevr','obj','lanel','stopah','keepr','owr','noentry'): f=SG.F[n];put(n,SG.face(n),f[:2],f[2],f[3])
     def shield(t,kind):
         im=Image.new('RGB',(400,400),K_);d=ImageDraw.Draw(im)
@@ -194,7 +194,9 @@ def main():
                 pm=np.interp(q['s'],np.linspace(0,q['s'][-1],len(q['paved_median'])),q['paved_median'].astype(float))>.3
             else: pm=np.zeros(len(P_),bool)
             c=P_+n_*sg*(h+.55)[:,None];ed=surf(P_+n_*sg*(h-.1)[:,None]);dr=np.nanmin([surf(P_+n_*sg*(h+d)[:,None]) for d in(3.,4.5,6.,8.)],axis=0);dr2=surf(P_+n_*sg*(h+3.5)[:,None]);need=((ed-dr>2.7)&(ed-dr2>.75));need=GF1(need.astype(float),3)>.35;br=np.zeros(len(P_),bool)
+            for a,b_ in q.get('deck',[]): need[max(a-20,0):a]=True;need[b_+1:b_+21]=True;need[a:b_+1]=False
             for a,b_ in q['bridge']: br[max(a-1,0):b_+2]=True;need[max(a-18,0):b_+19]=True
+            for a,b_ in q.get('deck',[]): pm[a:b_+1]=True
             ok=~contains_xy(xo,c[:,0],c[:,1])&contains_xy(R,c[:,0],c[:,1])&~pm;need&=ok
             e=np.where(np.diff(np.r_[0,need.astype(int),0]))[0].reshape(-1,2);g=[]
             for a,b_ in e:
@@ -326,7 +328,14 @@ def main():
         for s_ in(-1.32,1.32): X.post(c+w*s_,2.)
         for s_ in(1,-1): X.plate(U,'golf',np.array([c[0],y+1.28,-c[1]])+np.array([f_[0],0,-f_[1]])*.07*s_,f_*s_)
         cnt['golf course sign']+=1
-    lim={'bypass':'s50'};own={0:'s35',1:'s45',2:'s35',3:'s55',4:'s45',5:'s45',6:'s35',7:'s45',8:'s45',10:'s45',13:'s30',15:'s30'}
+    for k,q in enumerate(golf().get('islands',[])):                                    # lamps of the car park: that they stand on the islands is seen, which islands is a guess
+        g=Polygon(q)
+        if not 18<g.area<40 or k%3: continue
+        c=np.array(g.centroid.coords[0]);z=float(surf([c])[0])
+        if not np.isfinite(z): continue
+        b=np.array([c[0],z,-c[1]]);tube(O,'po_conc',b-[0,.3,0],b+[0,.75,0],.28,.28,8,at=c);tube(O,'po_steel',b+[0,.7,0],b+[0,10.6,0],.10,.07,6,at=c);X.box(c,z,.28,3.);cnt['car park lamps']+=1
+        for s_ in(-1,1): tube(O,'po_steel',b+[0,10.5,0],b+[.95*s_,10.6,.35*s_],.04,.04,4,at=c);boxy(O,'po_black',b+[1.2*s_,10.6,.44*s_],(s_,0),.32,.18,.09,at=c)
+    lim={'bypass':'s50'};own={0:'s35',1:'s45',2:'s35',3:'s55',4:'s45',5:'s45',6:'s35',7:'s45',8:'s45',10:'s45',13:'s30',15:'s30',27:'s35',29:'s40',32:'s40',33:'s30',34:'s35',36:'s35',37:'s30'}
     for i,q in enumerate(mainr):
         if q['s'][-1]<300 or q['ring']: continue
         sp=lim['bypass'] if q['part']=='bypass' else own.get(i,'s45');nn=len(q['P'])

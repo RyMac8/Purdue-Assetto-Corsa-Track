@@ -27,6 +27,13 @@ def drop(A,p,names=None,near=None):
         if near is not None: g=h<near[a]+1.6;h,a,tr=h[g],a[g],tr[g]
         o=np.argsort(h,kind='stable');z[a[o]]=h[o];w[a[o]]=tr[o]
     z[z<-1e8]=np.nan;return z,w
+def ground(A,kind,p,up):
+    """height under the wheels: points of roads that run over a bridge deck (up) see it, all others look below it"""
+    dk=np.char.find(kind.astype(str),'deck')>=0
+    if not dk.any(): return drop(A,p)
+    i=np.where(~dk)[0];z,w=drop(A[i],p);w=np.where(w>=0,i[w],-1)
+    if up.any(): z[up],w[up]=drop(A,p[up])
+    return z,w
 def walk(files,L,step=.5,quiet=False):
     t0=time.time();G,WL=tris(files);A=np.vstack([a for a,_ in G]);kind=np.repeat([n for _,n in G],[len(a) for a,_ in G]);bad=0;P=[];I=[]
     for j,l in enumerate(L):
@@ -35,7 +42,7 @@ def walk(files,L,step=.5,quiet=False):
         t=np.arange(0,s[-1],step);c=np.column_stack([np.interp(t,s,q[:,0]),np.interp(t,s,q[:,1])]);f=np.gradient(c,axis=0);f/=np.linalg.norm(f,axis=1)[:,None]+1e-9
         for o in l.get('off',[0.]): P.append(c+np.column_stack([f[:,1],-f[:,0]])*o);I.append(np.full(len(c),len(I)))
         l['_']=(len(I)-len(l.get('off',[0.])),len(I))
-    own=[l for l in L if '_' in l for _ in range(*l['_'])];p=np.vstack(P);I=np.concatenate(I);z,w=drop(A,p);hole=np.isnan(z);rep=[]
+    own=[l for l in L if '_' in l for _ in range(*l['_'])];p=np.vstack(P);I=np.concatenate(I);z,w=ground(A,kind,p,np.array([bool(l.get('deck')) for l in own])[I]);hole=np.isnan(z);rep=[]
     same=I[1:]==I[:-1];dz=np.where(same,np.abs(np.diff(z)),0.);d2=np.r_[0,np.where(same[1:]&same[:-1],np.abs(z[2:]-2*z[1:-1]+z[:-2]),0.),0]
     print('lines',len(own),'| %.1f km checked every %.1f m |'%(len(p)*step/1e3,step),'holes',int(hole.sum()),'| steps over 3 cm in a kink',int(np.nansum(d2>.06)),'| largest climb per half metre %.1f cm'%(100*np.nanmax(dz)))
     for nm,m in(('hole',hole),('kink',np.nan_to_num(d2)>.06)):

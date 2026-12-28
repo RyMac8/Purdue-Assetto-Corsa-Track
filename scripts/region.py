@@ -16,7 +16,12 @@ SEL={'bypass':[(lambda t:'US 231' in t.get('ref',''),(-4700,-2760,-1200,4470)),(
   (lambda t:t.get('name')=='Division Road',(-14420,-1500,-4900,-900)),(lambda t:t.get('name')=='South River Road',(-7400,-3400,-560,-1200)),(lambda t:t.get('name') in('Newman Road','South Newman Road'),(-5200,-2600,-3000,100)),
   (lambda t:t.get('name') in('North 575 West','550 West'),(-9500,-1300,-8800,900)),(lambda t:t.get('name')=='North 550 West',(-9100,800,-8800,2100)),(lambda t:t.get('name')=='Kerber Road',(-13400,-1200,-12300,800)),(lambda t:t.get('name')=='West 125 North',(-12470,600,-12000,800)),
   (lambda t:t.get('name')=='North 750 West',(-12200,600,-11900,2080)),(lambda t:t.get('name')=='Lindberg Road',(-6700,1950,-3150,2150)),(lambda t:t.get('name')=='McCormick Road',(-3500,300,-2350,2150))]}
+# second step, north of campus up to the Walmart: added after the first ones, so the roads built before keep their numbers
+SEL2={'bypass':[(lambda t:t.get('name')=='Sagamore Parkway West',(-3990,2500,-1090,4480))],
+ 'north':[(lambda t:t.get('junction')=='roundabout' and t['highway']=='primary',(-1850,2490,-1770,2580)),(lambda t:t.get('name')=='Northwestern Avenue',(-2400,900,-900,3400)),(lambda t:t.get('name')=='Cumberland Avenue',(-3480,3000,-2385,3720)),(lambda t:t.get('name')=='Lindberg Road',(-3150,1950,-1535,2150)),(lambda t:t.get('name')=='Cherry Lane',(-2990,1150,-1150,1400))]}
 def picked():
+    return [*_pick(SEL),*_pick(SEL2)]
+def _pick(SEL):
     o=[]
     for x in osm():
         t=x.get('tags',{})

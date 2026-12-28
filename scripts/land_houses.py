@@ -27,6 +27,21 @@ def atlas():
     for k,col in enumerate(((232,231,225),(150,147,140),(46,46,48),(110,92,74))): sq(k,2,col)                   # white trim, concrete, black, wood
     for k,col in enumerate(((130,74,58),(196,186,166),(92,96,98),(120,124,126))): sq(k,3,col)                   # chimney brick, stone, dark metal, light metal
     return A
+# shops of the north: letters over the door redrawn as plain text in the shop's colours (own drawing, no logos)
+INK={'CVS Pharmacy':(196,40,36),'Walgreens':(206,36,40),"McDonald's":(240,186,44),'Chipotle':(110,44,30),"Applebee's":(186,40,40),"Culver's":(38,74,150),'U-Haul':(226,110,34),'Kroger':(36,74,156),'Ace Hardware':(206,34,44),"Domino's":(34,92,160),'Circle K':(214,52,40),'Slim Chickens':(206,46,42),'Huntington Bank':(70,130,60),'Regions Bank':(86,142,60),'Old National Bank':(40,82,140)}
+def letters(names):
+    """one line of letters per shop, see-through around them"""
+    from PIL import ImageFont
+    A=Image.new('RGBA',(2048,2048),(0,0,0,0));d=ImageDraw.Draw(A);o={}
+    for i,n in enumerate(names[:64]):
+        x,y=(i%4)*512,(i//4)*128;f=ImageFont.truetype('C:/Windows/Fonts/arialbd.ttf',92)
+        while d.textlength(n,font=f)>496: f=ImageFont.truetype('C:/Windows/Fonts/arialbd.ttf',f.size-3)
+        c=INK.get(n,(236,234,228));d.rectangle((x,y,x+511,y+127),fill=(*c,0));d.text((x+256,y+64),n,font=f,fill=(*c,255),anchor='mm');w=d.textlength(n,font=f);o[n]=((x+256-w/2-4)/2048,(y+64-f.size*.62)/2048,(x+256+w/2+4)/2048,(y+64+f.size*.62)/2048,(w+8)/(f.size*1.24))
+    return A,o
+def isshop(t,area):
+    k=t.get('building')
+    if k in('house','detached','apartments','semidetached_house','garage','garages','shed','church','roof','hotel','office','warehouse') or t.get('name') in('storage_rental',) or 'Church' in t.get('name','') or t.get('shop')=='storage_rental': return False
+    return k in('retail','supermarket') or (k=='commercial' and area<4000) or 'shop' in t or t.get('amenity') in('fast_food','restaurant','bank','pharmacy','fuel','cafe','post_office','bar','car_wash') or (k=='yes' and bool(t.get('name')) and 250<area<8000 and t.get('amenity') is None and t.get('tourism') is None and t.get('leisure') is None and t.get('office') is None)
 def cell(r,k): return k/8+.002,r/4+.003,(k+1)/8-.002,(r+1)/4-.003
 PL=dict(trim=(2,4),conc=(2,5),black=(2,6),wood=(2,7),brick=(3,4),stone=(3,5),dark=(3,6),light=(3,7))
 def clip(P,v,a,b):
@@ -112,11 +127,14 @@ def main():
         if g.intersection(pub).area>.3*g.area: X.n['on the road, left out']+=1;continue
         if g.intersects(pub): c=np.array(g.centroid.coords[0]);p=np.array(shapely.ops.nearest_points(NM,g.centroid)[0].coords[0]);v=(c-p)/np.linalg.norm(c-p);k=0
         while g.intersects(pub) and k<16: g=translate(g,*(v*.5));k+=1
+        if g.intersection(pub).area>2.5: X.n['on the road, left out']+=1;continue
         B.append((x['id'],t,g))
-    say('buildings',len(B));BT=STRtree([b[2] for b in B]);solid=[];out_={}
+    say('buildings',len(B));NB=box(-4200,900,-600,4700);SH={id:t for id,t,g in B if NB.contains(g.centroid) and isshop(t,g.area) and id!=74270068};LA,LU=letters(sorted({t['name'] for t in SH.values() if t.get('name') and t['name']!='mall'}));O.mat('ho_sign',O.tex('ho_sign.dds',LA),name='shop_sign',shader='ksPerPixelAT',mk=dict(at=1),ksAlphaRef=.4,mesh=dict(far=420.,shadow=False),ksAmbient=.45,ksDiffuse=.42);print('shops',len(SH),'names',len(LU))
+    BT=STRtree([b[2] for b in B]);solid=[];out_={}
     for id,t,g in B:
         r=np.random.default_rng(zlib.crc32(str(id).encode()));lk=LK.get(str(id),{});g=g.simplify(.25);area=g.area;ce=np.array(g.centroid.coords[0]);d=g.distance(NM);inR=R.contains(g);near_=d<140 and inR;k=t['building'];C=np.array(g.exterior.coords)[:-1];zv=surf(C) if inR else bare(C);zv=np.where(np.isfinite(zv),zv,bare(C));y0=float(np.percentile(zv,25));ylo=float(zv.min())-.5;at_=tuple(ce);up=np.array([0,1.,0])
         solid.append((np.array(g.exterior.coords),ylo,y0+3.));q=[g.representative_point().coords[0]]+[tuple(v) for v in (C-ce)*.6+ce];q=np.array(q);ph=near('photo',q).astype(float);rgb=np.percentile(ph[ph.sum(1)>0],60,axis=0) if (ph.sum(1)>0).any() else np.array([100,98,95.]);lum=rgb.mean();sat=rgb.max()-rgb.min()
+        if id==74270068: continue                                                                                 # the large store has its own model (land_store.py)
         round_=area/(g.length**2/(4*np.pi))>.93 and area<700
         if round_ or k in('silo','storage_tank'):                                                                 # grain bin: ribbed steel, cone roof
             ra=np.sqrt(area/np.pi);h=near('top',ce+np.array([[0,0],[ra*.6,0],[-ra*.6,0],[0,ra*.6],[0,-ra*.6]]))-y0;H=float(np.median(h)) if np.median(h)>2.5 else min(6.,ra*1.5);cone=ra*.5;e=max(H-cone*.45,2.4);th=np.linspace(0,2*np.pi,19)
@@ -124,7 +142,7 @@ def main():
                 p,q=(ce+ra*np.array([np.cos(v),np.sin(v)]) for v in(a,b));m=(a+b)/2;n=np.array([np.cos(m),0,-np.sin(m)]);ua=np.array([-np.sin(m),0,-np.cos(m)]);X.face('ho_wall' if False else 'ho_roof',7,[[p[0],ylo,-p[1]],[q[0],ylo,-q[1]],[q[0],y0+e,-q[1]],[p[0],y0+e,-p[1]]],n,ua,up,at_);X.face('ho_roof',7,[[p[0],y0+e,-p[1]],[q[0],y0+e,-q[1]],[ce[0],y0+e+cone,-ce[1]]],n+up,ua,(up*.45-n*.9),at_)
             X.n['bins']+=1;continue
         E=np.diff(np.vstack([C,C[:1]]),axis=0);le=np.linalg.norm(E,axis=1);an=np.arctan2(E[:,1],E[:,0]);th=.25*np.angle((le**1.5*np.exp(4j*an)).sum());ax=np.array([np.cos(th),np.sin(th)]);RR=rects(g,ax,ce);cov=sum((a[1]-a[0])*(a[3]-a[2]) for a in RR)/area if RR else 0
-        shedk=k in('farm_auxiliary','barn','shed','hangar','industrial','warehouse','stable','greenhouse','cowshed');civic=k in('school','commercial','retail','office','university','church','chapel','fire_station','public','hotel','civic','hospital') or (k=='yes' and area>900);apt=k in('apartments','dormitory') or (k=='residential' and area>300);shed=shedk or(k=='yes' and not civic and len(RR)<=2 and area>95 and ((lum>168 and sat<26) or (rgb[0]-rgb[1]>26))) or lk.get('kind')=='shed';garage=k in('garage','garages') or(area<75 and not shed)
+        shedk=k in('farm_auxiliary','barn','shed','hangar','industrial','warehouse','stable','greenhouse','cowshed');shop=id in SH;civic=shop or k in('school','commercial','retail','office','university','church','chapel','fire_station','public','hotel','civic','hospital') or (k=='yes' and area>900);apt=k in('apartments','dormitory') or (k=='residential' and area>300);shed=shedk or(k=='yes' and not civic and len(RR)<=2 and area>95 and ((lum>168 and sat<26) or (rgb[0]-rgb[1]>26))) or lk.get('kind')=='shed';garage=k in('garage','garages') or(area<75 and not shed)
         if lk.get('kind')=='house': shed=garage=civic=False
         dflt=(('gu',8.2,.35) if apt else ('flat',6.5,0.) if civic else ('gu',4.2,.3) if shed else ('gu',2.6,.45) if garage else ('gu',3. if r.random()<.6 else 5.6,.5))
         if not(.8<cov<1.25):                                                                                      # odd outline: walls along it, flat roof
@@ -213,6 +231,22 @@ def main():
                 pane(a,dv,on,s,y0+.02,w,h,cell(1,4+gc));busy.append((s-w/2-.5,s+w/2+.5))
             if garage: 
                 if i!=ga and r.random()<.5: pane(a,dv,on,l/2,y0+1.1,.9,1.,cell(0,trim))
+                continue
+            if shop:                                                                                              # glass front, a flat roof over it, the name; plain walls behind
+                fx=i==fr or (l>9 and on@to>.55)
+                if not fx: 
+                    if l>8: pane(a,dv,on,l*.82,y0+.02,1.05,2.1,cell(2,1))
+                    continue
+                gh=min(2.5,e-1.0);nb=max(1,int((l-1.6)/2.9));s0=l/2-(nb-1)*1.45
+                for k_ in range(nb):
+                    if k_==nb//2 and i==fr: pane(a,dv,on,s0+k_*2.9,y0+.02,2.2,min(2.5,gh+.3),cell(3,0))
+                    else: pane(a,dv,on,s0+k_*2.9,y0+.45,2.6,gh-.3,cell(3,3))
+                m_=a+dv*l/2+on*.55;hz=.22;yc=y0+min(gh+.55,e-.4);X.block(np.array([m_[0],yc,-m_[1]]),on,.55,l/2-.35,hz,'dark' if bw%2 else 'light',at_)
+                if i==fr and t.get('name') in LU:
+                    u_=LU[t['name']];h_=float(np.clip(e-(yc-y0)-hz-.35,.55,1.3));w_=min(h_*u_[4],l*.7);h_=w_/u_[4];y_=yc+hz+.12+h_/2;p_,q_=(a+dv*(l/2-w_/2)+on*.09,a+dv*(l/2+w_/2)+on*.09);n3=np.array([on[0],0,-on[1]]);V_=np.array([[p_[0],y_-h_/2,-p_[1]],[q_[0],y_-h_/2,-q_[1]],[q_[0],y_+h_/2,-q_[1]],[p_[0],y_+h_/2,-p_[1]]]);T_=np.array([[0,1,2],[0,2,3]])
+                    U_=np.array([[u_[0],u_[3]],[u_[2],u_[3]],[u_[2],u_[1]],[u_[0],u_[1]]])
+                    if np.cross(V_[1]-V_[0],V_[2]-V_[0])@n3<0: U_=U_[[1,0,3,2]];T_=T_[:,::-1]
+                    O.add('ho_sign',V_,np.tile(n3,(4,1)),U_,T_,at=at_);X.n['shop names']+=1
                 continue
             fl=lk.get('storeys') or max(1,int(round((e-.1)/2.85)));door=None
             if i==fr:

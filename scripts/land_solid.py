@@ -64,7 +64,7 @@ def main():
     t=np.load(f'{OUTL}/trunks.npy') if os.path.exists(f'{OUTL}/trunks.npy') else np.zeros((0,4))
     for x,y,z_,r in t: X.post(x,y,z_,max(r,.12),2.5)
     cnt['trunks']=len(t)
-    for q in pickle.load(open(f'{OUTL}/solids.pkl','rb')) if os.path.exists(f'{OUTL}/solids.pkl') else []:
+    for q in [v for f in('solids','over_solids') if os.path.exists(f'{OUTL}/{f}.pkl') for v in pickle.load(open(f'{OUTL}/{f}.pkl','rb'))]:
         if q[0]=='wall': X.line(q[1],q[2],q[3],.3)
         else: X.post(*q[:3],q[3],q[4])
         cnt['walls' if q[0]=='wall' else 'posts']+=1
