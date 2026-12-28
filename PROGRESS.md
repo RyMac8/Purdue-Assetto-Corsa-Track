@@ -720,3 +720,13 @@ Chosen under the same words of the owner ("pick a street of houses or buildings 
 - On the owner's word the checked package `backup/expand_5` (free roam with South campus, the US 52 bypass and the country roads to The Ravines, smoothed new roads, and the detailed buildings up to the Armory, University Street garage and Beering Hall) was copied into the game. All 29 files compared byte for byte with the package.
 - Track before that: `backup/track_before_expansion_20261228` (= `backup/greek_1`, 25 files, compared byte for byte). To go back: replace the whole track folder with that copy, so that the four extra files (`town`, `south`, `bypass`, `country`) go away too.
 - Not tested in the game yet: frame rate, the drive over the new roads, and the 3440x1440 screen.
+
+## Three parking garages and a small student center (28 Dec, morning; built and checked in the normal map, not installed)
+Chosen under the owner's words "just pick a street of houses or buildings on campus and just keep going": OSM 158307997 (Grant Street garage), 283275025 (Northwestern Avenue garage), 1103303762 (student center next to it), 111471105 (Wood Street garage). Reason: large, close to the road, still plain generated boxes.
+- Triangles near / middle / far: Grant 20,095 / 18,313 / 821, Northwestern 17,049 / 14,417 / 1,181, student center 1,355 / 953 / 26, Wood 16,096 / 14,026 / 831.
+- All number checks pass. Outline limits with a written reason: Grant 1.0 m, Northwestern 1.2 m, student center 1.6 m, Wood 1.0 m (the map outlines leave out stair towers or draw walls up to about a metre off; scan and photos agree with the models).
+- Solid parts: only the walls of these four buildings changed. Lap and free roam road files unchanged.
+- Load: busiest view 2.28 M triangles (as before), most separate pieces in one view 1,833 (before 1,812; my own guide value is about 1,750). Frame rate not measured.
+- All 15 track checks pass (the shader settings check stopped once on a file read error while large files were being copied; repeated alone: OK).
+- Guessed: insides of the garages (dark pictures), tower backs, gates and planters at Grant Street, the student center's south wall.
+- The bigger free roam map does not have these four yet; it gets them with the next batch.
