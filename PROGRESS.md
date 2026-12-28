@@ -679,3 +679,16 @@ Owner's request: the new roads should be as smooth as the lap. Only the new ones
 - Left as they are: a very steep hill on one side street (Deer Spring Road, 1.25 g at 70 km/h, a car can go light there), a 1 cm seam in the outer lane where Mitch Daniels Boulevard meets the old road, and two curb kinks on narrow South Salisbury Street.
 - Found on the way and fixed: under the railway bridge on South River Road a ragged traffic island stood in the lanes, because the bridge hides the road in the scan and the correction there was off-centre. Both carriageways are clear now (`02c_newroads.py`), South campus rebuilt.
 - Checked again on the finished files: lap files the same byte for byte, load unchanged, no holes, all joins closed, shader settings OK, paint within about 1 cm of its height over the road. Not felt in the game yet.
+
+- Straight seams (same night): where two road surfaces of different colour or grain meet, the edge had teeth up to 2 m deep, because it followed the triangles. The triangles are now cut along a straight line there (`land_ground.py`).
+
+## Three more detailed buildings: Ford dining court, Earhart Hall, Shreve Hall (27 Dec, night; built and checked in both layouts, not installed)
+Owner's request (from the side chat): these three at the same level as the Greek houses. OSM 283275005, 128488694, 128488704.
+- Method as before: every visible side traced from street photos of 2026, one building at a time on screen, windows and doors within 0.3 m of the photos, distance versions, depth and dirt baked in, no sunlight in the pictures.
+- Triangles near / middle / far: Ford 12,295 / 8,645 / 419, Earhart 16,180 / 12,952 / 260, Shreve 18,936 / 14,146 / 246.
+- All number checks pass. Outline limits with a written reason: Ford 1.4 m (open porch without a wall at ground level, and a free-standing wall end 3.5 m past the map outline), Earhart and Shreve 1.2 m (the map outline follows the edges of the flat roofs, the glass fronts and porches stand back under them).
+- Solid: the three outlines as before, plus Shreve's terrace walls. The door steps of the old generated doors are gone. Everything else the car can touch is the same as in the Greek houses build; lap and free roam road files unchanged.
+- Load: busiest view 2.30 M triangles and 1,771 meshes (before 2.30 M and 1,756), track folder 2,314 MB (before 2,292 MB).
+- All 15 track checks pass. Not driven in the game yet.
+- Guessed: the sides nobody can see from a street, roof equipment details, what is behind the windows.
+- Bigger map packed again with the three halls (`build/expand/west_lafayette`, 5,145 MB) and all its checks repeated: lap files the same byte for byte, no holes, joins closed, no new bumps, shader settings and names OK. Busiest view 2.24 M triangles, 1,660 meshes. Not installed.
