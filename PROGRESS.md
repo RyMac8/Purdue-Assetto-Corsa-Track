@@ -714,3 +714,9 @@ Chosen under the same words of the owner ("pick a street of houses or buildings 
 - All 15 track checks pass. Not driven in the game yet.
 - Guessed: Armory: portal in the middle, east half of the south front mirrored, some parts from a 2007 view, banners redrawn without faces, roof boxes. Garage: inside is a dark picture about 9 m behind the openings, tower backs and doors. Beering: windows of the east end, back of the street wing, doors in recesses, shrubs.
 - Bigger map packed again with these three and all its checks repeated: lap files the same byte for byte, no holes in the lanes, no new bumps, shader settings, names, trees and buildings file OK. Busiest view 2.22 M triangles, 1,701 pieces. Still there as before: four small curb kinks on South Salisbury Street and one wall 183 m before the outer map edge at The Ravines. Not installed.
+
+## Bigger free roam map installed (28 Dec, morning)
+
+- On the owner's word the checked package `backup/expand_5` (free roam with South campus, the US 52 bypass and the country roads to The Ravines, smoothed new roads, and the detailed buildings up to the Armory, University Street garage and Beering Hall) was copied into the game. All 29 files compared byte for byte with the package.
+- Track before that: `backup/track_before_expansion_20261228` (= `backup/greek_1`, 25 files, compared byte for byte). To go back: replace the whole track folder with that copy, so that the four extra files (`town`, `south`, `bypass`, `country`) go away too.
+- Not tested in the game yet: frame rate, the drive over the new roads, and the 3440x1440 screen.
