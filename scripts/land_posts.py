@@ -186,6 +186,12 @@ def main():
     def parapet(c,n_,z,h=.82,w=.32,low=1.5):
         """concrete barrier on a bridge edge with the side of the deck below"""
         o=c+n_*w;s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(c,axis=0),axis=1))]/3.;N1=np.column_stack([-n_[:,0],np.zeros(len(c)),n_[:,1]]);ribbon(O,'po_conc',g3(c,z-.05),g3(c+n_*.06,z+h),s,0,.3,N=N1);ribbon(O,'po_conc',g3(c+n_*.06,z+h),g3(o,z+h),s,0,.12);ribbon(O,'po_conc',g3(o,z+h),g3(o,z-low),s,0,.8,N=-N1);X.solid.append(('wall',np.asarray(c),z,1.0));cnt['bridge side m']+=s[-1]*3
+    def steel(c,n_,z):
+        """low concrete curb with two dark steel rails on posts, as on the Lindberg Road bridge"""
+        parapet(c,n_,z,.24,.34);m=c+n_*.17;g=np.r_[0,np.cumsum(np.linalg.norm(np.diff(m,axis=0),axis=1))];q=np.linspace(0,g[-1],max(2,int(g[-1]/2.4)+1));p=np.column_stack([np.interp(q,g,m[:,i]) for i in(0,1)]);y=np.interp(q,g,z)
+        for a_,b2,u,v in zip(p[:-1],p[1:],y[:-1],y[1:]):
+            for e in(.62,1.02): tube(O,'po_black',(a_[0],u+e,-a_[1]),(b2[0],v+e,-b2[1]),.055,.055,6,at=a_)
+        for a_,u in zip(p,y): tube(O,'po_black',(a_[0],u+.2,-a_[1]),(a_[0],u+1.08,-a_[1]),.06,.05,4,at=a_)
     for i,q in enumerate(mainr):
         if q['ring']: continue
         P_,n_,h=q['P'],q['n'],q['h'];xo=unary_union([PO[j] for j in range(len(A)) if j!=i and A[j]['group'] in('main','minor','drive') and PO[j].distance(PO[i])<1.]).buffer(2.5);prepare(xo)
@@ -208,7 +214,7 @@ def main():
                 for u,v in np.where(np.diff(np.r_[0,(~w).astype(int),0]))[0].reshape(-1,2):
                     if v-u>4: wbeam(c[k[u:v]],n_[k[u:v]]*sg,sg)
                 for u,v in np.where(np.diff(np.r_[0,w.astype(int),0]))[0].reshape(-1,2):
-                    if v-u>2: j=k[u:v];cc=P_[j]+n_[j]*sg*(h[j]+.02)[:,None];z=surf(P_[j]+n_[j]*sg*(h[j]-.15)[:,None]);parapet(cc,n_[j]*sg,z)
+                    if v-u>2: j=k[u:v];cc=P_[j]+n_[j]*sg*(h[j]+.02)[:,None];z=surf(P_[j]+n_[j]*sg*(h[j]-.15)[:,None]);(steel if q['name']=='Lindberg Road' else parapet)(cc,n_[j]*sg,z)
     say('guard rails',{k:round(v) for k,v in cnt.items()})
     # ---- railway: track on its bank, decks over the roads, level crossings
     from shapely.ops import linemerge

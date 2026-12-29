@@ -777,3 +777,16 @@ Second area of the owner's wish for fun roads. New in free roam: Happy Hollow Ro
 - Corrected map installed on the owner's word (game closed, all 29 files compared). Not driven in the game yet.
 - Numbers now: 26.8 M triangles in all files; busiest view 2.30 M triangles and 1,754 pieces. Main roads 0.046 g rms at 100 km/h.
 - Still rough: curbs of the grass islands in the store's car park (63 spots over 6 cm on my test lines, up to 2.3 g; they used to be smeared into ramps), one dent of 2 to 3 cm at the outer edge of Sagamore Parkway, and the spots named above.
+
+## Detail on the new roads and real buildings on two routes (28 Dec, night; checked and installed)
+The owner's wish: everything on the new roads should look accurate, with the real houses and other buildings on the way to the Walmart and on the back roads out to The Ravines. Built in `x/north`, then merged.
+- Buildings (`land_houses.py`, new `land_face.py`): 317 buildings were looked at on street pictures of 2025/26. 290 have their own front now: wall, roof, floors, windows, doors, garages, porches, shutters, chimneys, dormers, shop fronts with the name in plain letters, one steeple. Two houses that no longer exist are left out. The notes are private.
+- Heights: the scan had hit trees over many roofs. 820 roof parts were lowered, and about 80 houses lost a small part that stood up like a tower.
+- Roads (new `land_detail.py`): black crack seals where the pictures show them, repairs, drains, covers, stains at the lights, 66 marked crosswalks from the map, street and car park lamps, hydrants, cabinets, fences, a brick garden wall, flags. The bridge on Lindberg Road has its low curb with steel rails instead of concrete walls.
+- Trees beside the new roads have twice the leaves.
+- Lap: every file the same byte for byte.
+- Load: 27.5 M triangles in all files (before 26.8 M). Busiest view 2.31 M triangles and 1,764 pieces (before 2.30 M and 1,754). Frame rate not measured with this build; the build before it ran at about 120 to 165 fps.
+- Checks: all eleven repeated on the final build. No new holes, bumps or unseen walls; the known spots of the last entry are still there. One lamp in a driving lane of the store's car park was found by the checks and removed.
+- Seen: type and look of fronts, lamps, seals, fences. By rule (guess): sizes of windows, where each lamp, hydrant, drain and seal stands, sides and backs of houses. Not looked at, so generic: Happy Hollow Road, Lindberg Road, Cherry Lane, McCormick Road, the flats on Cumberland Avenue and a few houses at the far end of South River Road.
+- Viewer `eye.py` no longer blurs tall wall pictures.
+- Not driven in the game yet, and the glow of the new lamps at night is not tested.

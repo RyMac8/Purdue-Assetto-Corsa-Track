@@ -14,9 +14,9 @@ class Near(Scene):
             def tex(nm):
                 if nm not in T:
                     a,z=off[nm];b=raw[a:a+z];h,w=struct.unpack_from('<II',b,12);l=struct.unpack_from('<I',b,28)[0]
-                    if max(w,h)>cap and l>1 and b[84:88] in(b'DXT1',b'DXT5'):                 # start at a smaller mip level: saves memory, same look at this size
+                    if min(w,h)>=8 and w*h>cap*cap and l>1 and b[84:88] in(b'DXT1',b'DXT5'):                 # start at a smaller mip level: saves memory, same look at this size
                         bs=8 if b[84:88]==b'DXT1' else 16;o=128;hd=bytearray(b[:128])
-                        while max(w,h)>cap: o+=max((w+3)//4,1)*max((h+3)//4,1)*bs;w//=2;h//=2;l-=1
+                        while w*h>cap*cap: o+=max((w+3)//4,1)*max((h+3)//4,1)*bs;w//=2;h//=2;l-=1
                         struct.pack_into('<II',hd,12,h,w);struct.pack_into('<I',hd,28,l);b=bytes(hd)+b[o:]
                     im=Image.open(io.BytesIO(b)).convert('RGBA');t=s.x.texture(im.size,4,im.tobytes());t.build_mipmaps();t.anisotropy=8.;T[nm]=t
                 return T[nm]
